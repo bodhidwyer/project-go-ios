@@ -1,0 +1,74 @@
+# XcodeGen spec. The .xcodeproj is generated from this file on the Mac
+# (locally or in CI) and is not committed, so there's no pbxproj merge pain
+# when several branches touch targets.
+#
+#   brew install xcodegen && xcodegen generate
+name: ProjectGo
+options:
+  bundleIdPrefix: dev.projectgo
+  deploymentTarget:
+    iOS: "17.0"
+    watchOS: "10.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+packages:
+  ProjectGoKit:
+    path: Packages/ProjectGoKit
+targets:
+  ProjectGo:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: Resources
+    dependencies:
+      - package: ProjectGoKit
+      - sdk: HealthKit.framework
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: $(PG_DISPLAY_NAME)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        NSHealthShareUsageDescription: "PROJECT GO reads your steps, distance, active energy, flights climbed and water from Apple Health so it can show your progress. Nothing leaves your device."
+        NSHealthUpdateUsageDescription: "PROJECT GO saves the water you log to Apple Health so your other health apps see it too."
+        NSLocationWhenInUseUsageDescription: "Your approximate location is used only to find sunset times and the local forecast for walk suggestions. You can turn this off in Settings."
+    entitlements:
+      path: App/ProjectGo.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+        com.apple.security.application-groups: [$(PG_APP_GROUP)]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.app
+        PG_DISPLAY_NAME: "PROJECT GO"
+        PG_APP_GROUP: group.dev.projectgo.shared
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1"
+  ProjectGoTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests/AppTests]
+    dependencies:
+      - target: ProjectGo
+schemes:
+  ProjectGo:
+    build:
+      targets:
+        ProjectGo: all
+        ProjectGoTests: [test]
+    test:
+      targets: [ProjectGoTests]
+      gatherCoverageData: true

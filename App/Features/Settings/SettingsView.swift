@@ -1,0 +1,172 @@
+import SwiftUI
+import ProjectGoKit
+
+/// Settings, grouped by what people come here to do: change a goal, change
+/// how the app looks, manage reminders, and check privacy.
+struct SettingsView: View {
+    @Environment(Preferences.self) private var preferences
+    @Environment(ActivityStore.self) private var activity
+    @Environment(\.theme) private var theme
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                goals
+                appearance
+                RemindersSection()
+                health
+                about
+            }
+            .scrollContentBackground(.hidden)
+            .background(theme.canvas.ignoresSafeArea())
+            .navigationTitle("You")
+        }
+    }
+
+    private var goals: some View {
+        Section("Goals") {
+            Stepper(
+                value: Binding(get: { preferences.stepGoal() }, set: { preferences.setStepGoal($0); Haptics.tick() }),
+                in: GoalLimits.steps, step: GoalLimits.stepIncrement
+            ) {
+                LabeledContent("Daily steps", value: preferences.stepGoal().formatted())
+            }
+            Stepper(
+                value: Binding(get: { preferences.waterGoal() }, set: { preferences.setWaterGoal($0); Haptics.tick() }),
+                in: GoalLimits.waterMillilitres, step: GoalLimits.waterIncrementMillilitres
+            ) {
+                LabeledContent("Daily water", value: VolumeFormat.short(preferences.waterGoal(), preferences.snapshot.volumeUnit))
+            }
+            Text("Goal changes count from today. Past days keep the goal they had, so your streak history stays honest.")
+                .font(Typography.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var appearance: some View {
+        Section("Appearance") {
+            ThemePicker()
+            Picker("Water units", selection: binding(\.volumeUnit)) {
+                Text("Millilitres").tag(VolumeUnit.millilitres)
+                Text("Fluid ounces").tag(VolumeUnit.fluidOunces)
+            }
+            Picker("Distance", selection: binding(\.distanceUnit)) {
+                Text("Kilometres").tag(DistanceUnit.kilometres)
+                Text("Miles").tag(DistanceUnit.miles)
+            }
+            Toggle("Haptic feedback", isOn: binding(\.hapticsEnabled))
+        }
+    }
+
+    private var health: some View {
+        Section {
+            switch activity.access {
+            case .unavailable:
+                Text("Apple Health isn't available on this device. Water logging still works.")
+            case .notDetermined:
+                Button("Connect Apple Health") { Task { await activity.requestAccess() } }
+            case .requested:
+                Text("To change what \(AppConfiguration.productName) can read, open the Health app, tap your profile, then Apps.")
+                Button("Open Health") {
+                    if let url = URL(string: "x-apple-health://") { openURL(url) }
+                }
+            }
+        } header: {
+            Text("Apple Health")
+        } footer: {
+            Text("Steps, distance, energy and floors are read from Health. Water you log is saved to Health. Nothing is sent anywhere else.")
+        }
+    }
+
+    private var about: some View {
+        Section("About") {
+            LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–")
+            Text("No accounts, no ads, no subscriptions. Every feature is free.")
+                .font(Typography.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func binding<Value>(_ keyPath: WritableKeyPath<PreferencesSnapshot, Value>) -> Binding<Value> {
+        Binding(
+            get: { preferences.snapshot[keyPath: keyPath] },
+            set: { newValue in preferences.update { $0[keyPath: keyPath] = newValue } }
+        )
+    }
+}
+
+private struct ThemePicker: View {
+    @Environment(Preferences.self) private var preferences
+
+    var body: some View {
+        HStack(spacing: Space.s) {
+            ForEach(Theme.all) { theme in
+                let isSelected = preferences.snapshot.themeID == theme.id
+                Button {
+                    preferences.update { $0.themeID = theme.id }
+                    Haptics.tick()
+                } label: {
+                    VStack(spacing: Space.xs) {
+                        ZStack(alignment: .bottomTrailing) {
+                            RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
+                                .fill(theme.canvas)
+                            Circle().fill(theme.activity).frame(width: 14, height: 14).padding(6)
+                        }
+                        .frame(height: 56)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
+                                .strokeBorder(isSelected ? theme.activity : Color.secondary.opacity(0.3), lineWidth: isSelected ? 2 : 1)
+                        )
+                        Text(theme.name).font(Typography.caption)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(theme.name) theme")
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .padding(.vertical, Space.xs)
+    }
+}
+
+private struct RemindersSection: View {
+    @Environment(Preferences.self) private var preferences
+    private let scheduler = ReminderScheduler()
+
+    var body: some View {
+        let reminders = preferences.snapshot.reminders
+        Section {
+            Toggle("Water reminders", isOn: reminderBinding(\.waterEnabled))
+            if reminders.waterEnabled {
+                Stepper("Every \(reminders.waterIntervalHours) h", value: reminderBinding(\.waterIntervalHours), in: 1...4)
+                Stepper("From \(hourLabel(reminders.waterWindowStartHour))", value: reminderBinding(\.waterWindowStartHour), in: 5...(reminders.waterWindowEndHour - 1))
+                Stepper("Until \(hourLabel(reminders.waterWindowEndHour))", value: reminderBinding(\.waterWindowEndHour), in: (reminders.waterWindowStartHour + 1)...23)
+            }
+            Toggle("Evening streak nudge", isOn: reminderBinding(\.streakEnabled))
+        } header: {
+            Text("Reminders")
+        } footer: {
+            Text("Reminders are local notifications. You'll be asked for permission the first time you turn one on.")
+        }
+    }
+
+    private func hourLabel(_ hour: Int) -> String {
+        let date = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now) ?? .now
+        return date.formatted(date: .omitted, time: .shortened)
+    }
+
+    private func reminderBinding<Value>(_ keyPath: WritableKeyPath<ReminderSettings, Value>) -> Binding<Value> {
+        Binding(
+            get: { preferences.snapshot.reminders[keyPath: keyPath] },
+            set: { newValue in
+                preferences.update { $0.reminders[keyPath: keyPath] = newValue }
+                let settings = preferences.snapshot.reminders
+                Task {
+                    if settings.waterEnabled || settings.streakEnabled { _ = await scheduler.requestPermission() }
+                    await scheduler.apply(settings)
+                }
+            }
+        )
+    }
+}

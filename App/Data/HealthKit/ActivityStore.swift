@@ -1,0 +1,68 @@
+import Foundation
+import Observation
+import ProjectGoKit
+
+/// Today's activity plus recent history, loaded from Apple Health.
+@MainActor
+@Observable
+final class ActivityStore {
+    enum LoadState: Equatable { case idle, loading, loaded, failed(String) }
+
+    private(set) var state: LoadState = .idle
+    private(set) var access: HealthAccess = .notDetermined
+
+    private(set) var todaySteps: Double?
+    private(set) var todayDistanceMetres: Double?
+    private(set) var todayEnergy: Double?
+    private(set) var todayFlights: Double?
+    private(set) var hourlySteps: [Date: Double] = [:]
+    /// Daily steps for the last `historyDays`. Missing days have no data.
+    private(set) var dailySteps: [DayKey: Double] = [:]
+
+    let historyDays = 400
+    private let health: HealthDataProviding
+    private let calendar: Calendar
+
+    init(health: HealthDataProviding, calendar: Calendar = .current) {
+        self.health = health
+        self.calendar = calendar
+    }
+
+    var today: DayKey { DayKey(.now, calendar: calendar) }
+
+    func requestAccess() async {
+        do {
+            try await health.requestAccess()
+        } catch {
+            state = .failed("Apple Health couldn't be opened.")
+        }
+        await refresh()
+    }
+
+    func refresh() async {
+        access = await health.access()
+        guard access == .requested else { return }
+        state = .loading
+        let today = self.today
+        let historyRange = today.adding(days: -historyDays, calendar: calendar)...today
+        do {
+            async let steps = health.dailyTotals(.steps, in: historyRange, calendar: calendar)
+            async let distance = health.dailyTotals(.distanceMetres, in: today...today, calendar: calendar)
+            async let energy = health.dailyTotals(.activeEnergyKilocalories, in: today...today, calendar: calendar)
+            async let flights = health.dailyTotals(.flightsClimbed, in: today...today, calendar: calendar)
+            async let hourly = health.hourlySteps(on: today, calendar: calendar)
+
+            dailySteps = try await steps
+            // Today with no samples yet is a genuine zero once access was
+            // requested: the phone counts steps whenever it's carried.
+            todaySteps = dailySteps[today] ?? 0
+            todayDistanceMetres = (try await distance)[today]
+            todayEnergy = (try await energy)[today]
+            todayFlights = (try await flights)[today]
+            hourlySteps = try await hourly
+            state = .loaded
+        } catch {
+            state = .failed("Couldn't read from Apple Health.")
+        }
+    }
+}

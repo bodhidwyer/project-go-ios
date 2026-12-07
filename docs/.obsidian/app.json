@@ -1,0 +1,7 @@
+{
+  "alwaysUpdateLinks": true,
+  "newFileLocation": "folder",
+  "newFileFolderPath": "agent-logs",
+  "attachmentFolderPath": "attachments",
+  "showFrontmatter": true
+}
