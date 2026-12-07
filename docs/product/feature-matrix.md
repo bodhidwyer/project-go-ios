@@ -7,7 +7,7 @@ tags: [product, status]
 
 # Feature matrix
 
-Status key: **done** (implemented and covered by tests that have actually run), **built** (code written, not yet compiled or run), **planned**, **blocked**. Nothing is "done" yet: no Mac has compiled this code. The first CI run moves items from built to done.
+Status key: **done** (implemented and covered by tests that have actually run), **built** (code written, not yet compiled or run), **planned**, **blocked**. As of CI run 47939388317 (commit `1d8a24a`) everything below compiles and every listed test passes. Rows stay at "built" until their screens are checked on a simulator.
 
 "Ref" is whether GO Club has it, per the [[reference-audit]]: ✓ seen on the listing, ~ mentioned only, ✗ not in reference.
 
