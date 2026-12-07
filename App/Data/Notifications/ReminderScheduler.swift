@@ -11,7 +11,11 @@ struct ReminderScheduler {
     private static let streakPrefix = "reminder.streak."
 
     func requestPermission() async -> Bool {
-        (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+        await withCheckedContinuation { continuation in
+            center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+                continuation.resume(returning: granted)
+            }
+        }
     }
 
     func apply(_ settings: ReminderSettings) async {
@@ -46,7 +50,10 @@ struct ReminderScheduler {
 
     private func add(id: String, content: UNNotificationContent, hour: Int) async {
         let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: hour, minute: 0), repeats: true)
-        try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+        let request = UNNotificationRequest(identifier: id, content: content, trigger: trigger)
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            center.add(request) { _ in continuation.resume() }
+        }
     }
 
     private func removeAll(withPrefix prefix: String) async {
@@ -54,9 +61,9 @@ struct ReminderScheduler {
         center.removePendingNotificationRequests(withIdentifiers: ids)
     }
 
-    // The async variants return UNNotificationSettings / UNNotificationRequest,
-    // which aren't Sendable, so Swift 6 refuses to hand them to the main actor.
-    // The callback variants let us pull out only the Sendable parts.
+    // UNUserNotificationCenter and its settings/request types aren't Sendable,
+    // so Swift 6 rejects the async variants from the main actor. Every call
+    // here uses the callback API and hands back only Sendable values.
     private func authorizationStatus() async -> UNAuthorizationStatus {
         await withCheckedContinuation { continuation in
             center.getNotificationSettings { continuation.resume(returning: $0.authorizationStatus) }
