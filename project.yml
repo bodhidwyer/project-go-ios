@@ -28,10 +28,12 @@ targets:
     platform: iOS
     sources:
       - path: App
+      - path: Shared
       - path: Resources
     dependencies:
       - package: ProjectGoKit
       - sdk: HealthKit.framework
+      - target: ProjectGoWidgets
     info:
       path: App/Info.plist
       properties:
@@ -40,6 +42,9 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.projectgo.app
+            CFBundleURLSchemes: [projectgo]
         NSHealthShareUsageDescription: "PROJECT GO reads your steps, distance, active energy, flights climbed and water from Apple Health so it can show your progress. Nothing leaves your device."
         NSHealthUpdateUsageDescription: "PROJECT GO saves the water you log to Apple Health so your other health apps see it too."
         NSLocationWhenInUseUsageDescription: "Your approximate location is used only to find sunset times and the local forecast for walk suggestions. You can turn this off in Settings."
@@ -57,6 +62,44 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: "1"
+  ProjectGoWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+      - path: Shared
+      # Design system pieces shared with the app. Listed file by file so the
+      # extension never pulls in UIKit-only code such as Haptics.
+      - path: App/DesignSystem/Theme.swift
+      - path: App/DesignSystem/Tokens.swift
+      - path: App/Components/TrackBar.swift
+      - path: App/Components/VolumeFormat.swift
+      - path: App/Configuration/AppConfiguration.swift
+    dependencies:
+      - package: ProjectGoKit
+      - sdk: HealthKit.framework
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: $(PG_DISPLAY_NAME)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        NSHealthShareUsageDescription: "PROJECT GO widgets read today's steps from Apple Health to show your progress. Nothing leaves your device."
+    entitlements:
+      path: Widgets/ProjectGoWidgets.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+        com.apple.security.application-groups: [$(PG_APP_GROUP)]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.app.widgets
+        PG_DISPLAY_NAME: "PROJECT GO"
+        PG_APP_GROUP: group.dev.projectgo.shared
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
   ProjectGoTests:
     type: bundle.unit-test
     platform: iOS

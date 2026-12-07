@@ -40,12 +40,22 @@ struct RootView: View {
         .onOpenURL { url in
             if let link = url.host().flatMap(AppConfiguration.DeepLink.init(rawValue:)) { tab = link }
         }
+        .onChange(of: widgetSnapshot) { _, snapshot in
+            guard preferences.snapshot.hasCompletedOnboarding else { return }
+            WidgetBridge.publish(snapshot)
+        }
         .task(id: scenePhase) {
             guard scenePhase == .active, preferences.snapshot.hasCompletedOnboarding else { return }
+            WidgetBridge.ingestPendingWater(into: hydration)
             await activity.refresh()
             plans.closeFinishedPlans()
+            WidgetBridge.publish(widgetSnapshot)
             await hydration.importFromHealth()
             await hydration.syncPendingToHealth()
         }
+    }
+
+    private var widgetSnapshot: WidgetSnapshot {
+        WidgetBridge.snapshot(preferences: preferences, activity: activity, hydration: hydration, plans: plans)
     }
 }

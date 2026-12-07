@@ -1,0 +1,46 @@
+import Foundation
+import WidgetKit
+import ProjectGoKit
+
+/// Keeps widgets, Siri and Shortcuts in step with the app.
+@MainActor
+enum WidgetBridge {
+    /// Moves drinks logged from a widget or Siri into the real store, which
+    /// also mirrors them to Apple Health.
+    static func ingestPendingWater(into hydration: HydrationStore) {
+        for item in SharedStore.takePendingWater() {
+            hydration.log(millilitres: item.millilitres, at: item.date)
+        }
+    }
+
+    /// The state widgets should show. `updatedAt` is left fixed so two
+    /// snapshots with the same numbers compare equal.
+    static func snapshot(preferences: Preferences, activity: ActivityStore, hydration: HydrationStore, plans: PlanStore) -> WidgetSnapshot {
+        let today = activity.today
+        let streak = StreakCalculator.summarise(
+            completedDays: StreakCalculator.completedDays(values: activity.dailySteps, goals: preferences.snapshot.stepGoals),
+            today: today
+        )
+        let planTarget = plans.current.flatMap { $0.status == .active ? $0.schedule.target(on: today) : nil }
+        return WidgetSnapshot(
+            day: today,
+            steps: activity.todaySteps,
+            stepGoal: preferences.stepGoal(on: today),
+            waterMillilitres: hydration.total(on: today),
+            waterGoal: preferences.waterGoal(on: today),
+            streak: streak.current,
+            streakAtRisk: streak.isAtRiskToday,
+            planTarget: planTarget,
+            themeID: preferences.snapshot.themeID.rawValue,
+            volumeUnit: preferences.snapshot.volumeUnit,
+            updatedAt: .distantPast
+        )
+    }
+
+    static func publish(_ snapshot: WidgetSnapshot) {
+        var stamped = snapshot
+        stamped.updatedAt = .now
+        SharedStore.save(stamped)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+}
