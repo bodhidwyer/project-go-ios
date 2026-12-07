@@ -2,7 +2,7 @@ import Foundation
 import WidgetKit
 import ProjectGoKit
 
-/// Keeps widgets, Siri and Shortcuts in step with the app.
+/// Keeps widgets, Siri, Shortcuts and the Watch in step with the app.
 @MainActor
 enum WidgetBridge {
     /// Moves drinks logged from a widget or Siri into the real store, which
@@ -42,5 +42,11 @@ enum WidgetBridge {
         stamped.updatedAt = .now
         SharedStore.save(stamped)
         WidgetCenter.shared.reloadAllTimelines()
+        PhoneWatchLink.shared.send(WatchSettings(
+            stepGoal: snapshot.stepGoal,
+            waterGoal: snapshot.waterGoal,
+            volumeUnit: snapshot.volumeUnit,
+            themeID: snapshot.themeID
+        ))
     }
 }

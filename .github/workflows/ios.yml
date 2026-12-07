@@ -55,6 +55,16 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             | tee xcodebuild.log
 
+      - name: Build Watch app and complications
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project ProjectGo.xcodeproj \
+            -scheme ProjectGoWatch \
+            -destination "generic/platform=watchOS Simulator" \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee -a xcodebuild.log
+
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4

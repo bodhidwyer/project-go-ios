@@ -100,6 +100,73 @@ targets:
         PG_APP_GROUP: group.dev.projectgo.shared
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
+  ProjectGoWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: Watch
+      - path: WatchShared
+      - path: App/DesignSystem/Theme.swift
+      - path: App/DesignSystem/Tokens.swift
+      - path: App/Components/TrackBar.swift
+      - path: App/Components/VolumeFormat.swift
+      - path: App/Configuration/AppConfiguration.swift
+    dependencies:
+      - package: ProjectGoKit
+      - sdk: HealthKit.framework
+      - target: ProjectGoComplications
+    info:
+      path: Watch/Info.plist
+      properties:
+        CFBundleDisplayName: $(PG_DISPLAY_NAME)
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: dev.projectgo.app
+        NSHealthShareUsageDescription: "PROJECT GO reads your steps and water from Apple Health to show today's progress."
+        NSHealthUpdateUsageDescription: "PROJECT GO saves the water you log on your Watch to Apple Health."
+    entitlements:
+      path: Watch/ProjectGoWatch.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+        com.apple.security.application-groups: [$(PG_APP_GROUP)]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.app.watchkitapp
+        PG_DISPLAY_NAME: "PROJECT GO"
+        PG_APP_GROUP: group.dev.projectgo.shared
+        SKIP_INSTALL: YES
+  ProjectGoComplications:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: WatchWidgets
+      - path: WatchShared
+      - path: Shared/TodayStepsReader.swift
+      - path: App/Configuration/AppConfiguration.swift
+    dependencies:
+      - package: ProjectGoKit
+      - sdk: HealthKit.framework
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    info:
+      path: WatchWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: $(PG_DISPLAY_NAME)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        NSHealthShareUsageDescription: "PROJECT GO complications read today's steps and water from Apple Health."
+    entitlements:
+      path: WatchWidgets/ProjectGoComplications.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+        com.apple.security.application-groups: [$(PG_APP_GROUP)]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.app.watchkitapp.complications
+        PG_DISPLAY_NAME: "PROJECT GO"
+        PG_APP_GROUP: group.dev.projectgo.shared
+        SKIP_INSTALL: YES
   ProjectGoTests:
     type: bundle.unit-test
     platform: iOS
@@ -115,3 +182,7 @@ schemes:
     test:
       targets: [ProjectGoTests]
       gatherCoverageData: true
+  ProjectGoWatch:
+    build:
+      targets:
+        ProjectGoWatch: all

@@ -1,0 +1,159 @@
+import SwiftUI
+import WidgetKit
+import AppIntents
+import ProjectGoKit
+
+@main
+struct ProjectGoComplications: WidgetBundle {
+    var body: some Widget {
+        StepsComplication()
+        WaterComplication()
+    }
+}
+
+struct ComplicationEntry: TimelineEntry {
+    let date: Date
+    let steps: Double?
+    let water: Double?
+    let settings: WatchSettings
+
+    var stepProgress: GoalProgress { GoalProgress(value: steps ?? 0, goal: Double(settings.stepGoal)) }
+    var waterProgress: GoalProgress { GoalProgress(value: water ?? 0, goal: settings.waterGoal) }
+}
+
+struct ComplicationConfiguration: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource { "PROJECT GO" }
+    static var description: IntentDescription { IntentDescription("Today's progress.") }
+}
+
+struct ComplicationProvider: AppIntentTimelineProvider {
+    let label: String
+
+    func placeholder(in context: Context) -> ComplicationEntry {
+        ComplicationEntry(date: .now, steps: nil, water: nil, settings: WatchSettings())
+    }
+
+    func snapshot(for configuration: ComplicationConfiguration, in context: Context) async -> ComplicationEntry {
+        await entry()
+    }
+
+    func timeline(for configuration: ComplicationConfiguration, in context: Context) async -> Timeline<ComplicationEntry> {
+        let entry = await entry()
+        let next = Calendar.current.date(byAdding: .minute, value: 15, to: entry.date) ?? entry.date.addingTimeInterval(900)
+        let midnight = Calendar.current.startOfDay(for: entry.date).addingTimeInterval(86_400)
+        return Timeline(entries: [entry], policy: .after(min(next, midnight)))
+    }
+
+    /// watchOS only lists intent-configured complications that recommend
+    /// at least one configuration.
+    func recommendations() -> [AppIntentRecommendation<ComplicationConfiguration>] {
+        [AppIntentRecommendation(intent: ComplicationConfiguration(), description: label)]
+    }
+
+    private func entry() async -> ComplicationEntry {
+        let settings = Self.settings()
+        async let steps = TodayStepsReader.read()
+        async let water = TodayWaterReader.read()
+        return ComplicationEntry(date: .now, steps: await steps, water: await water, settings: settings)
+    }
+
+    private static func settings() -> WatchSettings {
+        guard let data = UserDefaults(suiteName: AppConfiguration.appGroup)?.data(forKey: "watch.settings.v1"),
+              let decoded = try? JSONDecoder().decode(WatchSettings.self, from: data) else { return WatchSettings() }
+        return decoded
+    }
+}
+
+struct StepsComplication: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "dev.projectgo.watch.steps", intent: ComplicationConfiguration.self, provider: ComplicationProvider(label: "Steps")) { entry in
+            StepsComplicationView(entry: entry)
+                .containerBackground(.black, for: .widget)
+        }
+        .configurationDisplayName("Steps")
+        .description("Today's steps against your goal.")
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .accessoryCorner])
+    }
+}
+
+struct WaterComplication: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "dev.projectgo.watch.water", intent: ComplicationConfiguration.self, provider: ComplicationProvider(label: "Water")) { entry in
+            WaterComplicationView(entry: entry)
+                .containerBackground(.black, for: .widget)
+        }
+        .configurationDisplayName("Water")
+        .description("Today's water against your goal.")
+        .supportedFamilies([.accessoryCircular, .accessoryCorner])
+    }
+}
+
+private struct StepsComplicationView: View {
+    let entry: ComplicationEntry
+    @Environment(\.widgetFamily) private var family
+
+    private var stepsText: String { entry.steps.map { Int($0).formatted() } ?? "–" }
+
+    var body: some View {
+        switch family {
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 2) {
+                Label("\(stepsText) steps", systemImage: "figure.walk")
+                    .font(.headline)
+                    .widgetAccentable()
+                Gauge(value: entry.stepProgress.fraction) { EmptyView() }
+                    .gaugeStyle(.accessoryLinearCapacity)
+                Text(entry.stepProgress.isComplete ? "Goal reached" : "\(Int(entry.stepProgress.remaining).formatted()) to go")
+                    .font(.caption)
+            }
+        case .accessoryInline:
+            Label("\(stepsText) steps", systemImage: "figure.walk")
+        case .accessoryCorner:
+            Image(systemName: "figure.walk")
+                .font(.title3)
+                .widgetLabel {
+                    Gauge(value: entry.stepProgress.fraction) { Text("Steps") }
+                }
+        default:
+            Gauge(value: entry.stepProgress.fraction) {
+                Image(systemName: "figure.walk")
+            } currentValueLabel: {
+                Text(entry.steps.map(Compact.format) ?? "–")
+            }
+            .gaugeStyle(.accessoryCircularCapacity)
+            .widgetAccentable()
+        }
+    }
+}
+
+private struct WaterComplicationView: View {
+    let entry: ComplicationEntry
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        if family == .accessoryCorner {
+            Image(systemName: "drop.fill")
+                .font(.title3)
+                .widgetLabel {
+                    Gauge(value: entry.waterProgress.fraction) { Text("Water") }
+                }
+        } else {
+            Gauge(value: entry.waterProgress.fraction) {
+                Image(systemName: "drop.fill")
+            } currentValueLabel: {
+                Text("\(entry.waterProgress.percent)%")
+            }
+            .gaugeStyle(.accessoryCircularCapacity)
+            .widgetAccentable()
+        }
+    }
+}
+
+enum Compact {
+    /// "7.8k", "12k" for small faces.
+    static func format(_ value: Double) -> String {
+        if value >= 10_000 { return "\((value / 1_000).formatted(.number.precision(.fractionLength(0))))k" }
+        if value >= 1_000 { return "\((value / 1_000).formatted(.number.precision(.fractionLength(1))))k" }
+        return "\(Int(value))"
+    }
+}

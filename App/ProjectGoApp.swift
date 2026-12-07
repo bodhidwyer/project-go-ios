@@ -18,6 +18,7 @@ struct ProjectGoApp: App {
             // surface it; the user can still log today.
             container = try! ModelContainer(for: WaterRecord.self, WalkingPlanRecord.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         }
+        PhoneWatchLink.shared.activate()
         let health = HealthKitService()
         self.container = container
         _preferences = State(initialValue: Preferences())

@@ -47,3 +47,7 @@ App/Info.plist
 App/*.entitlements
 Widgets/Info.plist
 Widgets/*.entitlements
+Watch/Info.plist
+Watch/*.entitlements
+WatchWidgets/Info.plist
+WatchWidgets/*.entitlements

@@ -23,3 +23,19 @@ enum TodayStepsReader {
         }
     }
 }
+
+/// Today's water from Apple Health, all sources. Used by Watch complications.
+enum TodayWaterReader {
+    static func read(now: Date = .now, calendar: Calendar = .current) async -> Double? {
+        guard HKHealthStore.isHealthDataAvailable() else { return nil }
+        let store = HKHealthStore()
+        let start = calendar.startOfDay(for: now)
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: now, options: .strictStartDate)
+        let descriptor = HKStatisticsQueryDescriptor(
+            predicate: .quantitySample(type: HKQuantityType(.dietaryWater), predicate: predicate),
+            options: .cumulativeSum
+        )
+        guard let statistics = try? await descriptor.result(for: store) else { return nil }
+        return statistics.sumQuantity()?.doubleValue(for: .literUnit(with: .milli))
+    }
+}
