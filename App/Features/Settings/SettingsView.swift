@@ -27,6 +27,7 @@ struct SettingsView: View {
                 goals
                 appearance
                 RemindersSection()
+                WalkSuggestionsSection()
                 health
                 about
             }
@@ -180,5 +181,73 @@ private struct RemindersSection: View {
                 }
             }
         )
+    }
+}
+
+/// Location is opt-in. With it off, walk suggestions still work from your
+/// walking hours and remaining steps; they just can't mention light or rain.
+private struct WalkSuggestionsSection: View {
+    @Environment(Preferences.self) private var preferences
+    @Environment(WalkConditionsStore.self) private var conditions
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Section {
+            Toggle("Use location", isOn: Binding(
+                get: { preferences.snapshot.walkSuggestionsUseLocation },
+                set: { newValue in
+                    preferences.update { $0.walkSuggestionsUseLocation = newValue }
+                    if newValue { conditions.requestPermission() }
+                    Task { await conditions.refresh(enabled: newValue) }
+                }
+            ))
+            if preferences.snapshot.walkSuggestionsUseLocation {
+                switch conditions.status {
+                case .denied:
+                    Button("Allow location in Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                case .forecastUnavailable:
+                    Text("Sunset times work, but the forecast couldn't load right now.")
+                        .font(Typography.caption)
+                        .foregroundStyle(.secondary)
+                default:
+                    EmptyView()
+                }
+            }
+            Stepper(value: hoursBinding(start: true), in: 5...12) {
+                LabeledContent("Earliest walk", value: hourText(preferences.snapshot.preferredWalkingHours.lowerBound))
+            }
+            Stepper(value: hoursBinding(start: false), in: 16...23) {
+                LabeledContent("Latest walk", value: hourText(preferences.snapshot.preferredWalkingHours.upperBound))
+            }
+        } header: {
+            Text("Walk suggestions")
+        } footer: {
+            Text("With location on, sunset times are worked out on your iPhone and your approximate location is sent to Apple Weather for the forecast. It isn't stored by \(AppConfiguration.productName).")
+        }
+    }
+
+    private func hoursBinding(start: Bool) -> Binding<Int> {
+        Binding(
+            get: {
+                let hours = preferences.snapshot.preferredWalkingHours
+                return start ? hours.lowerBound : hours.upperBound
+            },
+            set: { value in
+                preferences.update { snapshot in
+                    let hours = snapshot.preferredWalkingHours
+                    snapshot.preferredWalkingHours = start
+                        ? min(value, hours.upperBound - 1)...hours.upperBound
+                        : hours.lowerBound...max(value, hours.lowerBound + 1)
+                }
+                Haptics.tick()
+            }
+        )
+    }
+
+    private func hourText(_ hour: Int) -> String {
+        let date = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now) ?? .now
+        return date.formatted(date: .omitted, time: .shortened)
     }
 }

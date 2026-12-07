@@ -6,6 +6,9 @@ import ProjectGoKit
 /// running it shows today's target, the week, and how it's going.
 struct PlanView: View {
     @Environment(PlanStore.self) private var plans
+    @Environment(ActivityStore.self) private var activity
+    @Environment(Preferences.self) private var preferences
+    @Environment(WalkConditionsStore.self) private var conditions
     @Environment(\.theme) private var theme
     @State private var isCreating = false
 
@@ -18,6 +21,10 @@ struct PlanView: View {
                     } else {
                         EmptyPlan(onCreate: { isCreating = true })
                     }
+                    WalkWindowsList(windows: WalkWindowRecommender.recommend(walkRequest))
+                        .padding(Space.page)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(theme.sheet, in: RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous))
                     if !plans.past.isEmpty {
                         PastPlans(plans: plans.past)
                     }
@@ -33,6 +40,15 @@ struct PlanView: View {
                     .environment(\.theme, theme)
             }
         }
+    }
+
+    /// Sized to today's plan target when a plan is running, otherwise the goal.
+    private var walkRequest: WalkWindowRequest {
+        let today = activity.today
+        let plan = plans.current.flatMap { $0.status == .active ? $0 : nil }
+        let target = plan?.schedule.target(on: today) ?? preferences.stepGoal()
+        let remaining = max(0, target - Int(activity.todaySteps ?? 0))
+        return conditions.request(remainingSteps: remaining, pace: plan?.pace ?? .steady, preferredHours: preferences.snapshot.preferredWalkingHours)
     }
 }
 

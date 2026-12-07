@@ -5,6 +5,7 @@ struct RootView: View {
     @Environment(ActivityStore.self) private var activity
     @Environment(HydrationStore.self) private var hydration
     @Environment(PlanStore.self) private var plans
+    @Environment(WalkConditionsStore.self) private var conditions
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var tab: AppConfiguration.DeepLink = .today
@@ -50,6 +51,7 @@ struct RootView: View {
             await activity.refresh()
             plans.closeFinishedPlans()
             WidgetBridge.publish(widgetSnapshot)
+            await conditions.refresh(enabled: preferences.snapshot.walkSuggestionsUseLocation)
             await hydration.importFromHealth()
             await hydration.syncPendingToHealth()
         }

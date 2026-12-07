@@ -8,6 +8,7 @@ struct ProjectGoApp: App {
     @State private var activity: ActivityStore
     @State private var hydration: HydrationStore
     @State private var plans: PlanStore
+    @State private var conditions = WalkConditionsStore()
 
     init() {
         let container: ModelContainer
@@ -34,6 +35,7 @@ struct ProjectGoApp: App {
                 .environment(activity)
                 .environment(hydration)
                 .environment(plans)
+                .environment(conditions)
         }
         .modelContainer(container)
     }

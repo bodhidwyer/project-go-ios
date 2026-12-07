@@ -236,10 +236,11 @@ private struct WalkSuggestionRow: View {
     let remainingSteps: Int
     @Environment(\.theme) private var theme
     @Environment(Preferences.self) private var preferences
+    @Environment(WalkConditionsStore.self) private var conditions
 
     var body: some View {
         let windows = WalkWindowRecommender.recommend(
-            WalkWindowRequest(now: .now, remainingSteps: remainingSteps, preferredHours: preferences.snapshot.preferredWalkingHours)
+            conditions.request(remainingSteps: remainingSteps, preferredHours: preferences.snapshot.preferredWalkingHours)
         )
         VStack(alignment: .leading, spacing: Space.xs) {
             Text("Next walk").font(Typography.caption).foregroundStyle(theme.secondaryText)
@@ -247,7 +248,9 @@ private struct WalkSuggestionRow: View {
                 Text("\(next.start.formatted(date: .omitted, time: .shortened)) · about \(next.minutes) min")
                     .font(Typography.metric)
                     .foregroundStyle(theme.primaryText)
-                Text("Covers the \(remainingSteps.formatted()) steps left at a steady pace.")
+                Text(next.reason == .fitsGoal
+                     ? "Covers the \(remainingSteps.formatted()) steps left at a steady pace."
+                     : "\(next.reason.explanation(temperature: next.temperatureCelsius)). Covers the \(remainingSteps.formatted()) steps left.")
                     .font(Typography.label)
                     .foregroundStyle(theme.secondaryText)
             } else if remainingSteps == 0 {
