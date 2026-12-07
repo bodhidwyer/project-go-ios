@@ -13,6 +13,13 @@ struct TodayView: View {
     @ScaledMetric(relativeTo: .largeTitle) private var heroSize: CGFloat = 76
 
     var body: some View {
+        NavigationStack {
+            content
+                .toolbar(.hidden, for: .navigationBar)
+        }
+    }
+
+    private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 header
@@ -55,14 +62,19 @@ struct TodayView: View {
                 .font(Typography.label)
                 .foregroundStyle(theme.canvasSecondaryText)
             Spacer()
-            if streak.current > 0 {
-                Label("\(streak.current)-day streak", systemImage: "flame.fill")
+            NavigationLink {
+                StreaksView()
+            } label: {
+                Label(streak.current > 0 ? "\(streak.current)-day streak" : "Streak", systemImage: "flame.fill")
                     .font(Typography.caption)
-                    .foregroundStyle(streak.isAtRiskToday ? theme.canvasSecondaryText : theme.highlight)
-                    .accessibilityLabel(streak.isAtRiskToday
-                        ? "\(streak.current) day streak, reach today's goal to keep it"
-                        : "\(streak.current) day streak")
+                    .foregroundStyle(streak.current > 0 && !streak.isAtRiskToday ? theme.highlight : theme.canvasSecondaryText)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
+            .accessibilityLabel(streak.isAtRiskToday
+                ? "\(streak.current) day streak, reach today's goal to keep it"
+                : "\(streak.current) day streak")
+            .accessibilityHint("Shows your streak history")
         }
     }
 

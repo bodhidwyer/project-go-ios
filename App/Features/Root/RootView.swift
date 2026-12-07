@@ -4,6 +4,7 @@ struct RootView: View {
     @Environment(Preferences.self) private var preferences
     @Environment(ActivityStore.self) private var activity
     @Environment(HydrationStore.self) private var hydration
+    @Environment(PlanStore.self) private var plans
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var tab: AppConfiguration.DeepLink = .today
@@ -19,6 +20,12 @@ struct RootView: View {
                     WaterView()
                         .tabItem { Label("Water", systemImage: "drop") }
                         .tag(AppConfiguration.DeepLink.water)
+                    PlanView()
+                        .tabItem { Label("Plan", systemImage: "map") }
+                        .tag(AppConfiguration.DeepLink.plan)
+                    InsightsView()
+                        .tabItem { Label("Insights", systemImage: "chart.bar") }
+                        .tag(AppConfiguration.DeepLink.insights)
                     SettingsView()
                         .tabItem { Label("You", systemImage: "person.crop.circle") }
                         .tag(AppConfiguration.DeepLink.settings)
@@ -36,6 +43,7 @@ struct RootView: View {
         .task(id: scenePhase) {
             guard scenePhase == .active, preferences.snapshot.hasCompletedOnboarding else { return }
             await activity.refresh()
+            plans.closeFinishedPlans()
             await hydration.importFromHealth()
             await hydration.syncPendingToHealth()
         }

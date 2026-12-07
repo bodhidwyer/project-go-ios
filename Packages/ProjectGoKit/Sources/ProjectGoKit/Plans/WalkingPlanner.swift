@@ -53,6 +53,12 @@ public struct WalkingPlanWeek: Equatable, Codable, Sendable {
     public let dailyTarget: Int
     /// Extra walking minutes per walking day, on top of the baseline.
     public let extraMinutes: Int
+
+    public init(index: Int, dailyTarget: Int, extraMinutes: Int) {
+        self.index = index
+        self.dailyTarget = dailyTarget
+        self.extraMinutes = extraMinutes
+    }
 }
 
 public struct WalkingPlanDraft: Equatable, Sendable {

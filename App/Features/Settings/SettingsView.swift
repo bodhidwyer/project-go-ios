@@ -12,6 +12,18 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    NavigationLink {
+                        AchievementsView()
+                    } label: {
+                        Label("Achievements", systemImage: "rosette")
+                    }
+                    NavigationLink {
+                        StreaksView()
+                    } label: {
+                        Label("Streak history", systemImage: "flame")
+                    }
+                }
                 goals
                 appearance
                 RemindersSection()
