@@ -36,14 +36,10 @@ actor FakeHealth: HealthDataProviding {
 
 @MainActor
 final class HydrationStoreTests: XCTestCase {
-    /// Held for the whole test. A ModelContext doesn't retain its container,
-    /// so letting the container go out of scope crashes the next fetch.
+    /// Held for the whole test (XCTest makes a fresh instance per test). A
+    /// ModelContext doesn't retain its container, so letting the container go
+    /// out of scope crashes the next fetch.
     private var container: ModelContainer?
-
-    override func tearDown() {
-        container = nil
-        super.tearDown()
-    }
 
     private func makeStore(_ health: FakeHealth) throws -> (HydrationStore, ModelContainer) {
         let container = try ModelContainer(for: WaterRecord.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
