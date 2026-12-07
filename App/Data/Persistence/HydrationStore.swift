@@ -15,6 +15,8 @@ final class HydrationStore {
     private(set) var ledger = HydrationLedger()
     private(set) var lastError: String?
 
+    /// The caller must keep the owning ModelContainer alive for the store's
+    /// lifetime; the app does this by holding it in `ProjectGoApp`.
     private let context: ModelContext
     private let health: HealthDataProviding
     private let calendar: Calendar
