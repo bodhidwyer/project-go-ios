@@ -30,7 +30,7 @@ Nothing has been compiled yet. The cloud workspace that wrote this code has no S
 
 ## Blockers
 
-- GitHub repo must be created by the owner (session can't create repos).
+- None for the repo. It exists and main is pushed.
 - No visual QA until a simulator is available.
 
 ## Decisions

@@ -28,7 +28,7 @@ Get-ChildItem "$env:LOCALAPPDATA\Programs\Obsidian" -ErrorAction SilentlyContinu
 ## Getting the code
 
 ```powershell
-gh repo clone stilllydev/project-go-ios
+gh repo clone bodhidwyer/project-go-ios
 ```
 
 There's no Xcode on Windows, so the PC edits code, docs and the vault. Builds happen on GitHub Actions or a Revyl Mac (see [[Remote Mac Setup]]).

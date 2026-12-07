@@ -15,4 +15,4 @@ updated: 2026-12-07
 | Remote Mac | [[Remote Mac Setup]] | Actions workflow ready, Revyl pending approval |
 | Known issues | [[Known Issues]] | 5 open |
 
-Repository: `stilllydev/project-go-ios` (private, to be created).
+Repository: `bodhidwyer/project-go-ios` (private).
