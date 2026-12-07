@@ -17,7 +17,7 @@ struct ReminderScheduler {
     func apply(_ settings: ReminderSettings) async {
         await removeAll(withPrefix: Self.waterPrefix)
         await removeAll(withPrefix: Self.streakPrefix)
-        let status = await center.notificationSettings().authorizationStatus
+        let status = await authorizationStatus()
         guard status == .authorized || status == .provisional else { return }
 
         if settings.waterEnabled {
@@ -50,7 +50,22 @@ struct ReminderScheduler {
     }
 
     private func removeAll(withPrefix prefix: String) async {
-        let ids = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(prefix) }
+        let ids = await pendingIdentifiers().filter { $0.hasPrefix(prefix) }
         center.removePendingNotificationRequests(withIdentifiers: ids)
+    }
+
+    // The async variants return UNNotificationSettings / UNNotificationRequest,
+    // which aren't Sendable, so Swift 6 refuses to hand them to the main actor.
+    // The callback variants let us pull out only the Sendable parts.
+    private func authorizationStatus() async -> UNAuthorizationStatus {
+        await withCheckedContinuation { continuation in
+            center.getNotificationSettings { continuation.resume(returning: $0.authorizationStatus) }
+        }
+    }
+
+    private func pendingIdentifiers() async -> [String] {
+        await withCheckedContinuation { continuation in
+            center.getPendingNotificationRequests { continuation.resume(returning: $0.map(\.identifier)) }
+        }
     }
 }
