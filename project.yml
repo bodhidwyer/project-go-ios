@@ -29,6 +29,7 @@ targets:
     sources:
       - path: App
       - path: Shared
+      - path: WatchShared
       - path: Resources
     dependencies:
       - package: ProjectGoKit
