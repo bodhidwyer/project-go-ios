@@ -53,6 +53,16 @@ struct InsightsView: View {
             .background(theme.canvas.ignoresSafeArea())
             .navigationTitle("Insights")
             .toolbarBackground(theme.canvas, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        RecapView()
+                    } label: {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                    .accessibilityLabel("Share a recap")
+                }
+            }
             .onChange(of: kind) { _, newKind in
                 withAnimation(Motion.resolve(Motion.swap, reduceMotion)) {
                     period = .containing(today, kind: newKind, calendar: calendar)
