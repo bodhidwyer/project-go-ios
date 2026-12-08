@@ -51,7 +51,7 @@ struct InsightsView: View {
                 .padding(.bottom, Space.xxl)
             }
             .scrollIndicators(.hidden)
-            .background(theme.canvas.ignoresSafeArea())
+            .background { AmbientBackdrop(tints: [theme.activity, theme.recovery, theme.sleep]) }
             .navigationTitle("Trends")
             .toolbarBackground(theme.canvas, for: .navigationBar)
             .toolbar {

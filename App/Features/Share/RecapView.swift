@@ -42,7 +42,7 @@ struct RecapView: View {
             .padding(.horizontal, Space.page)
             .padding(.bottom, Space.xxl)
         }
-        .background(theme.canvas.ignoresSafeArea())
+        .background { AmbientBackdrop(tints: [theme.activity, theme.recovery, theme.sleep]) }
         .navigationTitle("Recap")
         .navigationBarTitleDisplayMode(.inline)
     }

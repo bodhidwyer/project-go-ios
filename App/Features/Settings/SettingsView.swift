@@ -41,7 +41,7 @@ struct SettingsView: View {
                 #endif
             }
             .scrollContentBackground(.hidden)
-            .background(theme.canvas.ignoresSafeArea())
+            .background { AmbientBackdrop(tints: [theme.activity, theme.recovery, theme.sleep]) }
             .navigationTitle("You")
         }
     }

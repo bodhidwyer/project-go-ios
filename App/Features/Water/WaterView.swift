@@ -59,7 +59,7 @@ struct WaterView: View {
             }
         }
         .scrollIndicators(.hidden)
-        .background(theme.canvas.ignoresSafeArea())
+        .background { AmbientBackdrop(tints: [theme.hydration, theme.sleep, theme.hydration]) }
         .navigationTitle("Water")
         .navigationBarTitleDisplayMode(.inline)
         .overlay(alignment: .bottom) { undoBar }

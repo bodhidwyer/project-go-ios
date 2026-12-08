@@ -41,7 +41,7 @@ struct AchievementsView: View {
             .padding(.bottom, Space.xxl)
         }
         .scrollIndicators(.hidden)
-        .background(theme.canvas.ignoresSafeArea())
+        .background { AmbientBackdrop(tints: [theme.activity, theme.recovery, theme.sleep]) }
         .navigationTitle("Achievements")
         .sheet(item: $selected) { badge in
             BadgeDetail(definition: badge, unlockedOn: unlocked[badge.id])
@@ -135,7 +135,7 @@ private struct BadgeDetail: View {
         }
         .padding(Space.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(theme.canvas.ignoresSafeArea())
+        .background { AmbientBackdrop(tints: [theme.activity, theme.recovery, theme.sleep]) }
     }
 }
 

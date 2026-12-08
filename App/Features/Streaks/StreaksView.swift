@@ -30,7 +30,7 @@ struct StreaksView: View {
             .padding(.bottom, Space.xxl)
         }
         .scrollIndicators(.hidden)
-        .background(theme.canvas.ignoresSafeArea())
+        .background { AmbientBackdrop(tints: [theme.activity, theme.recovery, theme.sleep]) }
         .navigationTitle("Streak")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

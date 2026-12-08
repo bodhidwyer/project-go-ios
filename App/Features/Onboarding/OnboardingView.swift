@@ -37,7 +37,7 @@ struct OnboardingView: View {
             .buttonStyle(PrimaryButtonStyle(tint: theme.activity))
         }
         .padding(Space.page)
-        .background(theme.canvas.ignoresSafeArea())
+        .background { AmbientBackdrop(tints: [theme.activity, theme.recovery, theme.sleep]) }
         .foregroundStyle(theme.canvasText)
     }
 
