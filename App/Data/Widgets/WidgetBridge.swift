@@ -8,6 +8,9 @@ enum WidgetBridge {
     /// Moves drinks logged from a widget or Siri into the real store, which
     /// also mirrors them to Apple Health.
     static func ingestPendingWater(into hydration: HydrationStore) {
+        #if DEBUG
+        if LaunchFixtures.isActive { return }
+        #endif
         for item in SharedStore.takePendingWater() {
             hydration.log(millilitres: item.millilitres, at: item.date)
         }
@@ -38,6 +41,10 @@ enum WidgetBridge {
     }
 
     static func publish(_ snapshot: WidgetSnapshot) {
+        #if DEBUG
+        // Fixture numbers must never reach real widgets or a paired Watch.
+        if LaunchFixtures.isActive { return }
+        #endif
         var stamped = snapshot
         stamped.updatedAt = .now
         SharedStore.save(stamped)

@@ -1,0 +1,109 @@
+#if DEBUG
+import Foundation
+import SwiftData
+import ProjectGoKit
+
+/// FIXTURE DATA FOR SCREENSHOTS AND UI CHECKS ONLY.
+///
+/// Compiled into Debug builds only, and only switched on by the `-PGFixtures`
+/// launch argument (the screenshot workflow passes it). Real users never see
+/// any of this: Release builds don't contain the file.
+enum LaunchFixtures {
+    static var isActive: Bool {
+        ProcessInfo.processInfo.arguments.contains("-PGFixtures")
+    }
+
+    /// Theme to start in, from `-PGTheme night|paper|signal|focus`.
+    static var themeID: Theme.ID {
+        UserDefaults.standard.string(forKey: "PGTheme").flatMap(Theme.ID.init(rawValue:)) ?? .night
+    }
+
+    @MainActor
+    static func preferences() -> Preferences {
+        let suite = "dev.projectgo.fixtures"
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        defaults.removePersistentDomain(forName: suite)
+        let preferences = Preferences(defaults: defaults)
+        preferences.update {
+            $0.hasCompletedOnboarding = true
+            $0.themeID = themeID
+            $0.volumeUnit = .millilitres
+            $0.distanceUnit = .kilometres
+        }
+        return preferences
+    }
+
+    /// Water for today and the last few weeks, plus a walking plan that
+    /// started ten days ago.
+    @MainActor
+    static func seed(hydration: HydrationStore, plans: PlanStore, calendar: Calendar = .current) {
+        let today = DayKey(.now, calendar: calendar)
+        let start = calendar.startOfDay(for: .now)
+        for (hour, amount) in [(8, 300.0), (10, 250.0), (13, 500.0), (15, 250.0)] {
+            if let date = calendar.date(byAdding: .hour, value: hour, to: start), date < .now {
+                hydration.log(millilitres: amount, at: date)
+            }
+        }
+        for offset in 1...20 {
+            let day = today.adding(days: -offset, calendar: calendar).startDate(in: calendar)
+            let total = 1_800 + Double((offset * 37) % 900)
+            hydration.log(millilitres: total, at: day.addingTimeInterval(12 * 3_600))
+        }
+
+        let request = WalkingPlanRequest(targetDailySteps: 10_000, weeks: 6, availableMinutesPerDay: 30, pace: .steady)
+        let draft = WalkingPlanner.makePlan(request, history: FixtureHealth.steps(calendar: calendar), today: today, calendar: calendar)
+        plans.start(draft, request: request)
+        plans.current?.start = today.adding(days: -10, calendar: calendar)
+    }
+}
+
+/// Deterministic fake Health data. Same numbers every run so screenshots
+/// can be compared between builds.
+actor FixtureHealth: HealthDataProviding {
+    static func steps(calendar: Calendar) -> [DayKey: Double] {
+        let today = DayKey(.now, calendar: calendar)
+        var result: [DayKey: Double] = [:]
+        for offset in 1...400 {
+            // Two gap days a month so "no data" shows up in charts.
+            if offset % 17 == 0 || offset % 23 == 0 { continue }
+            let wave = sin(Double(offset) / 3.1) * 2_400 + cos(Double(offset) / 11.0) * 1_300
+            let weekendBoost = offset % 7 == 2 ? 3_100.0 : 0
+            result[today.adding(days: -offset, calendar: calendar)] = max(1_900, (8_200 + wave + weekendBoost).rounded())
+        }
+        // Keep the current streak going.
+        for offset in 1...9 { result[today.adding(days: -offset, calendar: calendar)] = 8_400 + Double(offset * 211) }
+        result[today] = todaySteps
+        return result
+    }
+
+    static let todaySteps = 6_482.0
+
+    func access() async -> HealthAccess { .requested }
+    func requestAccess() async throws {}
+
+    func dailyTotals(_ metric: ActivityMetric, in days: ClosedRange<DayKey>, calendar: Calendar) async throws -> [DayKey: Double] {
+        let steps = Self.steps(calendar: calendar).filter { days.contains($0.key) }
+        switch metric {
+        case .steps: return steps
+        case .distanceMetres: return steps.mapValues { ($0 * 0.74).rounded() }
+        case .activeEnergyKilocalories: return steps.mapValues { ($0 * 0.041).rounded() }
+        case .flightsClimbed: return steps.mapValues { ($0 / 1_100).rounded() }
+        }
+    }
+
+    func hourlySteps(on day: DayKey, calendar: Calendar) async throws -> [Date: Double] {
+        let start = day.startDate(in: calendar)
+        let shape: [Int: Double] = [7: 420, 8: 1_150, 9: 380, 10: 260, 11: 310, 12: 1_420, 13: 640, 14: 290, 15: 330, 16: 410, 17: 880, 18: 1_240, 19: 620, 20: 310]
+        var result: [Date: Double] = [:]
+        for (hour, value) in shape {
+            guard let date = calendar.date(byAdding: .hour, value: hour, to: start), date <= .now else { continue }
+            result[date] = value
+        }
+        return result
+    }
+
+    func externalWater(in interval: DateInterval) async throws -> [HydrationEntry] { [] }
+    func saveWater(_ entry: HydrationEntry) async throws -> UUID { UUID() }
+    func deleteWater(entryID: UUID) async throws {}
+}
+#endif

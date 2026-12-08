@@ -11,6 +11,22 @@ struct ProjectGoApp: App {
     @State private var conditions = WalkConditionsStore()
 
     init() {
+        #if DEBUG
+        if LaunchFixtures.isActive {
+            // Screenshot mode: in-memory store and fixture Health data only.
+            let container = try! ModelContainer(for: WaterRecord.self, WalkingPlanRecord.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+            let health = FixtureHealth()
+            let hydration = HydrationStore(context: container.mainContext, health: health)
+            let plans = PlanStore(context: container.mainContext)
+            LaunchFixtures.seed(hydration: hydration, plans: plans)
+            self.container = container
+            _preferences = State(initialValue: LaunchFixtures.preferences())
+            _activity = State(initialValue: ActivityStore(health: health))
+            _hydration = State(initialValue: hydration)
+            _plans = State(initialValue: plans)
+            return
+        }
+        #endif
         let container: ModelContainer
         do {
             container = try ModelContainer(for: WaterRecord.self, WalkingPlanRecord.self)
