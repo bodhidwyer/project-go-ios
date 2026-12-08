@@ -141,3 +141,33 @@ final class FormattingTests: XCTestCase {
         XCTAssertEqual(ReminderScheduler.waterHours(settings).count, 12)
     }
 }
+
+@MainActor
+final class StreakReminderTests: XCTestCase {
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/London")!
+        return calendar
+    }
+
+    private func date(_ d: Int, _ h: Int) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 3, day: d, hour: h))!
+    }
+
+    func testSkipsTodayWhenGoalIsMet() {
+        let dates = ReminderScheduler.streakDates(hour: 19, goalMetToday: true, now: date(10, 14), calendar: calendar)
+        XCTAssertEqual(dates.count, 6)
+        XCTAssertEqual(dates.first, date(11, 19))
+    }
+
+    func testIncludesTodayWhenGoalIsOpen() {
+        let dates = ReminderScheduler.streakDates(hour: 19, goalMetToday: false, now: date(10, 14), calendar: calendar)
+        XCTAssertEqual(dates.count, 7)
+        XCTAssertEqual(dates.first, date(10, 19))
+    }
+
+    func testSkipsTodayOnceTheHourHasPassed() {
+        let dates = ReminderScheduler.streakDates(hour: 19, goalMetToday: false, now: date(10, 20), calendar: calendar)
+        XCTAssertEqual(dates.first, date(11, 19))
+    }
+}

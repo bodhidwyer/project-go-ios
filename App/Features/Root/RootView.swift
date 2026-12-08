@@ -1,4 +1,5 @@
 import SwiftUI
+import ProjectGoKit
 
 struct RootView: View {
     @Environment(Preferences.self) private var preferences
@@ -41,6 +42,9 @@ struct RootView: View {
         .onOpenURL { url in
             if let link = url.host().flatMap(AppConfiguration.DeepLink.init(rawValue:)) { tab = link }
         }
+        .onChange(of: goalMetToday) { _, met in
+            Task { await ReminderScheduler().updateStreak(preferences.snapshot.reminders, goalMetToday: met) }
+        }
         .onChange(of: widgetSnapshot) { _, snapshot in
             guard preferences.snapshot.hasCompletedOnboarding else { return }
             WidgetBridge.publish(snapshot)
@@ -51,10 +55,15 @@ struct RootView: View {
             await activity.refresh()
             plans.closeFinishedPlans()
             WidgetBridge.publish(widgetSnapshot)
+            await ReminderScheduler().updateStreak(preferences.snapshot.reminders, goalMetToday: goalMetToday)
             await conditions.refresh(enabled: preferences.snapshot.walkSuggestionsUseLocation)
             await hydration.importFromHealth()
             await hydration.syncPendingToHealth()
         }
+    }
+
+    private var goalMetToday: Bool {
+        GoalProgress(value: activity.todaySteps ?? 0, goal: Double(preferences.stepGoal())).isComplete
     }
 
     private var widgetSnapshot: WidgetSnapshot {

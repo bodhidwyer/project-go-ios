@@ -145,6 +145,7 @@ private struct ThemePicker: View {
 
 private struct RemindersSection: View {
     @Environment(Preferences.self) private var preferences
+    @Environment(ActivityStore.self) private var activity
     private let scheduler = ReminderScheduler()
 
     var body: some View {
@@ -160,7 +161,7 @@ private struct RemindersSection: View {
         } header: {
             Text("Reminders")
         } footer: {
-            Text("Reminders are local notifications. You'll be asked for permission the first time you turn one on.")
+            Text("Reminders are local notifications. You'll be asked for permission the first time you turn one on. The streak nudge is skipped on days you've already hit your goal, as long as the app has been opened that day.")
         }
     }
 
@@ -175,9 +176,10 @@ private struct RemindersSection: View {
             set: { newValue in
                 preferences.update { $0.reminders[keyPath: keyPath] = newValue }
                 let settings = preferences.snapshot.reminders
+                let goalMet = GoalProgress(value: activity.todaySteps ?? 0, goal: Double(preferences.stepGoal())).isComplete
                 Task {
                     if settings.waterEnabled || settings.streakEnabled { _ = await scheduler.requestPermission() }
-                    await scheduler.apply(settings)
+                    await scheduler.apply(settings, goalMetToday: goalMet)
                 }
             }
         )

@@ -18,11 +18,13 @@ struct ReminderScheduler {
         }
     }
 
-    func apply(_ settings: ReminderSettings) async {
+    func apply(_ settings: ReminderSettings, goalMetToday: Bool = false) async {
         await removeAll(withPrefix: Self.waterPrefix)
-        await removeAll(withPrefix: Self.streakPrefix)
         let status = await authorizationStatus()
-        guard status == .authorized || status == .provisional else { return }
+        guard status == .authorized || status == .provisional else {
+            await removeAll(withPrefix: Self.streakPrefix)
+            return
+        }
 
         if settings.waterEnabled {
             for hour in Self.waterHours(settings) {
@@ -33,11 +35,39 @@ struct ReminderScheduler {
                 await add(id: "\(Self.waterPrefix)\(hour)", content: content, hour: hour)
             }
         }
-        if settings.streakEnabled {
+        await updateStreak(settings, goalMetToday: goalMetToday)
+    }
+
+    /// The streak nudge is scheduled one day at a time for the coming week,
+    /// so today's can be cancelled once the goal is met. A repeating trigger
+    /// can't do that, and would nag people who are already done.
+    func updateStreak(_ settings: ReminderSettings, goalMetToday: Bool, now: Date = .now, calendar: Calendar = .current) async {
+        await removeAll(withPrefix: Self.streakPrefix)
+        guard settings.streakEnabled else { return }
+        let status = await authorizationStatus()
+        guard status == .authorized || status == .provisional else { return }
+
+        for fireDate in Self.streakDates(hour: settings.streakHour, goalMetToday: goalMetToday, now: now, calendar: calendar) {
             let content = UNMutableNotificationContent()
             content.title = "Your streak is still open"
             content.body = "There's time left today to reach your step goal."
-            await add(id: "\(Self.streakPrefix)\(settings.streakHour)", content: content, hour: settings.streakHour)
+            content.sound = .default
+            let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
+            let id = "\(Self.streakPrefix)\(components.year ?? 0)-\(components.month ?? 0)-\(components.day ?? 0)"
+            await add(id: id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false))
+        }
+    }
+
+    /// Next seven evenings at `hour`, skipping today when the goal is met or
+    /// the hour has passed.
+    static func streakDates(hour: Int, goalMetToday: Bool, now: Date, calendar: Calendar) -> [Date] {
+        let today = calendar.startOfDay(for: now)
+        return (0..<7).compactMap { offset -> Date? in
+            if offset == 0 && goalMetToday { return nil }
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today),
+                  let fire = calendar.date(bySettingHour: max(0, min(23, hour)), minute: 0, second: 0, of: day),
+                  fire > now else { return nil }
+            return fire
         }
     }
 
@@ -49,7 +79,10 @@ struct ReminderScheduler {
     }
 
     private func add(id: String, content: UNNotificationContent, hour: Int) async {
-        let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: hour, minute: 0), repeats: true)
+        await add(id: id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: hour, minute: 0), repeats: true))
+    }
+
+    private func add(id: String, content: UNNotificationContent, trigger: UNNotificationTrigger) async {
         let request = UNNotificationRequest(identifier: id, content: content, trigger: trigger)
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             center.add(request) { _ in continuation.resume() }
