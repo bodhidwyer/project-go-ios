@@ -39,7 +39,7 @@ public enum AchievementCatalogue {
         .init(id: "water.7-days", title: "Steady Sipper", detail: "Reach your water goal 7 days in a row.", category: .water, symbol: "calendar"),
         .init(id: "streak.7", title: "One Full Week", detail: "Hit your step goal 7 days in a row.", category: .streak, symbol: "7.circle"),
         .init(id: "streak.30", title: "Month Strong", detail: "Hit your step goal 30 days in a row.", category: .streak, symbol: "30.circle"),
-        .init(id: "streak.100", title: "Triple Digits", detail: "Hit your step goal 100 days in a row.", category: .streak, symbol: "100.circle"),
+        .init(id: "streak.100", title: "Triple Digits", detail: "Hit your step goal 100 days in a row.", category: .streak, symbol: "crown.fill"),
         .init(id: "plan.first-week", title: "Plan in Motion", detail: "Hit every target in one week of a walking plan.", category: .plan, symbol: "map"),
         .init(id: "plan.completed", title: "Plan Complete", detail: "Finish a walking plan with at least 80% of days on target.", category: .plan, symbol: "checkmark.seal"),
     ]

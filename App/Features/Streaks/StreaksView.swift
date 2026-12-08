@@ -7,8 +7,12 @@ struct StreaksView: View {
     @Environment(Preferences.self) private var preferences
     @Environment(ActivityStore.self) private var activity
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @ScaledMetric(relativeTo: .largeTitle) private var ringSize: CGFloat = 196
+    @State private var showsAllRuns = false
+    /// Past runs listed before "Show all".
+    private let shortList = 6
 
     private let calendar = Calendar.current
 
@@ -88,7 +92,7 @@ struct StreaksView: View {
                     .padding(8)
                 RingArc(progress: todayProgress.fraction, tint: theme.activity, lineWidth: 16)
                     .padding(8)
-                    .animation(.spring(response: 1.1, dampingFraction: 0.9), value: todayProgress.fraction)
+                    .animation(reduceMotion ? nil : .spring(response: 1.1, dampingFraction: 0.9), value: todayProgress.fraction)
                 VStack(spacing: 0) {
                     Image(systemName: "flame.fill")
                         .font(.system(size: ringSize * 0.1, weight: .semibold))
@@ -140,7 +144,8 @@ struct StreaksView: View {
                         .font(Typography.label)
                         .foregroundStyle(theme.secondaryText)
                 } else {
-                    ForEach(summary.history, id: \.start) { run in
+                    let runs = showsAllRuns ? summary.history : Array(summary.history.prefix(shortList))
+                    ForEach(runs, id: \.start) { run in
                         let isBest = run.length == summary.longest
                         HStack(alignment: .center, spacing: Space.s) {
                             VStack(alignment: .leading, spacing: 4) {
@@ -163,6 +168,19 @@ struct StreaksView: View {
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(runDates(run))
                         .accessibilityValue("\(run.length) days\(isBest ? ", your longest" : "")")
+                    }
+                    if summary.history.count > shortList {
+                        Button {
+                            withAnimation(Motion.resolve(Motion.swap, reduceMotion)) { showsAllRuns.toggle() }
+                        } label: {
+                            Text(showsAllRuns ? "Show fewer" : "Show all \(summary.history.count)")
+                                .font(.system(.subheadline, weight: .semibold))
+                                .foregroundStyle(theme.primaryText)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .glassSurface(in: Capsule(), interactive: true, fallback: theme.cardRaised)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.top, Space.xxs)
                     }
                 }
             }

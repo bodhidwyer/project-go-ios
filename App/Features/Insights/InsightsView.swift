@@ -577,6 +577,10 @@ struct InsightsChart: View {
         // card, so light mode fades far less than dark.
         let strong = LinearGradient(colors: [tint, tint.opacity(theme.colorScheme == .dark ? 0.7 : 0.82)], startPoint: .top, endPoint: .bottom)
         if isSelected(bar) { return strong }
+        if goal != nil, unit == .day, !bar.metGoal, Calendar.current.isDateInToday(bar.date) {
+            // Today isn't over, so it hasn't missed anything yet.
+            return LinearGradient(colors: [tint.opacity(0.5), tint.opacity(0.3)], startPoint: .top, endPoint: .bottom)
+        }
         if goal != nil, unit == .day, !bar.metGoal {
             let neutral = theme.primaryText.opacity(theme.colorScheme == .dark ? 0.22 : 0.16)
             return LinearGradient(colors: [neutral, neutral], startPoint: .top, endPoint: .bottom)

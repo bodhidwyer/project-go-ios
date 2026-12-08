@@ -194,7 +194,7 @@ struct ShareCard: View {
         if isYear, let best = recap.bestMonth {
             result.append(Stat(value: best.start.startDate().formatted(.dateTime.month(.abbreviated)), label: "Best month"))
         } else if !isDay, recap.longestStreakInPeriod >= 2 {
-            result.append(Stat(value: "\(recap.longestStreakInPeriod) days", label: "Longest streak"))
+            result.append(Stat(value: "\(recap.longestStreakInPeriod) days", label: "Best streak"))
         } else {
             result.append(Stat(value: recap.waterAverage.map { VolumeFormat.short($0, volumeUnit) } ?? "–", label: isDay ? "Water" : "Water a day"))
         }

@@ -395,7 +395,7 @@ struct VitalsGrid: View {
                 note: compare(entry.hrv, usualHRV, unit: "ms")
             )
             VitalTile(
-                title: "Resting heart rate", symbol: "heart.fill", tint: theme.strain,
+                title: "Resting HR", spokenTitle: "Resting heart rate", symbol: "heart.fill", tint: theme.strain,
                 value: entry.restingHeartRate.map { "\(Int($0.rounded()))" }, unit: "bpm",
                 note: compare(entry.restingHeartRate, usualResting, unit: "bpm")
             )
@@ -422,6 +422,8 @@ struct VitalsGrid: View {
 
 struct VitalTile: View {
     let title: String
+    /// What VoiceOver reads when the title is abbreviated.
+    var spokenTitle: String? = nil
     let symbol: String
     let tint: Color
     let value: String?
@@ -450,7 +452,9 @@ struct VitalTile: View {
                     .minimumScaleFactor(0.85)
             }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenTitle ?? title)
+        .accessibilityValue([value.map { "\($0) \(unit ?? "")" } ?? "No data", note].compactMap { $0 }.joined(separator: ", "))
     }
 }
 

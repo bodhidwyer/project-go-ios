@@ -1,0 +1,14 @@
+<!doctype html><html><head><style>
+@font-face{font-family:I;src:url(inter-latin-900-normal.woff2);font-weight:900}
+html,body{margin:0;width:1024px;height:1024px;background:#0B0B0F}
+.go{position:absolute;left:0;right:0;text-align:center;top:300px;font:900 400px/1 I;letter-spacing:-18px;color:#fff}
+.bar{position:absolute;left:161px;top:712px;display:flex;gap:18px}
+.s{width:42px;height:42px;border-radius:21px;background:#2A2A33}
+.on{background:#D4FF3A}
+</style></head><body>
+<div class="go">GO</div>
+
+<script>
+const b=document.getElementById('b');
+for(let i=0;i<12;i++){const d=document.createElement('div');d.className='s'+(i<9?' on':'');b.appendChild(d);}
+</script></body></html>

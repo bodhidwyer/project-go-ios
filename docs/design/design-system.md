@@ -1,95 +1,78 @@
 ---
 type: design
 status: active
-updated: 2026-12-07
+updated: 2026-12-08
 tags: [design, tokens]
 code: App/DesignSystem
 ---
 
 # Design system
 
-Code lives in `App/DesignSystem`. This note explains the choices; the Swift files are the source of truth for values.
+Code lives in `App/DesignSystem` and `App/Components`. This note explains the choices. The Swift files hold the actual values.
+
+This replaces the first design (four themes, expanded type, segmented track bars). That look was dropped in the rebuild, see [[ADR-0004 Scores and the AI coach]].
 
 ## Principles
 
-1. **One number leads.** Each screen has a single headline figure. Everything else is visibly secondary.
-2. **Type before chrome.** Hierarchy comes from size and weight, not cards and shadows. No floating rounded rectangles around stats.
-3. **Canvas and sheet.** A full-bleed colour canvas carries the hero; a sheet with 32pt top corners rises from the bottom and holds detail and actions. Screens vary what sits on the canvas (chart, bottle, plan) so they don't read as one template.
-4. **Colour means something.** Activity, hydration and highlight each own one hue. Nothing is coloured for decoration.
+1. **Scores lead.** Today opens on three rings: sleep, recovery and strain. Everything else is a card below them.
+2. **Colour means a metric.** Each metric owns one hue and nothing else is coloured. A glance at a card tells you what it measures.
+3. **Glass on colour.** Cards and controls are Liquid Glass (`glassSurface`). Every screen has a soft tinted backdrop behind them (`AmbientBackdrop`), because glass on flat black just looks grey.
+4. **Calm motion.** Rings fill with a spring and numbers count up with them. All of it stops under Reduce Motion, and the backdrop goes flat under Reduce Transparency.
 5. **Missing data looks missing.** A dash, never an invented zero.
 
-## Colour (semantic names)
+## Colour
 
-| Token | Use |
-|---|---|
-| `canvas` | Full-bleed background behind the hero |
-| `sheet` | Raised surface for detail and actions |
-| `rule` | Hairlines and empty track segments |
-| `primaryText` / `secondaryText` | Text on the sheet |
-| `canvasText` / `canvasSecondaryText` | Text on the canvas (differs from sheet text in Signal) |
-| `activity` | Steps, progress, primary buttons |
-| `hydration` | Water |
-| `highlight` | Streaks, the water percentage, moments worth noticing |
-| `success` / `warning` | Status and validation |
-| `onAccent` | Text and icons on accent fills |
+One look, in light and dark. "Automatic" follows the system.
 
-### Themes
-
-| Theme | Canvas | Activity | Character |
+| Token | Dark | Light | Use |
 |---|---|---|---|
-| Night (default) | #0B0B0F | volt #D4FF3A | Quiet, high contrast, OLED friendly |
-| Paper | warm #F3F1EA | field green #1F7A3A | Daylight, editorial |
-| Signal | ultramarine #2B2CF5 | lemon #F2FF5C | Loud colour field, white sheet |
-| Focus | black | off-white | Monochrome, outlined chart bars, minimal colour |
+| `recovery` | #41E0A6 | #0B8A5E | Recovery, success |
+| `strain` | #FF8A50 | #C4501A | Strain, streaks (`highlight`) |
+| `sleep` | #A597FF | #5A46D6 | Sleep |
+| `activity` | #F5CD4B | #B07C00 | Steps (graphics only, so the light version is held to 3:1) |
+| `hydration` | #58B7FF | #0A6CB8 | Water |
+| `canvas` / `card` | black / #131316 | #F2F2F5 / white | Page and card fallbacks when glass is off |
 
-Text on accent fills uses the theme's `onAccent`: near-black on Night, Signal and Focus (their accents are light), white on Paper (its green and blue are dark). Contrast still needs measuring on device before any theme is called finished.
+Sleep stages (`sleepDeep`, `sleepCore`, `sleepREM`, `sleepAwake`) go from dark to light, so a night reads like a depth chart even without labels. Heart rate zones 1 to 5 (`zones`) run from cool blue to hot red.
 
-## Typography
+## Type
 
-SF Pro throughout, no bundled fonts (no licensing questions). The voice comes from SF Pro's **expanded width** at heavy weight for numbers and titles.
+SF Pro for words and SF Pro Rounded for numbers, both through `Typography`. Every style sits on a text style or a scaled size, so Dynamic Type works everywhere.
 
 | Role | Style |
 |---|---|
-| Hero number | 76pt heavy expanded, tabular digits, scaled with `@ScaledMetric` relative to Large Title |
-| Metric | Title 2 bold expanded, tabular |
-| Section title | Title 3 bold expanded |
-| Label | Subheadline medium |
-| Caption | Caption medium |
-| Micro | Caption 2 semibold condensed (badges like "Health") |
+| Hero number (score detail) | Rounded semibold, scaled from the ring size |
+| Ring value | Rounded semibold, about a quarter of the ring |
+| Metric | Title 2 rounded semibold, tabular digits |
+| Card title | Subheadline semibold |
+| Label / caption / micro | Subheadline, caption medium, caption 2 semibold |
 
-Units sit beside numbers in Label size, baseline-aligned. Heroes allow `minimumScaleFactor(0.6)` so "48,210" fits on an SE at large text sizes rather than truncating.
+## Shapes and spacing
 
-## Spacing and shape
+4pt grid: `xxs 4 · xs 8 · s 12 · m 16 · l 24 · xl 32 · xxl 48`, page margin 20 (cards use 16). Radii: chip 10, control 14, card 22, sheet 32, all continuous. Touch targets at least 44pt.
 
-4pt grid. `xxs 4 · xs 8 · s 12 · m 16 · l 24 · xl 32 · xxl 48`, page margin 20. Radii: chip 10, control 16, sheet 32, all continuous corners. Touch targets at least 44pt.
+## Components
 
-## Progress
-
-Steps and water use the **track bar**: a row of short capsules (24 for steps, 16 for water) that fill left to right, partial segments included. It reads like a running track, scales down to widgets, and avoids the generic big ring. Rings are reserved for Watch complications, where the system expects them.
+- `ScoreRing`: a track tinted with the metric colour, a gradient arc that deepens towards a glowing tip, and a counting number. Widgets pass `animated: false`.
+- `ProgressCapsule`: thin gradient bar where a ring would be too much.
+- `Card` and `CardTitle`: the glass card and its symbol-and-title header.
+- `PrimaryButtonStyle` and `ChipButtonStyle`: glass capsules. The main call to action uses `buttonFill` (white on dark, black on light), not a metric colour.
+- Medals (Achievements): earned ones glow in their category colour, locked ones are a dashed outline with a faded symbol and a small lock.
 
 ## Charts
 
-Swift Charts. Bars use a 4pt corner radius. Today/current period in the full accent; history at 45% opacity. Focus theme switches to outlined bars. Axes are minimal: hour labels every 6 hours, no y-axis on small charts. A chart must answer a question or it doesn't ship.
+Swift Charts throughout. Days that miss a goal are a neutral grey rather than a faded tint, because a faded gold looks muddy. Goals are dashed rules. Axes say "Nov 25", not "N 25". The heart rate chart colours its line by zone over faint zone bands.
 
-## Materials, borders, shadows
+## Widgets and Watch
 
-Materials only on transient overlays (the undo bar). No drop shadows on content. Borders only for selection state.
+Widgets follow the Home Screen's appearance, not the app's setting, and use the card colour with a glow of their metric in one corner. Rings and bars are marked accentable for the tinted and clear Home Screen styles. Score values on the Lock Screen are marked privacy sensitive.
+
+The Watch is always dark. Each page has its metric colour as a glow from the top.
+
+## App icon
+
+One score ring whose colour runs from sleep lavender through recovery mint and steps gold to strain ember, with a lit tip. Light, dark and tinted versions plus a Watch icon. `tools/icon/make_icon.py` draws it, and `tools/icon/render.js` renders the PNGs. The first icon's sources are kept in `docs/design/icon`.
 
 ## Icons
 
-SF Symbols only, one weight per context. No emoji anywhere in the UI.
-
-## Haptics
-
-| Event | Feedback |
-|---|---|
-| Water logged, value saved | medium impact |
-| Selection change (chips, steppers, theme) | selection tick |
-| Goal reached | success notification |
-| Validation problem | warning notification |
-
-All gated by the Haptic feedback setting.
-
-## Accessibility
-
-Dynamic Type on every text style. Heroes are combined accessibility elements that read "7,842 steps of 8,000". Track bars expose a percent value. Animations honour Reduce Motion. Each theme needs a contrast pass on device before it's called finished (see [[Known Issues]]).
+SF Symbols only. No emoji anywhere in the UI.

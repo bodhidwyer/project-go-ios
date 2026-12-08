@@ -51,8 +51,8 @@ private struct ScoresPage: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             GeometryReader { proxy in
-                let big = min(proxy.size.width * 0.38, proxy.size.height * 0.78)
-                let small = big * 0.72
+                let big = min(proxy.size.width * 0.35, proxy.size.height * 0.74)
+                let small = big * 0.7
                 HStack(alignment: .center, spacing: 0) {
                     WatchScore(kind: .sleep, value: model.sleepScore, size: small)
                         .frame(maxWidth: .infinity)
@@ -72,7 +72,7 @@ private struct ScoresPage: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 2)
+        .padding(.horizontal, 6)
         .pageBackground(theme.recovery)
     }
 }
