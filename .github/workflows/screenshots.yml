@@ -33,7 +33,10 @@ jobs:
           read UDID NAME RUNTIME < <(xcrun simctl list devices available -j | python3 -c '
           import json, sys
           d = json.load(sys.stdin)["devices"]
-          c = [(r, x) for r, v in d.items() if "iOS" in r for x in v if x["name"].startswith("iPhone")]
+          # Skip two-screen models (Duo, Fold): simctl can't pick a display.
+          c = [(r, x) for r, v in d.items() if "iOS" in r for x in v
+               if x["name"].startswith("iPhone") and not any(w in x["name"] for w in ("Duo", "Fold"))]
+          for r, x in c: print(r, x["name"], file=sys.stderr)
           c.sort(key=lambda p: (p[0], "Pro" in p[1]["name"] and "Max" not in p[1]["name"]))
           r, x = c[-1]
           print(x["udid"], x["name"].replace(" ", "_"), r.split(".")[-1])')
