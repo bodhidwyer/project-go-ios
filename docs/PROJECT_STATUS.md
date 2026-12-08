@@ -6,30 +6,38 @@ tags: [status]
 
 # Project status
 
-**Milestones:** 0 to 3 done (foundation, main experience, platform extras). Remaining: real-device testing, App Store prep, the product film polish.
+**Milestones:** 0 to 3 done. Milestone 4, the rebuild in Bevel's style (scores, new look, coach), is done on simulator. Remaining: real-device testing, App Store prep, film refresh.
 
 ## Works, verified
 
-Latest green test run: [47954596972](https://github.com/bodhidwyer/project-go-ios/actions/runs/47954596972) on commit `f78656b`, 2026-12-08. macOS 15 runner, Xcode 16.4, Swift 6.1.2 (Swift 6 mode, complete concurrency checking), iPhone SE (3rd generation) simulator.
+Latest green test run: [47991747205](https://github.com/bodhidwyer/project-go-ios/actions/runs/47991747205) on commit `1674a77`, 2026-12-08. macOS 15 runner, Xcode 16.4, Swift 6.1.2 (Swift 6 mode), iPhone SE (3rd generation) simulator.
 
-- ProjectGoKit: 65 of 65 tests passed.
-- App tests: 19 of 19 passed (hydration store, plan store, widget snapshot and queue, streak reminder dates, formatting).
-- iPhone app, widget extension, Watch app and Watch complications all build. The Watch app is embedded in the iPhone app.
+- ProjectGoKit: 79 of 79 tests passed, including 14 new score tests (sleep, recovery, strain, daily brief).
+- App tests: 19 of 19 passed.
+- iPhone app, widgets, Watch app and complications all build.
 
-Visual QA: screenshot run [47954593337](https://github.com/bodhidwyer/project-go-ios/actions/runs/47954593337) on `f78656b`, iPhone 16 Pro simulator, iOS 26.2, Debug build with fixture data. Every tab in all four themes, plus Streak, Achievements and Recap. Copies in [[QA 2026-12-08]] and on the `qa-screenshots` branch.
+Visual QA: screenshot run [47991750450](https://github.com/bodhidwyer/project-go-ios/actions/runs/47991750450) on `1674a77`, iPhone 16 Pro simulator, iOS 26.2, Debug build with fixture data. Today, Sleep, Recovery, Strain, Water, Plan, Trends, Coach and You in dark and light, plus Streak, Achievements and Recap.
+
+## Rebuild (2026-12-08)
+
+The owner found the first build generic and asked for Bevel's level. What changed:
+
+- Today is a score dashboard: Sleep, Recovery and Strain rings, a plain-language read of the day, then steps, water, energy, vitals and the next walk. Each ring opens a detail screen with history and what went into the number. See [[ADR-0004 Scores and the AI coach]].
+- AI coach tab using the owner's Claude API key (Keychain), with opt-in sharing of today's numbers.
+- One look in light and dark instead of four themes. Four tabs instead of five.
+- Water is a ring now, not a bottle, and progress bars are plain capsules.
 
 ## Found and fixed by visual QA
 
-- Launch crash: notification callbacks inherited main-actor isolation and Swift 6 trapped at runtime. Unit tests never hit this path.
-- Signal theme: pastel accents vanished on its light sheet. Added sheet variants.
-- Insights: week axis showed repeated day numbers; bars didn't span the period.
-- Contrast: Signal highlight and Paper water blue raised to pass WCAG (see [[Known Issues]]).
+- Sleep stage timeline drew thin lines instead of blocks. Redrawn by hand.
+- Earlier: launch crash from main-actor callbacks, theme contrast, Insights axis (see git history and [[QA 2026-12-08]]).
 
 ## Not verified
 
 - Anything on a real iPhone or Watch: HealthKit permissions, real step data, widgets on a Home Screen, Siri phrases, complications. Needs a device and an Apple Developer team.
 - WeatherKit: needs the capability on a paid Apple Developer team. Without it the app falls back to sun times only, which is by design.
-- Watch app screens: built, not yet screenshotted.
+- Sleep, recovery and strain on real nights and workouts. The fixtures prove the screens work, not that the numbers match how someone feels.
+- The coach against the live API. It needs the owner's key, and no request has been sent yet.
 
 ## Next
 

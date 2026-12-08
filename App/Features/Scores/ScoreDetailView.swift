@@ -148,7 +148,8 @@ extension SleepStage {
     }
 }
 
-/// The night drawn as four lanes (awake, REM, core, deep), like a hypnogram.
+/// The night drawn as lanes (awake, REM, core, deep), like a hypnogram.
+/// Drawn by hand rather than with Charts so each block fills its lane.
 private struct StageTimeline: View {
     let night: SleepNight
     @Environment(\.theme) private var theme
@@ -156,28 +157,61 @@ private struct StageTimeline: View {
     var body: some View {
         let lanes: [SleepStage] = night.hasStages ? [.awake, .rem, .core, .deep] : [.awake, .asleep]
         let segments = night.segments.filter { $0.stage != .inBed }
-        Chart(Array(segments.enumerated()), id: \.offset) { _, segment in
-            RectangleMark(
-                xStart: .value("Start", segment.start), xEnd: .value("End", segment.end),
-                y: .value("Stage", segment.stage.label),
-                height: .ratio(0.75)
-            )
-            .foregroundStyle(segment.stage == .deep ? theme.sleep : segment.stage == .awake ? theme.warning : theme.sleep.opacity(segment.stage == .rem ? 0.55 : 0.8))
-            .cornerRadius(3)
-        }
-        .chartYScale(domain: lanes.map(\.label))
-        .chartXAxis {
-            AxisMarks(values: .stride(by: .hour, count: 2)) { _ in
-                AxisValueLabel(format: .dateTime.hour())
-                    .foregroundStyle(theme.tertiaryText)
+        let start = segments.first?.start ?? .now
+        let end = segments.last?.end ?? .now
+        let span = max(end.timeIntervalSince(start), 1)
+        VStack(spacing: 4) {
+            HStack(spacing: Space.xs) {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(lanes, id: \.self) { lane in
+                        Text(lane.label)
+                            .font(Typography.micro)
+                            .foregroundStyle(theme.secondaryText)
+                            .frame(maxHeight: .infinity)
+                    }
+                }
+                .frame(width: 44, alignment: .leading)
+                GeometryReader { proxy in
+                    let laneHeight = proxy.size.height / CGFloat(lanes.count)
+                    ZStack(alignment: .topLeading) {
+                        ForEach(lanes.indices, id: \.self) { index in
+                            Rectangle()
+                                .fill(theme.rule.opacity(0.5))
+                                .frame(height: 1)
+                                .offset(y: laneHeight * (CGFloat(index) + 0.5))
+                        }
+                        ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
+                            let lane = lanes.firstIndex(of: segment.stage == .asleep && night.hasStages ? .core : segment.stage) ?? 0
+                            let x = proxy.size.width * segment.start.timeIntervalSince(start) / span
+                            let width = max(2, proxy.size.width * segment.duration / span)
+                            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                .fill(color(for: segment.stage))
+                                .frame(width: width, height: laneHeight * 0.7)
+                                .offset(x: x, y: laneHeight * (CGFloat(lane) + 0.15))
+                        }
+                    }
+                }
             }
-        }
-        .chartYAxis {
-            AxisMarks(position: .leading) { _ in
-                AxisValueLabel().foregroundStyle(theme.secondaryText)
+            HStack {
+                Text(start, format: .dateTime.hour().minute())
+                Spacer()
+                Text(end, format: .dateTime.hour().minute())
             }
+            .font(Typography.micro)
+            .foregroundStyle(theme.tertiaryText)
+            .padding(.leading, 44 + Space.xs)
         }
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("Sleep stages through the night")
+    }
+
+    private func color(for stage: SleepStage) -> Color {
+        switch stage {
+        case .awake, .inBed: theme.warning
+        case .rem: theme.sleep.opacity(0.6)
+        case .core, .asleep: theme.sleep.opacity(0.85)
+        case .deep: theme.sleep
+        }
     }
 }
 

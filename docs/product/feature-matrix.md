@@ -13,7 +13,12 @@ Status key: **done** (built, tests passed, and checked on a simulator screenshot
 
 | Feature | Ref | Where | Our approach | APIs | Tests | Status |
 |---|---|---|---|---|---|---|
-| Today's steps, goal, % and remaining | ✓ | Today | Hero number + segmented track bar | HealthKit statistics | `GoalTests` | done |
+| Sleep score and stages | Bevel | Today ring, Sleep detail | Duration, efficiency, deep and REM, consistency | HealthKit sleep analysis | `SleepScoreTests` | done (fixtures) |
+| Recovery score | Bevel | Today ring, Recovery detail | HRV and resting HR against own 30-day baseline | HealthKit HRV, resting HR | `RecoveryScoreTests` | done (fixtures) |
+| Strain score and heart zones | Bevel | Today ring, Strain detail | Banister TRIMP on minute heart rate | HealthKit heart rate | `StrainScoreTests` | done (fixtures) |
+| Daily read and strain target | Bevel | Today | Rule-based from the scores | none | `DailyBriefTests` | done |
+| AI coach | Bevel | Coach tab | Claude API on the owner's key, opt-in health summary | URLSession, Keychain | manual | built (needs a key to try) |
+| Today's steps, goal, % and remaining | ✓ | Today | Steps card with capsule bar | HealthKit statistics | `GoalTests` | done |
 | Distance, active energy, floors | ✓ | Today | Row of three; dash when no data | HealthKit | manual | done |
 | Steps by hour | ✓ | Today | Swift Charts bars, current hour accented | HealthKit hourly stats | manual | done |
 | Step history D/W/M/Y | ✓ | Steps | Period summaries with minimum-data rule | Swift Charts | `SummaryTests` | done (Insights) |
