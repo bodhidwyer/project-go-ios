@@ -51,3 +51,6 @@ Watch/Info.plist
 Watch/*.entitlements
 WatchWidgets/Info.plist
 WatchWidgets/*.entitlements
+
+# Obsidian opened at the repo root instead of docs/
+/.obsidian/
