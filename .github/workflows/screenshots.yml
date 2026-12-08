@@ -62,15 +62,17 @@ jobs:
           APP=build/dd/Build/Products/Debug-iphonesimulator/ProjectGo.app
           xcrun simctl install "$UDID" "$APP"
           mkdir -p shots
+          # Runners use UTC, so a run just after midnight would show an empty
+          # day. Give the app a time zone where it's mid-afternoon instead.
+          OFFSET=$(python3 -c 'import datetime; h=datetime.datetime.utcnow().hour; n=(h-15+12)%24-12; print(n)')
+          if [ "$OFFSET" -ge 0 ]; then TZNAME="Etc/GMT+$OFFSET"; else TZNAME="Etc/GMT$OFFSET"; fi
+          echo "App time zone: $TZNAME"
+          export SIMCTL_CHILD_TZ="$TZNAME"
           for theme in night paper signal focus; do
             for tab in today water plan insights settings; do
               xcrun simctl terminate "$UDID" dev.projectgo.app 2>/dev/null || true
-              xcrun simctl launch "$UDID" dev.projectgo.app -PGFixtures -PGTheme "$theme"
-              sleep 5
-              if [ "$tab" != "today" ]; then
-                xcrun simctl openurl "$UDID" "projectgo://$tab"
-                sleep 3
-              fi
+              xcrun simctl launch "$UDID" dev.projectgo.app -PGFixtures -PGTheme "$theme" -PGTab "$tab"
+              sleep 6
               xcrun simctl io "$UDID" screenshot "shots/${theme}-${tab}.png"
             done
           done

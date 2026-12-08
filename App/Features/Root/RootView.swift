@@ -39,6 +39,16 @@ struct RootView: View {
         }
         .environment(\.theme, theme)
         .preferredColorScheme(theme.colorScheme)
+        .onAppear {
+            #if DEBUG
+            // Screenshot runs pick the tab with -PGTab, which avoids the
+            // system "Open in app?" prompt that a URL launch shows.
+            if LaunchFixtures.isActive, let name = UserDefaults.standard.string(forKey: "PGTab"),
+               let link = AppConfiguration.DeepLink(rawValue: name) {
+                tab = link
+            }
+            #endif
+        }
         .onOpenURL { url in
             if let link = url.host().flatMap(AppConfiguration.DeepLink.init(rawValue:)) { tab = link }
         }
