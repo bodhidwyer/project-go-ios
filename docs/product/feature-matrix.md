@@ -7,43 +7,47 @@ tags: [product, status]
 
 # Feature matrix
 
-Status key: **done** (built, tests passed, and checked on a simulator screenshot), **built** (compiles and tests pass, not yet seen on screen), **planned**. As of CI run 47954596972 and screenshot run 47954593337 (commit `f78656b`). Nothing here has been tried on a real device yet.
+Status key: **done** (built, tests passed, and checked on a simulator screenshot), **built** (compiles and tests pass, not yet seen on screen), **planned**. As of test run 48031285135 and screenshot run 48031289436 (commit `931784a`, iPhone 18 Pro on iOS 27.2, Apple Watch Ultra 4). Nothing here has been tried on a real device yet.
 
 "Ref" is whether GO Club has it, per the [[reference-audit]]: ✓ seen on the listing, ~ mentioned only, ✗ not in reference.
 
 | Feature | Ref | Where | Our approach | APIs | Tests | Status |
 |---|---|---|---|---|---|---|
-| Sleep score and stages | Bevel | Today ring, Sleep detail | Duration, efficiency, deep and REM, consistency | HealthKit sleep analysis | `SleepScoreTests` | done (fixtures) |
-| Recovery score | Bevel | Today ring, Recovery detail | HRV and resting HR against own 30-day baseline | HealthKit HRV, resting HR | `RecoveryScoreTests` | done (fixtures) |
-| Strain score and heart zones | Bevel | Today ring, Strain detail | Banister TRIMP on minute heart rate | HealthKit heart rate | `StrainScoreTests` | done (fixtures) |
+| Sleep score and stages | Bevel | Today ring, Sleep detail | Duration, efficiency, deep and REM, consistency; stage chart and two-week bedtime chart | HealthKit sleep analysis | `SleepScoreTests` | done (fixtures) |
+| Recovery score | Bevel | Today ring, Recovery detail | HRV and resting HR against own 30-day baseline, each charted against its usual range | HealthKit HRV, resting HR | `RecoveryScoreTests`, `ScoresStoreTests` | done (fixtures) |
+| Strain score and heart zones | Bevel | Today ring, Strain detail | Banister TRIMP on minute heart rate; day chart coloured by zone | HealthKit heart rate | `StrainScoreTests` | done (fixtures) |
+| Workouts found from heart rate | Bevel | Strain detail, Today timeline | Stretches above 40% of heart rate reserve, rated light, moderate or vigorous ([[ADR-0005 Workouts, intensity and scores off the phone]]) | HealthKit heart rate | `ActivitySessionTests`, `ScoresStoreTests` | done (fixtures) |
 | Daily read and strain target | Bevel | Today | Rule-based from the scores | none | `DailyBriefTests` | done |
 | AI coach | Bevel | Coach tab | Claude API on the owner's key, opt-in health summary | URLSession, Keychain | manual | built (needs a key to try) |
 | Today's steps, goal, % and remaining | ✓ | Today | Steps card with capsule bar | HealthKit statistics | `GoalTests` | done |
+| Look back at past days | Bevel | Today | Two-week day strip; every card follows the day picked | HealthKit | manual | done |
+| Timeline of the day | Bevel | Today | Waking, drinks and activity in time order | none | manual | done |
 | Distance, active energy, floors | ✓ | Today | Row of three; dash when no data | HealthKit | manual | done |
-| Steps by hour | ✓ | Today | Swift Charts bars, current hour accented | HealthKit hourly stats | manual | done |
+| Steps by hour | ✓ | Today | Running total against a pace line to the goal | HealthKit hourly stats | manual | done |
 | Step history D/W/M/Y | ✓ | Steps | Period summaries with minimum-data rule | Swift Charts | `SummaryTests` | done (Insights) |
 | Personal records | ~ | Insights | Best day, best week | none | `SummaryTests` | done |
 | Streaks + history | ✓ | Today, Streaks | Goal of the day, today stays open until midnight | none | `StreakTests` | done |
 | Goal changes without rewriting history | ✗ | Settings | `GoalHistory` | none | `GoalTests` | done |
 | Water log, quick add, custom sizes | ✓ | Water | Serving chips + one-tap add | SwiftData | `HydrationLedgerTests`, `HydrationStoreTests` | done |
 | Edit, delete, undo water | ~ | Water | Reversible ledger changes, undo bar | none | both suites | built |
-| Animated bottle | ✓ | Water | Code-drawn bottle, live wave, Reduce Motion aware | SwiftUI | visual QA pending | done |
+| Animated water | ✓ | Water | Liquid globe with a moving surface, still with Reduce Motion | SwiftUI | screenshot QA | done |
 | ml / fl oz | ✓ | Settings | Store ml, convert at the edges | none | `GoalTests` | built |
 | Water ↔ Apple Health | ~ | background | Sync identifier, import others' samples, retry queue | HealthKit | `HydrationStoreTests` | built |
 | Water reminders | ✓ | Settings | Repeating local notifications in a window, prefix-replaced | UserNotifications | `FormattingTests` | built |
 | Streak reminder | ~ | Settings | Evening nudge | UserNotifications | none | built (skips days the goal is met) |
-| Onboarding | ✓ | first launch | 3 skippable steps, permission asked in context | none | UI test planned | built |
-| Themes | ✓ premium | Settings | Night, Paper, Signal, Focus | none | snapshot QA pending | done (contrast measured) |
+| Onboarding | ✓ | first launch | 3 skippable pages, Health asked for on the last, sample data in test builds | none | screenshot QA | done |
+| Light and dark | ✓ premium | Settings | One look in both; follows the system or set by hand | none | screenshot QA | done (contrast measured) |
 | Haptics toggle | ✗ | Settings | Central `Haptics` | UIKit | none | built |
 | Smart walking plan | ✓ premium | Plan | Rule-based, explained, 10%/week cap ([[ADR-0002 Rule-based walking planner]]) | none | `PlannerTests` | done |
 | Golden Hour / walk windows | ✓ premium | Today, Plan | Scored slots: sun, temp, rain, goal | WeatherKit, CoreLocation | `WalkWindowTests` | done (sun times on device; forecast needs WeatherKit team) |
-| Achievements | ✓ | Achievements | 12 badges, deterministic unlock dates | none | `AchievementTests` | done |
-| Insights (weekly/annual) | ✓ premium | Insights | Comparisons only with enough data | Swift Charts | `SummaryTests` | done |
-| Widgets (Home + Lock Screen) | ✓ | WidgetKit | Steps, water, combined, streak | WidgetKit, App Group | none | built |
-| Apple Watch app + complications | ✓ | watchOS | Native Watch layouts, quick water log | WatchConnectivity | none | built |
+| Achievements | ✓ | Achievements | 12 medals in four groups, dates worked out from history | none | `AchievementTests` | done |
+| Trends | ✓ premium | Trends tab | Seven measures by week, month and year; comparisons only with enough data | Swift Charts | `SummaryTests` | done |
+| Widgets (Home + Lock Screen) | ✓ | WidgetKit | Scores, steps, water, steps and water; follow the Home Screen's light or dark | WidgetKit, App Group | `WidgetSnapshotTests` | built |
+| Apple Watch app + complications | ✓ | watchOS | Pages for scores, steps and water; quick water log; Recovery complication | WatchConnectivity | `WidgetSnapshotTests` | done (simulator) |
 | Siri / Shortcuts | ✓ | system | Check steps, log water, check goal | AppIntents | none | built |
-| Share cards | ✓ | share sheet | ImageRenderer, optional name | SwiftUI | none | done |
+| Share cards | ✓ | share sheet | ImageRenderer, with the day's scores or the week's averages | SwiftUI | none | done |
 | Weekly + annual recap | ✓ | Insights | Shorter recap when history is thin | none | none | done |
+| App icon | ✓ | all | One glowing ring in light, dark and tinted, plus the Watch (`tools/icon/`) | none | none | done |
 | Alternate icons, iMessage stickers | ✓ | none | Only after core is solid | none | none | planned |
 | Localisation | ✓ (15 langs) | none | English first, strings ready for catalogues | String Catalogs | none | planned |
 
