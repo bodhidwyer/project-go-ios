@@ -1,4 +1,5 @@
 import Observation
+import ProjectGoKit
 
 enum AppTab: Hashable {
     case today, trends, coach, you
@@ -24,7 +25,8 @@ final class TabRouter {
 }
 
 enum TodayRoute: Hashable {
-    case score(ScoreKind)
+    /// A score's detail. `nil` day means today.
+    case score(ScoreKind, DayKey? = nil)
     case water
     case plan
     case streak

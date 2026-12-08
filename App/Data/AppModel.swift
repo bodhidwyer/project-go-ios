@@ -54,7 +54,7 @@ final class AppModel {
         guard on != isSampleData else { return }
         UserDefaults.standard.set(on, forKey: LaunchFixtures.toggleKey)
         if on {
-            stores = Self.makeSampleStores()
+            stores = Self.makeSampleStores(theme: stores.preferences.snapshot.themeID)
         } else {
             let live = liveStores ?? Self.makeLiveStores()
             liveStores = live
@@ -65,7 +65,7 @@ final class AppModel {
         generation += 1
     }
 
-    private static func makeSampleStores() -> Stores {
+    private static func makeSampleStores(theme: Theme.ID? = nil) -> Stores {
         // In memory only: sample numbers never touch the real database or Health.
         let container = try! ModelContainer(
             for: WaterRecord.self, WalkingPlanRecord.self,
@@ -77,7 +77,7 @@ final class AppModel {
         LaunchFixtures.seed(hydration: hydration, plans: plans)
         return Stores(
             container: container,
-            preferences: LaunchFixtures.preferences(),
+            preferences: LaunchFixtures.preferences(theme: theme),
             activity: ActivityStore(health: health, access: .requested),
             hydration: hydration,
             plans: plans,

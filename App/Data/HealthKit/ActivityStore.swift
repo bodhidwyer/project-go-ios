@@ -8,8 +8,16 @@ import ProjectGoKit
 final class ActivityStore {
     enum LoadState: Equatable { case idle, loading, loaded, failed(String) }
 
+    /// Steps by hour and the day's other totals.
+    struct DayDetail: Equatable {
+        var hourlySteps: [Date: Double] = [:]
+        var distanceMetres: Double?
+        var energy: Double?
+        var flights: Double?
+    }
+
     private(set) var state: LoadState = .idle
-    private(set) var access: HealthAccess = .notDetermined
+    private(set) var access: HealthAccess
 
     private(set) var todaySteps: Double?
     private(set) var todayDistanceMetres: Double?
@@ -18,6 +26,8 @@ final class ActivityStore {
     private(set) var hourlySteps: [Date: Double] = [:]
     /// Daily steps for the last `historyDays`. Missing days have no data.
     private(set) var dailySteps: [DayKey: Double] = [:]
+    /// Detail for earlier days, loaded when someone opens one on Today.
+    private(set) var pastDays: [DayKey: DayDetail] = [:]
 
     let historyDays = 400
     private let health: HealthDataProviding
@@ -32,6 +42,19 @@ final class ActivityStore {
     }
 
     var today: DayKey { DayKey(.now, calendar: calendar) }
+
+    /// Steps on a day. Today counts from zero once Health is connected;
+    /// other days without data stay empty.
+    func steps(on day: DayKey) -> Double? {
+        day == today ? todaySteps : dailySteps[day]
+    }
+
+    func detail(on day: DayKey) -> DayDetail? {
+        guard day != today else {
+            return DayDetail(hourlySteps: hourlySteps, distanceMetres: todayDistanceMetres, energy: todayEnergy, flights: todayFlights)
+        }
+        return pastDays[day]
+    }
 
     func requestAccess() async {
         do {
@@ -63,9 +86,31 @@ final class ActivityStore {
             todayEnergy = (try await energy)[today]
             todayFlights = (try await flights)[today]
             hourlySteps = try await hourly
+            // Yesterday may have been "today" when it was cached.
+            pastDays[today.adding(days: -1, calendar: calendar)] = nil
             state = .loaded
         } catch {
             state = .failed("Couldn't read from Apple Health.")
+        }
+    }
+
+    /// Loads an earlier day's detail the first time it's opened.
+    func loadDay(_ day: DayKey, force: Bool = false) async {
+        guard access == .requested, day < today, force || pastDays[day] == nil else { return }
+        do {
+            async let hourly = health.hourlySteps(on: day, calendar: calendar)
+            async let distance = health.dailyTotals(.distanceMetres, in: day...day, calendar: calendar)
+            async let energy = health.dailyTotals(.activeEnergyKilocalories, in: day...day, calendar: calendar)
+            async let flights = health.dailyTotals(.flightsClimbed, in: day...day, calendar: calendar)
+            let detail = DayDetail(
+                hourlySteps: try await hourly,
+                distanceMetres: (try await distance)[day],
+                energy: (try await energy)[day],
+                flights: (try await flights)[day]
+            )
+            pastDays[day] = detail
+        } catch {
+            // The cards show dashes for anything that didn't load.
         }
     }
 }

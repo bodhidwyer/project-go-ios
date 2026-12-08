@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 import ProjectGoKit
 
 /// Words for the scores. Kept together so the tone stays consistent.
@@ -23,6 +23,17 @@ enum ScoreCopy {
             case 34..<67: "Moderate"
             default: "Low"
             }
+        }
+    }
+
+    /// Recovery caption for a past day, where the calibration state of
+    /// that morning isn't kept.
+    static func recoveryCaption(value: Int?) -> String {
+        guard let value else { return "No data" }
+        return switch value {
+        case 67...: "High"
+        case 34..<67: "Moderate"
+        default: "Low"
         }
     }
 
@@ -63,6 +74,26 @@ enum ScoreCopy {
         case .stepsOnly:
             return Brief(title: "Steps and water for now",
                          body: "Wear an Apple Watch to bed to unlock sleep, recovery and strain. Everything else works without it.")
+        }
+    }
+
+    static func briefSymbol(_ brief: DailyBrief) -> String {
+        switch brief {
+        case .push: "bolt.fill"
+        case .steady: "figure.walk"
+        case .easy: "leaf.fill"
+        case .enoughForToday: "moon.zzz.fill"
+        case .learning: "hourglass"
+        case .stepsOnly: "applewatch"
+        }
+    }
+
+    static func briefTint(_ brief: DailyBrief, theme: Theme) -> Color {
+        switch brief {
+        case .push: theme.recovery
+        case .steady: theme.activity
+        case .easy, .enoughForToday: theme.sleep
+        case .learning, .stepsOnly: theme.secondaryText
         }
     }
 

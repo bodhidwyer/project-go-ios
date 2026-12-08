@@ -2,37 +2,55 @@ import SwiftUI
 import Charts
 import ProjectGoKit
 
-/// Detail for one of the three scores: the big ring, two weeks of history,
-/// what went into today's number, and how it's worked out.
+/// Detail for one of the three scores on one day: the big ring, the
+/// charts behind it, two weeks of history, what went into the number and
+/// how it's worked out.
 struct ScoreDetailView: View {
     let kind: ScoreKind
+    /// `nil` means today.
+    var day: DayKey?
     @Environment(ScoresStore.self) private var scores
     @Environment(\.theme) private var theme
-    @ScaledMetric(relativeTo: .largeTitle) private var ringSize: CGFloat = 188
+    @ScaledMetric(relativeTo: .largeTitle) private var ringSize: CGFloat = 196
+
+    private var shownDay: DayKey { day ?? scores.today }
+    private var isToday: Bool { shownDay == scores.today }
 
     var body: some View {
-        let today = scores.todayScores
+        let entry = scores.days[shownDay] ?? ScoresStore.Day()
         ScrollView {
             VStack(spacing: Space.s) {
-                ScoreRing(value: value(for: today), tint: kind.tint(theme), lineWidth: 14, valueSize: ringSize * 0.26)
+                ScoreRing(value: value(for: entry), tint: kind.tint(theme), lineWidth: 16, valueSize: ringSize * 0.25)
                     .frame(width: ringSize, height: ringSize)
                     .padding(.top, Space.m)
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(kind.title) score")
-                    .accessibilityValue(value(for: today).map { "\($0) percent" } ?? "No data")
-                Text(caption(for: today))
-                    .font(.system(.headline, weight: .semibold))
-                    .foregroundStyle(kind.tint(theme))
-                    .padding(.bottom, Space.s)
+                    .accessibilityValue(value(for: entry).map { "\($0) percent" } ?? "No data")
+                VStack(spacing: 2) {
+                    Text(caption(for: entry))
+                        .font(.system(.headline, weight: .semibold))
+                        .foregroundStyle(kind.tint(theme))
+                    if !isToday {
+                        Text(shownDay.startDate(), format: .dateTime.weekday(.wide).day().month(.wide))
+                            .font(Typography.caption)
+                            .foregroundStyle(theme.secondaryText)
+                    }
+                }
+                .padding(.bottom, Space.s)
 
                 switch kind {
-                case .sleep: SleepSection(night: today.night, score: today.sleep)
-                case .recovery: RecoverySection(score: today.recovery)
-                case .strain: StrainSection(strain: today.strain)
+                case .sleep:
+                    SleepSection(night: entry.night, score: entry.sleep, isToday: isToday)
+                    BedtimeCard(highlight: shownDay)
+                case .recovery:
+                    RecoverySection(day: shownDay, entry: entry)
+                case .strain:
+                    StrainSection(day: shownDay, entry: entry)
                 }
 
-                HistoryCard(kind: kind)
+                HistoryCard(kind: kind, highlight: shownDay)
 
-                if let contributors = contributors(for: today), !contributors.isEmpty {
+                if let contributors = contributors(for: entry), !contributors.isEmpty {
                     ContributorsCard(contributors: contributors, tint: kind.tint(theme))
                 }
 
@@ -68,7 +86,7 @@ struct ScoreDetailView: View {
     private func caption(for day: ScoresStore.Day) -> String {
         switch kind {
         case .sleep: ScoreCopy.sleepCaption(day.sleep?.value)
-        case .recovery: ScoreCopy.recoveryCaption(scores.recoveryState)
+        case .recovery: isToday ? ScoreCopy.recoveryCaption(scores.recoveryState) : ScoreCopy.recoveryCaption(value: day.recovery?.value)
         case .strain: ScoreCopy.strainCaption(day.strain?.value)
         }
     }
@@ -94,15 +112,18 @@ struct ScoreDetailView: View {
     }
 }
 
+// MARK: Sleep
+
 private struct SleepSection: View {
     let night: SleepNight?
     let score: SleepScore?
+    let isToday: Bool
     @Environment(\.theme) private var theme
 
     var body: some View {
         Card {
             VStack(alignment: .leading, spacing: Space.m) {
-                CardTitle(title: "Last night", symbol: "moon.stars.fill", tint: theme.sleep) {
+                CardTitle(title: isToday ? "Last night" : "That night", symbol: "moon.stars.fill", tint: theme.sleep) {
                     if let night, let bed = night.bedtime, let wake = night.wakeTime {
                         Text("\(bed.formatted(date: .omitted, time: .shortened)) to \(wake.formatted(date: .omitted, time: .shortened))")
                             .font(Typography.caption)
@@ -121,12 +142,12 @@ private struct SleepSection: View {
                         }
                     }
                     StageTimeline(night: night)
-                        .frame(height: 96)
+                        .frame(height: 112)
                     if night.hasStages {
                         StageBreakdown(night: night)
                     }
                 } else {
-                    Text("No sleep recorded last night. Wear your Apple Watch to bed or turn on Sleep Focus with a sleep schedule in the Health app.")
+                    Text("No sleep recorded. Wear your Apple Watch to bed or turn on Sleep Focus with a sleep schedule in the Health app.")
                         .font(Typography.label)
                         .foregroundStyle(theme.secondaryText)
                 }
@@ -146,10 +167,19 @@ extension SleepStage {
         case .inBed: "In bed"
         }
     }
+
+    func color(_ theme: Theme) -> Color {
+        switch self {
+        case .awake, .inBed: theme.sleepAwake
+        case .rem: theme.sleepREM
+        case .core, .asleep: theme.sleepCore
+        case .deep: theme.sleepDeep
+        }
+    }
 }
 
-/// The night drawn as lanes (awake, REM, core, deep), like a hypnogram.
-/// Drawn by hand rather than with Charts so each block fills its lane.
+/// The night drawn as lanes (awake, REM, core, deep), like a hypnogram,
+/// with thin joins between stages so it reads as one line through the night.
 private struct StageTimeline: View {
     let night: SleepNight
     @Environment(\.theme) private var theme
@@ -166,28 +196,39 @@ private struct StageTimeline: View {
                     ForEach(lanes, id: \.self) { lane in
                         Text(lane.label)
                             .font(Typography.micro)
-                            .foregroundStyle(theme.secondaryText)
+                            .foregroundStyle(lane.color(theme))
                             .frame(maxHeight: .infinity)
                     }
                 }
                 .frame(width: 44, alignment: .leading)
                 GeometryReader { proxy in
                     let laneHeight = proxy.size.height / CGFloat(lanes.count)
+                    let blockHeight = laneHeight * 0.62
                     ZStack(alignment: .topLeading) {
                         ForEach(lanes.indices, id: \.self) { index in
                             Rectangle()
-                                .fill(theme.rule.opacity(0.5))
+                                .fill(theme.rule.opacity(0.45))
                                 .frame(height: 1)
                                 .offset(y: laneHeight * (CGFloat(index) + 0.5))
                         }
-                        ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
-                            let lane = lanes.firstIndex(of: segment.stage == .asleep && night.hasStages ? .core : segment.stage) ?? 0
+                        ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
+                            let lane = laneIndex(segment.stage, lanes: lanes)
                             let x = proxy.size.width * segment.start.timeIntervalSince(start) / span
                             let width = max(2, proxy.size.width * segment.duration / span)
+                            // A hairline from this block to the next one's lane.
+                            if index + 1 < segments.count {
+                                let next = laneIndex(segments[index + 1].stage, lanes: lanes)
+                                let top = laneHeight * (CGFloat(min(lane, next)) + 0.5)
+                                let height = laneHeight * CGFloat(abs(next - lane))
+                                Rectangle()
+                                    .fill(theme.secondaryText.opacity(0.35))
+                                    .frame(width: 1, height: height)
+                                    .offset(x: x + width - 0.5, y: top)
+                            }
                             RoundedRectangle(cornerRadius: 3, style: .continuous)
-                                .fill(color(for: segment.stage))
-                                .frame(width: width, height: laneHeight * 0.7)
-                                .offset(x: x, y: laneHeight * (CGFloat(lane) + 0.15))
+                                .fill(segment.stage.color(theme))
+                                .frame(width: width, height: blockHeight)
+                                .offset(x: x, y: laneHeight * (CGFloat(lane) + 0.5) - blockHeight / 2)
                         }
                     }
                 }
@@ -203,15 +244,12 @@ private struct StageTimeline: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Sleep stages through the night")
+        .accessibilityValue(lanes.filter { $0 != .awake }.map { "\($0.label) \(ScoreCopy.duration(night.duration(of: $0)))" }.joined(separator: ", "))
     }
 
-    private func color(for stage: SleepStage) -> Color {
-        switch stage {
-        case .awake, .inBed: theme.warning
-        case .rem: theme.sleep.opacity(0.6)
-        case .core, .asleep: theme.sleep.opacity(0.85)
-        case .deep: theme.sleep
-        }
+    private func laneIndex(_ stage: SleepStage, lanes: [SleepStage]) -> Int {
+        let mapped: SleepStage = stage == .asleep && night.hasStages ? .core : stage
+        return lanes.firstIndex(of: mapped) ?? 0
     }
 }
 
@@ -226,11 +264,14 @@ private struct StageBreakdown: View {
             ForEach(stages, id: \.self) { stage in
                 let duration = night.duration(of: stage)
                 HStack {
+                    Circle()
+                        .fill(stage.color(theme))
+                        .frame(width: 8, height: 8)
                     Text(stage.label)
                         .font(Typography.label)
                         .foregroundStyle(theme.primaryText)
-                        .frame(width: 64, alignment: .leading)
-                    ProgressCapsule(fraction: duration / total, tint: stage == .awake ? theme.warning : theme.sleep)
+                        .frame(width: 56, alignment: .leading)
+                    ProgressCapsule(fraction: duration / total, tint: stage.color(theme))
                     Text(ScoreCopy.duration(duration))
                         .font(.system(.subheadline, design: .rounded, weight: .medium).monospacedDigit())
                         .foregroundStyle(theme.secondaryText)
@@ -242,26 +283,126 @@ private struct StageBreakdown: View {
     }
 }
 
+/// When you fell asleep and woke up over the last two weeks, as bars from
+/// bedtime down to wake time, with your usual bedtime marked.
+private struct BedtimeCard: View {
+    let highlight: DayKey
+    @Environment(ScoresStore.self) private var scores
+    @Environment(\.theme) private var theme
+
+    private struct Night: Identifiable {
+        let day: Date
+        /// Minutes after 6 PM the evening before.
+        let bed: Double
+        let wake: Double
+        let isHighlighted: Bool
+        var id: Date { day }
+    }
+
+    var body: some View {
+        let calendar = Calendar.current
+        let nights: [Night] = scores.historyKeys.compactMap { key in
+            guard let night = scores.days[key]?.night, let bed = night.bedtime, let wake = night.wakeTime else { return nil }
+            let evening = key.startDate(in: calendar).addingTimeInterval(-6 * 3_600)
+            return Night(
+                day: key.startDate(in: calendar),
+                bed: bed.timeIntervalSince(evening) / 60,
+                wake: wake.timeIntervalSince(evening) / 60,
+                isHighlighted: key == highlight
+            )
+        }
+        let usualBed = median(nights.map(\.bed))
+        let low = ((nights.map(\.bed).min() ?? 240) - 30).rounded(.down)
+        let high = ((nights.map(\.wake).max() ?? 780) + 30).rounded(.up)
+        let lowHour = floor(low / 60) * 60
+        let highHour = ceil(high / 60) * 60
+        Card {
+            VStack(alignment: .leading, spacing: Space.m) {
+                CardTitle(title: "Bedtime and wake time", symbol: "bed.double.fill", tint: theme.sleep) {
+                    if let usualBed {
+                        Text("Usually asleep by \(clock(usualBed))")
+                            .font(Typography.caption)
+                            .foregroundStyle(theme.secondaryText)
+                    }
+                }
+                if nights.isEmpty {
+                    Text("Nothing to show yet.")
+                        .font(Typography.label)
+                        .foregroundStyle(theme.secondaryText)
+                } else {
+                    Chart {
+                        ForEach(nights) { night in
+                            BarMark(
+                                x: .value("Night", night.day, unit: .day),
+                                yStart: .value("Asleep", -night.bed),
+                                yEnd: .value("Awake", -night.wake),
+                                width: .ratio(0.55)
+                            )
+                            .foregroundStyle(
+                                LinearGradient(
+                                    colors: [theme.sleepDeep, theme.sleepREM].map { night.isHighlighted ? $0 : $0.opacity(0.55) },
+                                    startPoint: .top, endPoint: .bottom
+                                )
+                            )
+                            .cornerRadius(5)
+                        }
+                        if let usualBed {
+                            RuleMark(y: .value("Usual", -usualBed))
+                                .foregroundStyle(theme.secondaryText.opacity(0.6))
+                                .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                        }
+                    }
+                    .chartYScale(domain: -highHour...(-lowHour))
+                    .chartXAxis {
+                        AxisMarks(values: .stride(by: .day, count: 3)) { _ in
+                            AxisValueLabel(format: .dateTime.day().month(.narrow))
+                                .foregroundStyle(theme.tertiaryText)
+                        }
+                    }
+                    .chartYAxis {
+                        AxisMarks(values: stride(from: -highHour, through: -lowHour, by: 120).map { $0 }) { value in
+                            AxisGridLine().foregroundStyle(theme.rule.opacity(0.6))
+                            AxisValueLabel {
+                                if let minutes = value.as(Double.self) {
+                                    Text(clock(-minutes)).foregroundStyle(theme.tertiaryText)
+                                }
+                            }
+                        }
+                    }
+                    .frame(height: 180)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Bedtime and wake time over the last two weeks")
+                    .accessibilityValue(usualBed.map { "Usually asleep by \(clock($0))" } ?? "")
+                }
+            }
+        }
+    }
+
+    private func median(_ values: [Double]) -> Double? {
+        guard !values.isEmpty else { return nil }
+        let sorted = values.sorted()
+        let middle = sorted.count / 2
+        return sorted.count.isMultiple(of: 2) ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle]
+    }
+
+    /// Minutes after 6 PM as a clock time.
+    private func clock(_ minutes: Double) -> String {
+        let base = Calendar.current.date(bySettingHour: 18, minute: 0, second: 0, of: .now) ?? .now
+        return base.addingTimeInterval(minutes * 60).formatted(date: .omitted, time: .shortened)
+    }
+}
+
+// MARK: Recovery
+
 private struct RecoverySection: View {
-    let score: RecoveryScore?
+    let day: DayKey
+    let entry: ScoresStore.Day
     @Environment(ScoresStore.self) private var scores
     @Environment(\.theme) private var theme
 
     var body: some View {
-        let today = scores.todayScores
-        HStack(spacing: Space.s) {
-            VitalTile(
-                title: "HRV", symbol: "waveform.path.ecg", tint: theme.recovery,
-                value: today.hrv.map { "\(Int($0.rounded()))" }, unit: "ms",
-                note: scores.hrvBaseline.map { "Usual \(Int($0.rounded())) ms" }
-            )
-            VitalTile(
-                title: "Resting HR", symbol: "heart.fill", tint: theme.strain,
-                value: today.restingHeartRate.map { "\(Int($0.rounded()))" }, unit: "bpm",
-                note: scores.restingBaseline.map { "Usual \(Int($0.rounded())) bpm" }
-            )
-        }
-        if case .learning(let days) = scores.recoveryState {
+        let isToday = day == scores.today
+        if isToday, case .learning(let days) = scores.recoveryState {
             Card {
                 VStack(alignment: .leading, spacing: Space.s) {
                     Text("Learning your normal")
@@ -274,85 +415,296 @@ private struct RecoverySection: View {
                 }
             }
         }
-        if let value = score?.value {
-            let range = DailyBrief.targetStrain(recovery: value)
+        if let value = entry.recovery?.value {
             Card {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Today's strain target")
-                            .font(Typography.cardTitle)
-                            .foregroundStyle(theme.primaryText)
-                        Text("Based on this recovery")
-                            .font(Typography.caption)
-                            .foregroundStyle(theme.secondaryText)
-                    }
-                    Spacer()
-                    Text("\(range.lowerBound) to \(range.upperBound)%")
-                        .font(Typography.metricSmall)
-                        .foregroundStyle(theme.strain)
+                VStack(alignment: .leading, spacing: Space.s) {
+                    Text(isToday ? "Today's strain target" : "Strain target that day")
+                        .font(Typography.cardTitle)
+                        .foregroundStyle(theme.primaryText)
+                    StrainTargetBar(target: DailyBrief.targetStrain(recovery: value), current: entry.strain?.value)
                 }
             }
         }
+        TrendLineCard(
+            title: "Heart rate variability", symbol: "waveform.path.ecg", tint: theme.recovery, unit: "ms",
+            values: scores.historyKeys.compactMap { key in scores.hrvByDay[key].map { (key, $0) } },
+            usual: scores.hrvUsualRange, highlight: day, higherIsBetter: true
+        )
+        TrendLineCard(
+            title: "Resting heart rate", symbol: "heart.fill", tint: theme.strain, unit: "bpm",
+            values: scores.historyKeys.compactMap { key in scores.restingByDay[key].map { (key, $0) } },
+            usual: scores.restingUsualRange, highlight: day, higherIsBetter: false
+        )
     }
 }
 
-private struct StrainSection: View {
-    let strain: StrainScore?
-    @Environment(ScoresStore.self) private var scores
+/// Two weeks of a daily vital as a line, over a band for the usual range
+/// (the last 30 days, one standard deviation either side of the average).
+private struct TrendLineCard: View {
+    let title: String
+    let symbol: String
+    let tint: Color
+    let unit: String
+    let values: [(DayKey, Double)]
+    let usual: ClosedRange<Double>?
+    let highlight: DayKey
+    let higherIsBetter: Bool
     @Environment(\.theme) private var theme
 
     var body: some View {
+        let calendar = Calendar.current
+        let points = values.map { (date: $0.0.startDate(in: calendar), value: $0.1, isHighlighted: $0.0 == highlight) }
+        let shown = values.first { $0.0 == highlight }?.1
+        let all = points.map(\.value) + [usual?.lowerBound, usual?.upperBound].compactMap { $0 }
+        let low = (all.min() ?? 0) - 4
+        let high = (all.max() ?? 100) + 4
         Card {
             VStack(alignment: .leading, spacing: Space.m) {
-                CardTitle(title: "Heart rate today", symbol: "heart.fill", tint: theme.strain)
-                if scores.heartRateToday.isEmpty {
-                    Text("No heart rate yet today. Strain needs an Apple Watch.")
+                CardTitle(title: title, symbol: symbol, tint: tint) {
+                    if let shown {
+                        HStack(alignment: .firstTextBaseline, spacing: 2) {
+                            Text("\(Int(shown.rounded()))")
+                                .font(.system(.headline, design: .rounded, weight: .semibold).monospacedDigit())
+                                .foregroundStyle(theme.primaryText)
+                            Text(unit)
+                                .font(Typography.caption)
+                                .foregroundStyle(theme.secondaryText)
+                        }
+                    }
+                }
+                if points.isEmpty {
+                    Text("No readings in the last two weeks. HRV and resting heart rate come from an Apple Watch.")
                         .font(Typography.label)
                         .foregroundStyle(theme.secondaryText)
                 } else {
-                    Chart(Array(scores.heartRateToday.enumerated()), id: \.offset) { _, point in
-                        LineMark(x: .value("Time", point.date), y: .value("BPM", point.bpm))
-                            .foregroundStyle(theme.strain)
-                            .interpolationMethod(.monotone)
+                    Chart {
+                        if let usual, let first = points.first?.date, let last = points.last?.date {
+                            RectangleMark(
+                                xStart: .value("From", first),
+                                xEnd: .value("To", last),
+                                yStart: .value("Low", usual.lowerBound),
+                                yEnd: .value("High", usual.upperBound)
+                            )
+                            .foregroundStyle(tint.opacity(0.12))
+                        }
+                        ForEach(points, id: \.date) { point in
+                            LineMark(x: .value("Day", point.date), y: .value(unit, point.value))
+                                .foregroundStyle(tint)
+                                .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                                .interpolationMethod(.monotone)
+                            PointMark(x: .value("Day", point.date), y: .value(unit, point.value))
+                                .foregroundStyle(point.isHighlighted ? tint : theme.card)
+                                .symbolSize(point.isHighlighted ? 80 : 26)
+                        }
                     }
-                    .chartYScale(domain: 40...(max(scores.heartRateToday.map(\.bpm).max() ?? 120, 120) + 10))
+                    .chartYScale(domain: low...high)
                     .chartXAxis {
-                        AxisMarks(values: .stride(by: .hour, count: 6)) { _ in
-                            AxisValueLabel(format: .dateTime.hour()).foregroundStyle(theme.tertiaryText)
+                        AxisMarks(values: .stride(by: .day, count: 3)) { _ in
+                            AxisValueLabel(format: .dateTime.day().month(.narrow))
+                                .foregroundStyle(theme.tertiaryText)
                         }
                     }
                     .chartYAxis {
                         AxisMarks(values: .automatic(desiredCount: 3)) { _ in
-                            AxisGridLine().foregroundStyle(theme.rule)
+                            AxisGridLine().foregroundStyle(theme.rule.opacity(0.6))
                             AxisValueLabel().foregroundStyle(theme.tertiaryText)
                         }
                     }
-                    .frame(height: 140)
-                    .accessibilityLabel("Heart rate through the day")
-                }
-                if let strain {
-                    ZoneList(minutes: strain.zoneMinutes)
+                    .frame(height: 150)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(title) over the last two weeks")
+                    .accessibilityValue(note(shown: shown))
+                    Text(note(shown: shown))
+                        .font(Typography.caption)
+                        .foregroundStyle(theme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
+    }
+
+    private func note(shown: Double?) -> String {
+        guard let usual else { return "The shaded usual range appears after a few more mornings." }
+        let range = "Usual range \(Int(usual.lowerBound.rounded())) to \(Int(usual.upperBound.rounded())) \(unit)."
+        guard let shown else { return range }
+        if usual.contains(shown) { return "\(range) This day sits inside it." }
+        let better = (shown > usual.upperBound) == higherIsBetter
+        return "\(range) This day is \(shown > usual.upperBound ? "above" : "below") it, which usually means \(better ? "you're well recovered" : "your body is under more stress than usual")."
+    }
+}
+
+// MARK: Strain
+
+private struct StrainSection: View {
+    let day: DayKey
+    let entry: ScoresStore.Day
+    @Environment(ScoresStore.self) private var scores
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let points = scores.heartByDay[day] ?? []
+        let resting = scores.restingHeartRate(on: day)
+        Card {
+            VStack(alignment: .leading, spacing: Space.m) {
+                CardTitle(title: "Heart rate", symbol: "heart.fill", tint: theme.strain) {
+                    if let peak = points.map(\.bpm).max() {
+                        Text("Peak \(Int(peak.rounded())) bpm")
+                            .font(Typography.caption)
+                            .foregroundStyle(theme.secondaryText)
+                    }
+                }
+                if points.isEmpty {
+                    Text("No heart rate for this day. Strain needs an Apple Watch.")
+                        .font(Typography.label)
+                        .foregroundStyle(theme.secondaryText)
+                } else {
+                    ZonedHeartRateChart(points: points, day: day, resting: resting, maxHeartRate: scores.maxHeartRate)
+                        .frame(height: 170)
+                }
+                if let strain = entry.strain {
+                    ZoneList(minutes: strain.zoneMinutes, resting: resting, maxHeartRate: scores.maxHeartRate)
+                }
+            }
+        }
+        SessionsCard(sessions: entry.sessions, resting: resting, maxHeartRate: scores.maxHeartRate)
+    }
+}
+
+/// Heart rate through the day, with the line coloured by zone over faint
+/// zone bands.
+private struct ZonedHeartRateChart: View {
+    let points: [HeartRatePoint]
+    let day: DayKey
+    let resting: Double
+    let maxHeartRate: Double
+    @Environment(\.theme) private var theme
+
+    private struct Piece: Identifiable {
+        let id: Int
+        let segment: Int
+        let zone: Int
+        let date: Date
+        let bpm: Double
+    }
+
+    private struct Band: Identifiable {
+        let zone: Int
+        let low: Double
+        let high: Double
+        var id: Int { zone }
+    }
+
+    var body: some View {
+        let interval = day.interval(in: .current)
+        let peak = points.map(\.bpm).max() ?? 120
+        let top = max(peak, resting + 0.85 * (maxHeartRate - resting)) + 6
+        let bottom = max(30, (points.map(\.bpm).min() ?? resting) - 8)
+        Chart {
+            ForEach(bands) { band in
+                RectangleMark(
+                    xStart: .value("Start", interval.start),
+                    xEnd: .value("End", interval.end),
+                    yStart: .value("Low", band.low),
+                    yEnd: .value("High", min(band.high, top))
+                )
+                .foregroundStyle(theme.zone(band.zone).opacity(0.07))
+            }
+            ForEach(pieces) { piece in
+                LineMark(
+                    x: .value("Time", piece.date),
+                    y: .value("BPM", piece.bpm),
+                    series: .value("Segment", piece.segment)
+                )
+                .foregroundStyle(theme.zone(piece.zone))
+                .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                .interpolationMethod(.monotone)
+            }
+        }
+        .chartXScale(domain: interval.start...interval.end)
+        .chartYScale(domain: bottom...top)
+        .chartXAxis {
+            AxisMarks(values: .stride(by: .hour, count: 6)) { _ in
+                AxisValueLabel(format: .dateTime.hour()).foregroundStyle(theme.tertiaryText)
+            }
+        }
+        .chartYAxis {
+            AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                AxisGridLine().foregroundStyle(theme.rule.opacity(0.5))
+                AxisValueLabel().foregroundStyle(theme.tertiaryText)
+            }
+        }
+        .chartLegend(.hidden)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Heart rate through the day, coloured by zone")
+    }
+
+    private var reserve: Double { max(maxHeartRate - resting, 1) }
+
+    private var bands: [Band] {
+        let bounds = StrainScore.zoneBounds
+        return bounds.indices.map { index in
+            let upper = index + 1 < bounds.count ? bounds[index + 1] : 1.1
+            return Band(zone: index + 1, low: resting + bounds[index] * reserve, high: resting + upper * reserve)
+        }
+    }
+
+    private func zone(for bpm: Double) -> Int {
+        let fraction = (bpm - resting) / reserve
+        return StrainScore.zoneBounds.lastIndex(where: { fraction >= $0 }).map { $0 + 1 } ?? 0
+    }
+
+    /// Splits the line wherever the zone changes (sharing the joining point
+    /// so it stays continuous) and wherever readings stop for a while.
+    private var pieces: [Piece] {
+        var result: [Piece] = []
+        var segment = 0
+        var current: Int?
+        var previous: Date?
+        for point in points.sorted(by: { $0.date < $1.date }) {
+            let pointZone = self.zone(for: point.bpm)
+            if let previous, point.date.timeIntervalSince(previous) > 10 * 60 {
+                segment += 1
+            } else if let current, current != pointZone {
+                result.append(Piece(id: result.count, segment: segment, zone: current, date: point.date, bpm: point.bpm))
+                segment += 1
+            }
+            current = pointZone
+            previous = point.date
+            result.append(Piece(id: result.count, segment: segment, zone: pointZone, date: point.date, bpm: point.bpm))
+        }
+        return result
     }
 }
 
 private struct ZoneList: View {
     let minutes: [Double]
+    let resting: Double
+    let maxHeartRate: Double
     @Environment(\.theme) private var theme
-    private let names = ["Zone 1, easy", "Zone 2, steady", "Zone 3, tempo", "Zone 4, threshold", "Zone 5, max"]
+    private let names = ["Easy", "Steady", "Tempo", "Threshold", "Max"]
 
     var body: some View {
         let total = max(minutes.reduce(0, +), 1)
+        let reserve = maxHeartRate - resting
+        let bounds = StrainScore.zoneBounds
         VStack(spacing: Space.xs) {
             ForEach(minutes.indices.reversed(), id: \.self) { index in
-                HStack {
-                    Text(names[index])
-                        .font(Typography.label)
-                        .foregroundStyle(theme.primaryText)
-                        .frame(width: 136, alignment: .leading)
-                    ProgressCapsule(fraction: minutes[index] / total, tint: theme.strain.opacity(0.45 + 0.11 * Double(index)))
+                let low = Int((resting + bounds[index] * reserve).rounded())
+                let high = index + 1 < bounds.count ? Int((resting + bounds[index + 1] * reserve).rounded()) - 1 : nil
+                HStack(spacing: Space.xs) {
+                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                        .fill(theme.zone(index + 1))
+                        .frame(width: 4, height: 28)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Zone \(index + 1), \(names[index].lowercased())")
+                            .font(Typography.label)
+                            .foregroundStyle(theme.primaryText)
+                        Text(high.map { "\(low) to \($0) bpm" } ?? "\(low) bpm and up")
+                            .font(Typography.micro)
+                            .foregroundStyle(theme.tertiaryText)
+                    }
+                    .frame(width: 132, alignment: .leading)
+                    ProgressCapsule(fraction: minutes[index] / total, tint: theme.zone(index + 1))
                     Text("\(Int(minutes[index].rounded())) min")
                         .font(.system(.subheadline, design: .rounded, weight: .medium).monospacedDigit())
                         .foregroundStyle(theme.secondaryText)
@@ -364,27 +716,88 @@ private struct ZoneList: View {
     }
 }
 
+/// Walks, runs and workouts found in the day's heart rate.
+private struct SessionsCard: View {
+    let sessions: [ActivitySession]
+    let resting: Double
+    let maxHeartRate: Double
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: Space.s) {
+                CardTitle(title: "Activity found", symbol: "figure.mixed.cardio", tint: theme.strain) {
+                    if !sessions.isEmpty {
+                        Text(ScoreCopy.duration(sessions.reduce(0) { $0 + $1.duration }))
+                            .font(Typography.caption)
+                            .foregroundStyle(theme.secondaryText)
+                    }
+                }
+                if sessions.isEmpty {
+                    Text("No walks or workouts found. Anything over eight minutes with a raised heart rate shows up here, whether or not you started a workout.")
+                        .font(Typography.label)
+                        .foregroundStyle(theme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    ForEach(sessions) { session in
+                        let intensity = session.intensity(restingHeartRate: resting, maxHeartRate: maxHeartRate)
+                        HStack(spacing: Space.s) {
+                            Image(systemName: intensity.symbol)
+                                .font(.system(.subheadline, weight: .bold))
+                                .foregroundStyle(theme.strain)
+                                .frame(width: 36, height: 36)
+                                .background(theme.strain.opacity(0.16), in: Circle())
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(intensity.title)
+                                    .font(Typography.cardTitle)
+                                    .foregroundStyle(theme.primaryText)
+                                Text("\(session.start.formatted(date: .omitted, time: .shortened)) to \(session.end.formatted(date: .omitted, time: .shortened))")
+                                    .font(Typography.caption)
+                                    .foregroundStyle(theme.secondaryText)
+                            }
+                            Spacer()
+                            VStack(alignment: .trailing, spacing: 1) {
+                                Text(ScoreCopy.duration(session.duration))
+                                    .font(.system(.subheadline, design: .rounded, weight: .semibold).monospacedDigit())
+                                    .foregroundStyle(theme.primaryText)
+                                Text("\(Int(session.averageBPM.rounded())) bpm avg")
+                                    .font(Typography.caption)
+                                    .foregroundStyle(theme.secondaryText)
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: Shared
+
 private struct HistoryCard: View {
     let kind: ScoreKind
+    let highlight: DayKey
     @Environment(ScoresStore.self) private var scores
     @Environment(\.theme) private var theme
 
     var body: some View {
         let keys = scores.historyKeys
         let calendar = Calendar.current
-        let points: [(Date, Int)] = keys.compactMap { key in
+        let points: [(date: Date, value: Int, isHighlighted: Bool)] = keys.compactMap { key in
             guard let day = scores.days[key] else { return nil }
             let value: Int? = switch kind {
             case .sleep: day.sleep?.value
             case .recovery: day.recovery?.value
             case .strain: day.strain?.value
             }
-            return value.map { (key.startDate(in: calendar), $0) }
+            return value.map { (date: key.startDate(in: calendar), value: $0, isHighlighted: key == highlight) }
         }
-        let average = points.isEmpty ? nil : points.map(\.1).reduce(0, +) / points.count
+        let average = points.isEmpty ? nil : points.map(\.value).reduce(0, +) / points.count
+        let tint = kind.tint(theme)
         Card {
             VStack(alignment: .leading, spacing: Space.m) {
-                CardTitle(title: "Last two weeks", symbol: "calendar", tint: kind.tint(theme)) {
+                CardTitle(title: "Last two weeks", symbol: "calendar", tint: tint) {
                     if let average {
                         Text("Average \(average)%")
                             .font(Typography.caption)
@@ -392,10 +805,20 @@ private struct HistoryCard: View {
                     }
                 }
                 Chart {
-                    ForEach(points, id: \.0) { date, value in
-                        BarMark(x: .value("Day", date, unit: .day), y: .value("Score", value), width: .ratio(0.6))
-                            .foregroundStyle(calendar.isDateInToday(date) ? kind.tint(theme) : kind.tint(theme).opacity(0.45))
-                            .cornerRadius(4)
+                    ForEach(points, id: \.date) { point in
+                        BarMark(x: .value("Day", point.date, unit: .day), y: .value("Score", point.value), width: .ratio(0.6))
+                            .foregroundStyle(
+                                LinearGradient(
+                                    colors: point.isHighlighted ? [tint, tint.opacity(0.7)] : [tint.opacity(0.5), tint.opacity(0.25)],
+                                    startPoint: .top, endPoint: .bottom
+                                )
+                            )
+                            .cornerRadius(5)
+                    }
+                    if let average {
+                        RuleMark(y: .value("Average", average))
+                            .foregroundStyle(theme.secondaryText.opacity(0.6))
+                            .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
                     }
                 }
                 .chartYScale(domain: 0...100)
@@ -407,7 +830,7 @@ private struct HistoryCard: View {
                 }
                 .chartYAxis {
                     AxisMarks(values: [0, 50, 100]) { _ in
-                        AxisGridLine().foregroundStyle(theme.rule)
+                        AxisGridLine().foregroundStyle(theme.rule.opacity(0.6))
                         AxisValueLabel().foregroundStyle(theme.tertiaryText)
                     }
                 }
