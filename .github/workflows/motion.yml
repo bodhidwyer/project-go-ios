@@ -1,0 +1,128 @@
+name: Motion recordings
+
+# Builds a Debug app and films short simulator clips of the app's motion:
+# launch choreography, zoom transitions, day switching, the water drop,
+# chart transitions, the streak screen and medals. Debug-only scripts
+# (-PGDemo) play the taps. Clips go to the qa-motion branch so they can be
+# reviewed without downloading artifacts. Fixture data only.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: motion
+  cancel-in-progress: true
+
+jobs:
+  record:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Boot a simulator
+        id: sim
+        run: |
+          read UDID NAME RUNTIME < <(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          c = [(r, x) for r, v in d.items() if "iOS" in r for x in v
+               if x["name"].startswith("iPhone") and not any(w in x["name"] for w in ("Duo", "Fold"))]
+          c.sort(key=lambda p: (p[0], "Pro" in p[1]["name"] and "Max" not in p[1]["name"]))
+          r, x = c[-1]
+          print(x["udid"], x["name"].replace(" ", "_"), r.split(".")[-1])')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "runtime=$RUNTIME" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+
+      - name: Build Debug app
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project ProjectGo.xcodeproj \
+            -scheme ProjectGo \
+            -configuration Debug \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO \
+            | tail -20
+
+      - name: Record clips
+        run: |
+          UDID=${{ steps.sim.outputs.udid }}
+          APP=build/dd/Build/Products/Debug-iphonesimulator/ProjectGo.app
+          xcrun simctl install "$UDID" "$APP"
+          mkdir -p clips
+          OFFSET=$(python3 -c 'import datetime; h=datetime.datetime.utcnow().hour; n=(h-15+12)%24-12; print(n)')
+          if [ "$OFFSET" -ge 0 ]; then TZNAME="Etc/GMT+$OFFSET"; else TZNAME="Etc/GMT$OFFSET"; fi
+          export SIMCTL_CHILD_TZ="$TZNAME"
+
+          # name, seconds to film, then the launch arguments.
+          clip() {
+            NAME=$1; SECONDS_LONG=$2; shift 2
+            xcrun simctl terminate "$UDID" dev.projectgo.app 2>/dev/null || true
+            sleep 1
+            xcrun simctl io "$UDID" recordVideo --codec=h264 --force "clips/$NAME.mp4" &
+            REC=$!
+            sleep 1.5
+            xcrun simctl launch "$UDID" dev.projectgo.app -PGFixtures "$@"
+            sleep "$SECONDS_LONG"
+            kill -INT "$REC"
+            wait "$REC" || true
+            ls -la "clips/$NAME.mp4"
+          }
+
+          clip today-launch 7 -PGTheme night -PGTab today
+          clip today-zoom 19 -PGTheme night -PGTab today -PGDemo zoom
+          clip today-days 11 -PGTheme night -PGTab today -PGDemo days
+          clip water 15 -PGTheme night -PGTab water -PGDemo water
+          clip trends 14 -PGTheme night -PGTab trends -PGDemo trends
+          clip score-recovery 6 -PGTheme night -PGTab recovery
+          clip score-sleep 6 -PGTheme paper -PGTab sleep
+          clip streak 6 -PGTheme night -PGScreen streak
+          clip achievements 9 -PGTheme night -PGScreen achievements -PGDemo medal
+          clip onboarding 6 -PGTheme paper -PGScreen onboarding
+          clip today-launch-paper 7 -PGTheme paper -PGTab today
+
+      - name: Crash reports
+        if: always()
+        run: |
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/ProjectGo* 2>/dev/null | head -2); do
+            echo "=== $f"
+            head -c 6000 "$f"
+          done
+
+      - name: Publish to qa-motion branch
+        env:
+          SHA: ${{ github.sha }}
+          DEVICE: ${{ steps.sim.outputs.name }}
+          RUNTIME: ${{ steps.sim.outputs.runtime }}
+        run: |
+          cd clips
+          {
+            echo "# Motion recordings"
+            echo
+            echo "Fixture data (Debug build, -PGFixtures). Not real user data."
+            echo "Taps are scripted with -PGDemo."
+            echo
+            echo "- Commit: $SHA"
+            echo "- Device: ${DEVICE//_/ }"
+            echo "- Runtime: $RUNTIME"
+            echo "- Recorded: $(date -u +%Y-%m-%dT%H:%MZ)"
+          } > README.md
+          git init -q -b qa-motion
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -q -m "Motion clips for $SHA on ${DEVICE//_/ } ($RUNTIME)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" qa-motion

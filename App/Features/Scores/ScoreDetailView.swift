@@ -19,8 +19,10 @@ struct ScoreDetailView: View {
     var body: some View {
         let entry = scores.days[shownDay] ?? ScoresStore.Day()
         ScrollView {
+            // The ring fills as the zoom from Today settles, then the cards
+            // below rise in one after another.
             VStack(spacing: Space.s) {
-                ScoreRing(value: value(for: entry), tint: kind.tint(theme), lineWidth: 16, valueSize: ringSize * 0.25)
+                ScoreRing(value: value(for: entry), tint: kind.tint(theme), lineWidth: 16, valueSize: ringSize * 0.25, delay: 0.2)
                     .frame(width: ringSize, height: ringSize)
                     .padding(.top, Space.m)
                     .accessibilityElement(children: .ignore)
@@ -37,21 +39,28 @@ struct ScoreDetailView: View {
                     }
                 }
                 .padding(.bottom, Space.s)
+                .entrance(1)
 
                 switch kind {
                 case .sleep:
                     SleepSection(night: entry.night, score: entry.sleep, isToday: isToday)
+                        .entrance(2)
                     BedtimeCard(highlight: shownDay)
+                        .entrance(3)
                 case .recovery:
                     RecoverySection(day: shownDay, entry: entry)
+                        .entrance(2)
                 case .strain:
                     StrainSection(day: shownDay, entry: entry)
+                        .entrance(2)
                 }
 
                 HistoryCard(kind: kind, highlight: shownDay)
+                    .entrance(4)
 
                 if let contributors = contributors(for: entry), !contributors.isEmpty {
                     ContributorsCard(contributors: contributors, tint: kind.tint(theme))
+                        .entrance(5)
                 }
 
                 Card {
@@ -65,6 +74,7 @@ struct ScoreDetailView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                .entrance(6)
             }
             .padding(.horizontal, Space.m)
             .padding(.bottom, Space.xl)
@@ -148,6 +158,7 @@ private struct SleepSection: View {
                     }
                     StageTimeline(night: night)
                         .frame(height: 112)
+                        .drawsOn(delay: 0.35, duration: 1.1)
                     if night.hasStages {
                         StageBreakdown(night: night)
                     }
@@ -266,7 +277,7 @@ private struct StageBreakdown: View {
         let stages: [SleepStage] = [.deep, .rem, .core, .awake]
         let total = max(night.asleep + night.awake, 1)
         VStack(spacing: Space.xs) {
-            ForEach(stages, id: \.self) { stage in
+            ForEach(Array(stages.enumerated()), id: \.element) { index, stage in
                 let duration = night.duration(of: stage)
                 HStack {
                     Circle()
@@ -276,7 +287,7 @@ private struct StageBreakdown: View {
                         .font(Typography.label)
                         .foregroundStyle(theme.primaryText)
                         .frame(width: 56, alignment: .leading)
-                    ProgressCapsule(fraction: duration / total, tint: stage.color(theme))
+                    ProgressCapsule(fraction: duration / total, tint: stage.color(theme), fillsOnAppear: true, delay: 0.45 + Double(index) * 0.08)
                     Text(ScoreCopy.duration(duration))
                         .font(.system(.subheadline, design: .rounded, weight: .medium).monospacedDigit())
                         .foregroundStyle(theme.secondaryText)
@@ -294,6 +305,9 @@ private struct BedtimeCard: View {
     let highlight: DayKey
     @Environment(ScoresStore.self) private var scores
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Bars start as a sliver at bedtime and grow down to wake time.
+    @State private var grown = false
 
     private struct Night: Identifiable {
         let day: Date
@@ -340,7 +354,7 @@ private struct BedtimeCard: View {
                             BarMark(
                                 x: .value("Night", night.day, unit: .day),
                                 yStart: .value("Asleep", -night.bed),
-                                yEnd: .value("Awake", -night.wake),
+                                yEnd: .value("Awake", -(grown ? night.wake : min(night.bed + 10, night.wake))),
                                 width: .ratio(0.55)
                             )
                             .foregroundStyle(
@@ -375,6 +389,10 @@ private struct BedtimeCard: View {
                         }
                     }
                     .frame(height: 180)
+                    .onAppear {
+                        guard !grown else { return }
+                        withAnimation(Motion.resolve(Motion.fill.delay(0.4), reduceMotion)) { grown = true }
+                    }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Bedtime and wake time over the last two weeks")
                     .accessibilityValue(usualBed.map { "Usually asleep by \(clock($0))" } ?? "")
@@ -413,7 +431,7 @@ private struct RecoverySection: View {
                     Text("Learning your normal")
                         .font(Typography.cardTitle)
                         .foregroundStyle(theme.primaryText)
-                    ProgressCapsule(fraction: Double(days) / Double(RecoveryScore.minimumBaselineDays), tint: theme.recovery)
+                    ProgressCapsule(fraction: Double(days) / Double(RecoveryScore.minimumBaselineDays), tint: theme.recovery, fillsOnAppear: true, delay: 0.3)
                     Text("\(days) of \(RecoveryScore.minimumBaselineDays) mornings so far. Wear your Watch to bed and your first score arrives after that.")
                         .font(Typography.label)
                         .foregroundStyle(theme.secondaryText)
@@ -516,6 +534,7 @@ private struct TrendLineCard: View {
                         }
                     }
                     .frame(height: 150)
+                    .plotDrawsOn(delay: 0.4, duration: 0.9)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(title) over the last two weeks")
                     .accessibilityValue(note(shown: shown))
@@ -565,6 +584,7 @@ private struct StrainSection: View {
                 } else {
                     ZonedHeartRateChart(points: points, day: day, resting: resting, maxHeartRate: scores.maxHeartRate)
                         .frame(height: 170)
+                        .plotDrawsOn(delay: 0.35, duration: 1.2)
                 }
                 if let strain = entry.strain {
                     ZoneList(minutes: strain.zoneMinutes, resting: resting, maxHeartRate: scores.maxHeartRate)
@@ -709,7 +729,7 @@ private struct ZoneList: View {
                             .foregroundStyle(theme.tertiaryText)
                     }
                     .frame(width: 132, alignment: .leading)
-                    ProgressCapsule(fraction: minutes[index] / total, tint: theme.zone(index + 1))
+                    ProgressCapsule(fraction: minutes[index] / total, tint: theme.zone(index + 1), fillsOnAppear: true, delay: 0.45 + Double(minutes.count - 1 - index) * 0.08)
                     Text("\(Int(minutes[index].rounded())) min")
                         .font(.system(.subheadline, design: .rounded, weight: .medium).monospacedDigit())
                         .foregroundStyle(theme.secondaryText)
@@ -785,6 +805,8 @@ private struct HistoryCard: View {
     let highlight: DayKey
     @Environment(ScoresStore.self) private var scores
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var grown = false
 
     var body: some View {
         let keys = scores.historyKeys
@@ -811,7 +833,7 @@ private struct HistoryCard: View {
                 }
                 Chart {
                     ForEach(points, id: \.date) { point in
-                        BarMark(x: .value("Day", point.date, unit: .day), y: .value("Score", point.value), width: .ratio(0.6))
+                        BarMark(x: .value("Day", point.date, unit: .day), y: .value("Score", grown ? point.value : 0), width: .ratio(0.6))
                             .foregroundStyle(
                                 LinearGradient(
                                     colors: point.isHighlighted ? [tint, tint.opacity(0.7)] : [tint.opacity(0.5), tint.opacity(0.25)],
@@ -840,6 +862,10 @@ private struct HistoryCard: View {
                     }
                 }
                 .frame(height: 150)
+                .onAppear {
+                    guard !grown else { return }
+                    withAnimation(Motion.resolve(Motion.rise.delay(0.45), reduceMotion)) { grown = true }
+                }
                 .overlay {
                     if points.isEmpty {
                         Text("Nothing to show yet.")
@@ -864,7 +890,7 @@ private struct ContributorsCard: View {
                 Text("What went into it")
                     .font(Typography.cardTitle)
                     .foregroundStyle(theme.primaryText)
-                ForEach(contributors) { item in
+                ForEach(Array(contributors.enumerated()), id: \.element.id) { index, item in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Text(item.kind.label)
@@ -875,7 +901,7 @@ private struct ContributorsCard: View {
                                 .font(Typography.caption)
                                 .foregroundStyle(theme.secondaryText)
                         }
-                        ProgressCapsule(fraction: item.quality, tint: tint, height: 5)
+                        ProgressCapsule(fraction: item.quality, tint: tint, height: 5, fillsOnAppear: true, delay: 0.4 + Double(index) * 0.08)
                     }
                     .accessibilityElement(children: .combine)
                 }

@@ -18,15 +18,19 @@ struct PlanView: View {
                 VStack(alignment: .leading, spacing: Space.l) {
                     if let plan = plans.current {
                         ActivePlanSection(plan: plan, onNewPlan: { isCreating = true })
+                            .entrance(0)
                     } else {
                         EmptyPlan(onCreate: { isCreating = true })
+                            .entrance(0)
                     }
                     WalkWindowsList(windows: WalkWindowRecommender.recommend(walkRequest))
                         .padding(Space.page)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(theme.sheet, in: RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous))
+                        .entrance(3)
                     if !plans.past.isEmpty {
                         PastPlans(plans: plans.past)
+                            .entrance(4)
                     }
                 }
                 .padding(.horizontal, Space.page)
@@ -116,7 +120,7 @@ private struct ActivePlanSection: View {
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel("\(Int(steps)) of today's plan target, \(week.dailyTarget) steps")
-                    TrackBar(fraction: progress.fraction, tint: theme.activity, track: theme.rule)
+                    TrackBar(fraction: progress.fraction, tint: theme.activity, track: theme.rule, fillsOnAppear: true)
                     Text(progress.isComplete
                          ? "Today's plan target is done."
                          : "About \(minutes(for: progress.remaining)) more minutes at a \(plan.pace.rawValue) pace.")
@@ -184,21 +188,32 @@ private struct ActivePlanSection: View {
     }
 }
 
-/// Weekly targets as a staircase. The current week is in the accent.
+/// Weekly targets as a staircase. The current week is in the accent. The
+/// steps rise one after another the first time the chart appears.
 struct PlanWeeksChart: View {
     let weeks: [WalkingPlanWeek]
     let currentIndex: Int?
     var onCanvas = false
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var grown = false
 
     var body: some View {
         let text = onCanvas ? theme.canvasSecondaryText : theme.secondaryText
+        // Fixed from the real targets, so the bars grow rather than the
+        // axis rescaling around them.
+        let top = ((weeks.map(\.dailyTarget).max() ?? 0) / 1_000 + 1) * 1_000
         Chart(weeks, id: \.index) { week in
-            BarMark(x: .value("Week", "\(week.index + 1)"), y: .value("Target", week.dailyTarget))
+            BarMark(x: .value("Week", "\(week.index + 1)"), y: .value("Target", grown ? week.dailyTarget : 0))
                 .foregroundStyle(week.index == currentIndex ? accent : accent.opacity(0.35))
                 .cornerRadius(4)
                 .accessibilityLabel("Week \(week.index + 1)")
                 .accessibilityValue("\(week.dailyTarget) steps a day")
+        }
+        .chartYScale(domain: 0...top)
+        .onAppear {
+            guard !grown else { return }
+            withAnimation(Motion.resolve(Motion.rise.delay(0.35), reduceMotion)) { grown = true }
         }
         .chartXAxis {
             AxisMarks { _ in AxisValueLabel().foregroundStyle(text) }

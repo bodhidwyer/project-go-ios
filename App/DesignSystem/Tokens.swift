@@ -55,6 +55,22 @@ enum Motion {
     static let press = Animation.spring(response: 0.25, dampingFraction: 0.7)
     /// Content swapping in place (range changes on charts).
     static let swap = Animation.easeInOut(duration: 0.28)
+    /// Rings, bars and big numbers filling up from empty. Slow enough that
+    /// the count is readable on the way up.
+    static let fill = Animation.spring(response: 1.1, dampingFraction: 0.88)
+    /// Cards and sections arriving on a screen.
+    static let rise = Animation.spring(response: 0.62, dampingFraction: 0.84)
+    /// A selection moving from one option to another.
+    static let glide = Animation.spring(response: 0.4, dampingFraction: 0.8)
+    /// Small things landing: medals, ticks, grid cells. The one place a
+    /// visible bounce is allowed.
+    static let pop = Animation.spring(response: 0.45, dampingFraction: 0.62)
+
+    /// The start delay for the nth item of a cascade. Capped, so the last
+    /// card on a long screen doesn't wait around.
+    static func stagger(_ index: Int, step: Double = 0.05, cap: Double = 0.45) -> Double {
+        min(Double(max(index, 0)) * step, cap)
+    }
 
     /// Returns `nil` (no animation) when Reduce Motion is on, so callers can
     /// write `withAnimation(Motion.resolve(.settle, reduceMotion))`.

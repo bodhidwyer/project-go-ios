@@ -64,6 +64,9 @@ struct InsightsView: View {
     @State private var kind: PeriodKind = .week
     @State private var period: Period = .containing(DayKey(.now), kind: .week)
     @State private var selection: Date?
+    /// Which side the next period's chart slides in from. `nil` fades
+    /// instead, for switching between week, month and year.
+    @State private var travel: Edge?
 
     private let calendar = Calendar.current
     private var today: DayKey { DayKey(.now, calendar: calendar) }
@@ -93,9 +96,10 @@ struct InsightsView: View {
                                 valueLabel: format,
                                 selection: $selection
                             )
-                            .frame(height: 220)
                             .id(period)
-                            .transition(.opacity)
+                            .transition(reduceMotion ? AnyTransition.opacity : travel.map { AnyTransition.push(from: $0) } ?? AnyTransition.opacity)
+                            .frame(height: 220)
+                            .clipped()
                             selectionDetail
                             if let note = coverageNote {
                                 Text(note)
@@ -124,6 +128,7 @@ struct InsightsView: View {
                 }
             }
             .onChange(of: kind) { _, newKind in
+                travel = nil
                 withAnimation(Motion.resolve(Motion.swap, reduceMotion)) {
                     period = .containing(today, kind: newKind, calendar: calendar)
                     selection = nil
@@ -133,6 +138,7 @@ struct InsightsView: View {
                 Haptics.tick()
                 selection = nil
             }
+            .task { await playDemo() }
         }
     }
 
@@ -276,11 +282,33 @@ struct InsightsView: View {
         .buttonStyle(CardButtonStyle())
     }
 
+    /// Motion recordings only (`-PGDemo trends` in a Debug build).
+    private func playDemo() async {
+        #if DEBUG
+        guard DemoScript.name == "trends" else { return }
+        guard await DemoScript.wait(2.6) else { return }
+        withAnimation(Motion.resolve(Motion.glide, reduceMotion)) { metric = .sleep }
+        guard await DemoScript.wait(2.2) else { return }
+        move(to: period.previous(calendar: calendar))
+        guard await DemoScript.wait(2.2) else { return }
+        move(to: period.next(calendar: calendar))
+        guard await DemoScript.wait(2.2) else { return }
+        withAnimation(Motion.resolve(Motion.glide, reduceMotion)) { metric = .hrv }
+        #endif
+    }
+
+    /// Earlier periods slide in from the left and later ones from the
+    /// right, like turning pages.
     private func move(to newPeriod: Period) {
         Haptics.tick()
-        withAnimation(Motion.resolve(Motion.swap, reduceMotion)) {
-            period = newPeriod
-            selection = nil
+        // Set the direction a frame ahead, so the outgoing chart leaves
+        // the same way the new one comes in.
+        travel = newPeriod.days.lowerBound < period.days.lowerBound ? .leading : .trailing
+        Task {
+            withAnimation(Motion.resolve(Motion.glide, reduceMotion)) {
+                period = newPeriod
+                selection = nil
+            }
         }
     }
 
@@ -432,11 +460,13 @@ struct InsightsView: View {
     }
 }
 
-/// A row of glass chips, one per measure.
+/// A row of glass chips, one per measure. The tinted fill glides to the
+/// chip you pick and takes on its colour on the way.
 private struct MeasurePicker: View {
     @Binding var selection: InsightsView.Measure
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var pill
 
     var body: some View {
         ScrollView(.horizontal) {
@@ -445,19 +475,21 @@ private struct MeasurePicker: View {
                     ForEach(InsightsView.Measure.allCases) { measure in
                         let isSelected = measure == selection
                         Button {
-                            withAnimation(Motion.resolve(Motion.press, reduceMotion)) { selection = measure }
+                            withAnimation(Motion.resolve(Motion.glide, reduceMotion)) { selection = measure }
                         } label: {
                             Label(measure.title, systemImage: measure.symbol)
                                 .font(.system(.subheadline, weight: .semibold))
                                 .foregroundStyle(isSelected ? theme.primaryText : theme.secondaryText)
                                 .padding(.horizontal, Space.s)
                                 .frame(minHeight: 40)
-                                .glassSurface(
-                                    in: Capsule(),
-                                    tint: isSelected ? measure.tint(theme).opacity(0.35) : nil,
-                                    interactive: true,
-                                    fallback: isSelected ? measure.tint(theme).opacity(0.25) : theme.card
-                                )
+                                .background {
+                                    if isSelected {
+                                        Capsule()
+                                            .fill(measure.tint(theme).opacity(0.32))
+                                            .matchedGeometryEffect(id: "measure", in: pill)
+                                    }
+                                }
+                                .glassSurface(in: Capsule(), interactive: true, fallback: theme.card)
                         }
                         .buttonStyle(CardButtonStyle())
                         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -493,6 +525,11 @@ struct InsightsChart: View {
     @Binding var selection: Date?
 
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Bars start flat and grow to their values when the chart appears.
+    /// The y scale is fixed from the real values, so they grow rather than
+    /// the axis shrinking.
+    @State private var grown = false
 
     var body: some View {
         Chart {
@@ -510,7 +547,7 @@ struct InsightsChart: View {
                 }
             } else {
                 ForEach(bars) { bar in
-                    BarMark(x: .value("Date", bar.date, unit: unit), y: .value("Value", bar.value), width: .ratio(0.62))
+                    BarMark(x: .value("Date", bar.date, unit: unit), y: .value("Value", grown ? bar.value : 0), width: .ratio(0.62))
                         .foregroundStyle(barStyle(bar))
                         .cornerRadius(5)
                         .accessibilityLabel(bar.date.formatted(unit == .month ? .dateTime.month(.wide) : .dateTime.weekday(.wide).day().month()))
@@ -551,6 +588,11 @@ struct InsightsChart: View {
                     .font(Typography.label)
                     .foregroundStyle(theme.secondaryText)
             }
+        }
+        .modifier(LineDrawOn(enabled: drawsLine))
+        .onAppear {
+            guard !grown else { return }
+            withAnimation(Motion.resolve(Motion.rise.delay(0.12), reduceMotion)) { grown = true }
         }
     }
 
@@ -601,5 +643,19 @@ struct InsightsChart: View {
             return LinearGradient(colors: [tint.opacity(0.9), tint.opacity(0.55)], startPoint: .top, endPoint: .bottom)
         }
         return strong
+    }
+}
+
+/// Draws a line chart's plot across from the left when it appears. Bar
+/// charts grow instead, so this does nothing for them.
+private struct LineDrawOn: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.plotDrawsOn(delay: 0.1, duration: 0.8)
+        } else {
+            content
+        }
     }
 }

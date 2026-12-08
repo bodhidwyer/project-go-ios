@@ -14,6 +14,8 @@ struct TodayView: View {
 
     /// `nil` follows today, so the screen moves on by itself after midnight.
     @State private var pickedDay: DayKey?
+    /// Rings and cards zoom open into their screens and shrink back.
+    @Namespace private var zoom
 
     private var day: DayKey { pickedDay ?? activity.today }
     private var isToday: Bool { day == activity.today }
@@ -22,35 +24,50 @@ struct TodayView: View {
         @Bindable var router = router
         NavigationStack(path: $router.todayPath) {
             ScrollView {
+                // Sections arrive top to bottom on first launch: the strip,
+                // then the rings filling one after another, then the cards.
                 VStack(spacing: Space.s) {
                     header
+                        .entrance(0)
                     if activity.access == .notDetermined {
                         HealthPrompt()
+                            .entrance(1)
                     } else {
                         DayStrip(selection: $pickedDay)
+                            .entrance(1)
                         rings
                             .padding(.vertical, Space.xs)
+                            .entrance(2)
                         if isToday {
                             BriefCard()
                                 .cardScrollEffect()
+                                .entrance(3)
                         }
                         GroupLabel(title: "Activity")
+                            .entrance(4)
                         StepsCard(day: day)
                             .cardScrollEffect()
+                            .entrance(5)
                         HStack(alignment: .top, spacing: Space.s) {
-                            WaterCard(day: day)
+                            WaterCard(day: day, zoom: zoom)
                             EnergyCard(day: day)
                         }
                         .fixedSize(horizontal: false, vertical: true)
                         .cardScrollEffect()
+                        .entrance(6)
                         GroupLabel(title: isToday ? "Your day so far" : "How the day went")
+                            .entrance(7)
                         DayTimelineCard(day: day)
                             .cardScrollEffect()
+                            .entrance(8)
                         GroupLabel(title: "Body")
+                            .entrance(9)
                         VitalsGrid(day: day)
+                            .entrance(10)
                         if isToday {
-                            WalkCard()
+                            WalkCard(zoom: zoom)
                                 .cardScrollEffect()
+                                .entrance(11)
                         }
                     }
                 }
@@ -63,15 +80,46 @@ struct TodayView: View {
             .refreshable { await refreshAll() }
             .toolbar(.hidden, for: .navigationBar)
             .task(id: day) { await activity.loadDay(day) }
+            .task { await playDemo() }
             .navigationDestination(for: TodayRoute.self) { route in
-                switch route {
-                case .score(let kind, let day): ScoreDetailView(kind: kind, day: day)
-                case .water: WaterView()
-                case .plan: PlanView()
-                case .streak: StreaksView()
-                }
+                destination(route)
+                    .navigationTransition(.zoom(sourceID: route, in: zoom))
             }
         }
+    }
+
+    @ViewBuilder
+    private func destination(_ route: TodayRoute) -> some View {
+        switch route {
+        case .score(let kind, let day): ScoreDetailView(kind: kind, day: day)
+        case .water: WaterView()
+        case .plan: PlanView()
+        case .streak: StreaksView()
+        }
+    }
+
+    /// Motion recordings only (`-PGDemo zoom` or `days` in a Debug build).
+    private func playDemo() async {
+        #if DEBUG
+        switch DemoScript.name {
+        case "zoom":
+            for route in [TodayRoute.score(.recovery), .water, .streak] {
+                guard await DemoScript.wait(2.6) else { return }
+                router.todayPath.append(route)
+                guard await DemoScript.wait(2.8) else { return }
+                router.todayPath.removeAll()
+            }
+        case "days":
+            for offset in [-1, -4, -2, 0] {
+                guard await DemoScript.wait(offset == -1 ? 2.6 : 1.6) else { return }
+                withAnimation(Motion.resolve(Motion.glide, reduceMotion)) {
+                    pickedDay = offset == 0 ? nil : activity.today.adding(days: offset)
+                }
+            }
+        default:
+            break
+        }
+        #endif
     }
 
     private func refreshAll() async {
@@ -107,7 +155,7 @@ struct TodayView: View {
             if !isToday {
                 Button {
                     Haptics.tick()
-                    withAnimation(Motion.resolve(Motion.swap, reduceMotion)) { pickedDay = nil }
+                    withAnimation(Motion.resolve(Motion.glide, reduceMotion)) { pickedDay = nil }
                 } label: {
                     Text("Today")
                         .font(.system(.subheadline, weight: .semibold))
@@ -125,13 +173,16 @@ struct TodayView: View {
             NavigationLink(value: TodayRoute.streak) {
                 HStack(spacing: 4) {
                     Image(systemName: "flame.fill")
+                        .symbolEffect(.bounce, value: streak.current)
                     Text("\(streak.current)")
                         .font(.system(.subheadline, design: .rounded, weight: .semibold).monospacedDigit())
+                        .contentTransition(.numericText(value: Double(streak.current)))
                 }
                 .foregroundStyle(streak.current > 0 ? theme.strain : theme.secondaryText)
                 .padding(.horizontal, Space.s)
                 .frame(minHeight: 36)
                 .glassSurface(in: Capsule(), interactive: true, fallback: theme.card)
+                .zoomSource(TodayRoute.streak, in: zoom, cornerRadius: 18)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
@@ -155,9 +206,14 @@ struct TodayView: View {
         }
     }
 
+    /// Each ring opens its score with a zoom. On first launch the three
+    /// fill one after another, just after the row rises in.
     private func ringLink(_ kind: ScoreKind, value: Int?, caption: String) -> some View {
-        NavigationLink(value: TodayRoute.score(kind, isToday ? nil : day)) {
-            LabelledScoreRing(kind: kind, value: value, caption: caption)
+        let route = TodayRoute.score(kind, isToday ? nil : day)
+        let order = ScoreKind.allCases.firstIndex(of: kind) ?? 0
+        return NavigationLink(value: route) {
+            LabelledScoreRing(kind: kind, value: value, caption: caption, delay: 0.25 + Double(order) * 0.12)
+                .zoomSource(route, in: zoom)
         }
         .buttonStyle(CardButtonStyle())
     }

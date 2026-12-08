@@ -106,6 +106,7 @@ struct StepsCard: View {
     @Environment(Preferences.self) private var preferences
     @Environment(ActivityStore.self) private var activity
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let goal = Double(preferences.stepGoal(on: day))
@@ -117,9 +118,20 @@ struct StepsCard: View {
         Card {
             VStack(alignment: .leading, spacing: Space.s) {
                 CardTitle(title: "Steps", symbol: "figure.walk", tint: theme.activity) {
-                    Text(steps == nil ? "–" : "\(progress.percent)%")
-                        .font(.system(.subheadline, design: .rounded, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(progress.isComplete ? theme.activity : theme.secondaryText)
+                    HStack(spacing: 4) {
+                        if progress.isComplete {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(.subheadline, weight: .semibold))
+                                .foregroundStyle(theme.activity)
+                                .transition(.scale(scale: 0.4).combined(with: .opacity))
+                                .accessibilityHidden(true)
+                        }
+                        Text(steps == nil ? "–" : "\(progress.percent)%")
+                            .font(.system(.subheadline, design: .rounded, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(progress.isComplete ? theme.activity : theme.secondaryText)
+                            .contentTransition(.numericText(value: Double(progress.percent)))
+                    }
+                    .animation(Motion.resolve(Motion.pop, reduceMotion), value: progress.isComplete)
                 }
                 HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
                     Text(steps.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "–")
@@ -145,6 +157,7 @@ struct StepsCard: View {
                     isToday: isToday
                 )
                 .frame(height: 128)
+                .plotDrawsOn(delay: 0.45, duration: 1.0)
                 .padding(.top, Space.xxs)
                 Text(paceNote(steps: steps, goal: goal, hourly: detail?.hourlySteps ?? [:], isToday: isToday))
                     .font(Typography.caption)
@@ -265,9 +278,14 @@ struct StepsProgressChart: View {
 
 struct WaterCard: View {
     let day: DayKey
+    /// Today passes its namespace so the card zooms open into Water.
+    var zoom: Namespace.ID? = nil
     @Environment(Preferences.self) private var preferences
     @Environment(HydrationStore.self) private var hydration
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Goes up by one each time a tap here reaches the goal.
+    @State private var celebrations = 0
 
     var body: some View {
         let unit = preferences.snapshot.volumeUnit
@@ -298,11 +316,20 @@ struct WaterCard: View {
                 Spacer(minLength: 0)
                 if isToday {
                     Button {
-                        hydration.log(millilitres: serving)
-                        Haptics.commit()
+                        let reachesGoal = !progress.isComplete && progress.value + serving >= progress.goal
+                        withAnimation(Motion.resolve(Motion.settle, reduceMotion)) {
+                            hydration.log(millilitres: serving)
+                        }
+                        if reachesGoal {
+                            celebrations += 1
+                            Haptics.celebrate()
+                        } else {
+                            Haptics.commit()
+                        }
                     } label: {
                         Label(VolumeFormat.short(serving, unit), systemImage: "plus")
                             .font(.system(.subheadline, weight: .semibold))
+                            .symbolEffect(.bounce, value: progress.value)
                             .frame(maxWidth: .infinity, minHeight: 40)
                             .foregroundStyle(theme.primaryText)
                             .glassSurface(in: Capsule(), tint: theme.hydration.opacity(0.45), interactive: true, fallback: theme.hydration.opacity(0.14))
@@ -316,6 +343,10 @@ struct WaterCard: View {
                         .foregroundStyle(theme.secondaryText)
                 }
             }
+        }
+        .zoomSource(TodayRoute.water, in: zoom)
+        .overlay {
+            CompletionPulse(count: celebrations, tint: theme.hydration, shape: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
         }
     }
 }
@@ -336,6 +367,7 @@ struct EnergyCard: View {
                         Text(detail?.energy.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "–")
                             .font(Typography.metric)
                             .foregroundStyle(theme.primaryText)
+                            .contentTransition(.numericText(value: detail?.energy ?? 0))
                         if detail?.energy != nil {
                             Text("kcal").font(Typography.caption).foregroundStyle(theme.secondaryText)
                         }
@@ -356,6 +388,8 @@ struct EnergyCard: View {
 struct ZoneStrip: View {
     let minutes: [Double]?
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var grown = false
 
     var body: some View {
         let values = minutes ?? Array(repeating: 0, count: 5)
@@ -365,11 +399,13 @@ struct ZoneStrip: View {
                 ForEach(values.indices, id: \.self) { index in
                     RoundedRectangle(cornerRadius: 2, style: .continuous)
                         .fill(values[index] > 0 ? theme.zone(index + 1) : theme.rule)
-                        .frame(height: max(4, 28 * values[index] / peak))
+                        .frame(height: max(4, 28 * values[index] / peak * (grown ? 1 : 0)))
                         .frame(maxWidth: .infinity)
+                        .animation(reduceMotion ? nil : Motion.pop.delay(0.5 + Double(index) * 0.06), value: grown)
                 }
             }
             .frame(height: 28, alignment: .bottom)
+            .onAppear { grown = true }
             Text(minutes == nil ? "Heart zones need a Watch" : "Heart zones")
                 .font(Typography.micro)
                 .foregroundStyle(theme.tertiaryText)
@@ -441,6 +477,7 @@ struct VitalTile: View {
                     Text(value ?? "–")
                         .font(Typography.metric)
                         .foregroundStyle(value == nil ? theme.tertiaryText : theme.primaryText)
+                        .contentTransition(.numericText())
                     if let unit, value != nil {
                         Text(unit).font(Typography.caption).foregroundStyle(theme.secondaryText)
                     }
@@ -459,6 +496,8 @@ struct VitalTile: View {
 }
 
 struct WalkCard: View {
+    /// Today passes its namespace so the card zooms open into the plan.
+    var zoom: Namespace.ID? = nil
     @Environment(Preferences.self) private var preferences
     @Environment(ActivityStore.self) private var activity
     @Environment(PlanStore.self) private var plans
@@ -495,6 +534,7 @@ struct WalkCard: View {
                     }
                 }
             }
+            .zoomSource(TodayRoute.plan, in: zoom)
         }
         .buttonStyle(CardButtonStyle())
         .accessibilityElement(children: .combine)

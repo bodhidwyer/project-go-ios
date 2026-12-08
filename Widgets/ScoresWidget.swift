@@ -48,6 +48,7 @@ struct ScoresWidgetView: View {
             Image(systemName: ScoreKind.recovery.symbol)
         } currentValueLabel: {
             Text(WidgetFormat.score(recovery))
+                .contentTransition(.numericText())
                 .privacySensitive()
         }
         .gaugeStyle(.accessoryCircular)
@@ -70,6 +71,7 @@ struct ScoresWidgetView: View {
                         Text(WidgetFormat.score(value(kind)))
                             .font(.system(.body, design: .rounded, weight: .semibold))
                             .monospacedDigit()
+                            .contentTransition(.numericText())
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(kind.title)
@@ -193,6 +195,7 @@ private struct MiniScore: View {
             Text(WidgetFormat.score(value))
                 .font(Typography.metricSmall)
                 .foregroundStyle(value == nil ? theme.tertiaryText : theme.primaryText)
+                .contentTransition(.numericText())
                 .privacySensitive()
         }
     }

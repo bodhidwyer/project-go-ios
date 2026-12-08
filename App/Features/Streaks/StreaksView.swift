@@ -11,6 +11,8 @@ struct StreaksView: View {
 
     @ScaledMetric(relativeTo: .largeTitle) private var ringSize: CGFloat = 196
     @State private var showsAllRuns = false
+    /// The hero ring and the streak count start at zero and fill on arrival.
+    @State private var heroFilled = false
     /// Past runs listed before "Show all".
     private let shortList = 6
 
@@ -27,6 +29,7 @@ struct StreaksView: View {
                     StreakStat(value: summary.longest > 0 ? "\(summary.longest)" : "–", unit: "days", label: "Longest streak", symbol: "trophy.fill", tint: theme.activity)
                     StreakStat(value: "\(goalDaysThisYear)", unit: "days", label: "Goal met this year", symbol: "checkmark.seal.fill", tint: theme.recovery)
                 }
+                .entrance(1)
                 Card {
                     VStack(alignment: .leading, spacing: Space.s) {
                         CardTitle(title: "Last 12 weeks", symbol: "calendar", tint: theme.activity)
@@ -39,7 +42,9 @@ struct StreaksView: View {
                         GridLegend()
                     }
                 }
+                .entrance(2)
                 history(summary)
+                    .entrance(3)
             }
             .padding(.horizontal, Space.m)
             .padding(.bottom, Space.xl)
@@ -86,24 +91,29 @@ struct StreaksView: View {
                 Circle()
                     .stroke(theme.activity.opacity(theme.colorScheme == .dark ? 0.16 : 0.14), lineWidth: 16)
                     .padding(8)
-                RingArc(progress: todayProgress.fraction, tint: theme.activity, lineWidth: 16)
+                RingArc(progress: heroFilled ? todayProgress.fraction : 0, tint: theme.activity, lineWidth: 16)
                     .padding(8)
-                    .animation(reduceMotion ? nil : .spring(response: 1.1, dampingFraction: 0.9), value: todayProgress.fraction)
+                    .animation(reduceMotion ? nil : Motion.fill, value: todayProgress.fraction)
                 VStack(spacing: 0) {
                     Image(systemName: "flame.fill")
                         .font(.system(size: ringSize * 0.1, weight: .semibold))
                         .foregroundStyle(summary.current > 0 ? theme.highlight : theme.tertiaryText)
                         .symbolEffect(.bounce, value: summary.current)
-                    Text(summary.current.formatted())
+                        .symbolEffect(.bounce, value: heroFilled)
+                    // Counts up with the ring on the way in.
+                    CountingText(value: heroFilled ? Double(summary.current) : 0)
                         .font(Typography.hero(ringSize * 0.3))
                         .foregroundStyle(theme.primaryText)
-                        .contentTransition(.numericText(value: Double(summary.current)))
                     Text("day streak")
                         .font(Typography.caption)
                         .foregroundStyle(theme.secondaryText)
                 }
             }
             .frame(width: ringSize, height: ringSize)
+            .onAppear {
+                guard !heroFilled else { return }
+                withAnimation(Motion.resolve(Motion.fill.delay(0.25), reduceMotion)) { heroFilled = true }
+            }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Current streak")
             .accessibilityValue("\(summary.current) days. Today's steps are \(todayProgress.percent) percent of the goal.")
@@ -141,14 +151,20 @@ struct StreaksView: View {
                         .foregroundStyle(theme.secondaryText)
                 } else {
                     let runs = showsAllRuns ? summary.history : Array(summary.history.prefix(shortList))
-                    ForEach(runs, id: \.start) { run in
+                    ForEach(Array(runs.enumerated()), id: \.element.start) { index, run in
                         let isBest = run.length == summary.longest
                         HStack(alignment: .center, spacing: Space.s) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(runDates(run))
                                     .font(Typography.label)
                                     .foregroundStyle(theme.primaryText)
-                                ProgressCapsule(fraction: Double(run.length) / Double(max(summary.longest, 1)), tint: isBest ? theme.highlight : theme.activity, height: 5)
+                                ProgressCapsule(
+                                    fraction: Double(run.length) / Double(max(summary.longest, 1)),
+                                    tint: isBest ? theme.highlight : theme.activity,
+                                    height: 5,
+                                    fillsOnAppear: true,
+                                    delay: 0.35 + Motion.stagger(index, step: 0.06)
+                                )
                             }
                             HStack(alignment: .firstTextBaseline, spacing: 3) {
                                 Text("\(run.length)")
@@ -161,6 +177,7 @@ struct StreaksView: View {
                             .frame(minWidth: 64, alignment: .trailing)
                         }
                         .padding(.vertical, 2)
+                        .transition(.rise)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(runDates(run))
                         .accessibilityValue("\(run.length) days\(isBest ? ", your longest" : "")")
@@ -274,6 +291,8 @@ struct StreakGrid: View {
     let goals: GoalHistory
 
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var revealed = false
     private let calendar = Calendar.current
 
     enum CellState: Equatable {
@@ -293,10 +312,17 @@ struct StreakGrid: View {
                     ForEach(0..<7, id: \.self) { weekday in
                         let day = start.adding(days: week * 7 + weekday, calendar: calendar)
                         cell(for: state(day), isToday: day == today)
+                            .scaleEffect(revealed || reduceMotion ? 1 : 0.3)
+                            .opacity(revealed ? 1 : 0)
+                            .animation(
+                                reduceMotion ? .easeOut(duration: 0.2) : Motion.pop.delay(0.3 + Double(week) * 0.035 + Double(weekday) * 0.015),
+                                value: revealed
+                            )
                     }
                 }
             }
         }
+        .onAppear { revealed = true }
         .accessibilityElement()
         .accessibilityLabel("Last \(weeks) weeks")
         .accessibilityValue("Goal met on \(metDays) days")

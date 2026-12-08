@@ -43,6 +43,7 @@ struct StepsWidgetView: View {
             Image(systemName: "figure.walk")
         } currentValueLabel: {
             Text(entry.steps.map(WidgetFormat.compact) ?? "–")
+                .contentTransition(.numericText())
         }
         .gaugeStyle(.accessoryCircularCapacity)
         .widgetAccentable()

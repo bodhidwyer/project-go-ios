@@ -11,6 +11,9 @@ struct AchievementsView: View {
     @Environment(\.theme) private var theme
 
     @State private var selected: AchievementDefinition?
+    /// The earned count runs up from zero on arrival.
+    @State private var counted = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let categories: [AchievementDefinition.Category] = [.steps, .streak, .water, .plan]
 
@@ -22,9 +25,12 @@ struct AchievementsView: View {
             planEvents: plans.milestones(steps: activity.dailySteps)
         )
         ScrollView {
+            // Cards rise in, then each card's medals pop in one by one and
+            // the earned ones catch the light.
             VStack(spacing: Space.s) {
                 summary(unlocked)
-                ForEach(categories, id: \.self) { category in
+                    .entrance(0)
+                ForEach(Array(categories.enumerated()), id: \.element) { section, category in
                     let badges = AchievementCatalogue.all.filter { $0.category == category }
                     if !badges.isEmpty {
                         Card {
@@ -35,17 +41,24 @@ struct AchievementsView: View {
                                         .foregroundStyle(theme.secondaryText)
                                 }
                                 BadgeGrid(columns: 3, spacing: Space.s, rowSpacing: Space.m) {
-                                    ForEach(badges) { badge in
+                                    ForEach(Array(badges.enumerated()), id: \.element.id) { index, badge in
                                         Button {
+                                            Haptics.tick()
                                             selected = badge
                                         } label: {
-                                            BadgeView(definition: badge, unlockedOn: unlocked[badge.id])
+                                            BadgeView(
+                                                definition: badge,
+                                                unlockedOn: unlocked[badge.id],
+                                                shineDelay: 0.6 + Double(section) * 0.15 + Double(index) * 0.08
+                                            )
                                         }
                                         .buttonStyle(CardButtonStyle())
+                                        .entrance(section * 3 + index + 2, style: .pop)
                                     }
                                 }
                             }
                         }
+                        .entrance(section + 1)
                     }
                 }
             }
@@ -55,11 +68,21 @@ struct AchievementsView: View {
         .scrollIndicators(.hidden)
         .background { AmbientBackdrop(tints: [theme.highlight, theme.activity, theme.hydration]) }
         .navigationTitle("Achievements")
+        .task { await playDemo(unlocked: unlocked) }
         .sheet(item: $selected) { badge in
             BadgeDetail(definition: badge, unlockedOn: unlocked[badge.id])
                 .presentationDetents([.medium])
                 .environment(\.theme, theme)
         }
+    }
+
+    /// Motion recordings only (`-PGDemo medal` in a Debug build).
+    private func playDemo(unlocked: [String: DayKey]) async {
+        #if DEBUG
+        guard DemoScript.name == "medal" else { return }
+        guard await DemoScript.wait(3.2) else { return }
+        selected = AchievementCatalogue.all.first { unlocked[$0.id] != nil } ?? AchievementCatalogue.all.first
+        #endif
     }
 
     private func summary(_ unlocked: [String: DayKey]) -> some View {
@@ -70,7 +93,7 @@ struct AchievementsView: View {
         return Card {
             VStack(alignment: .leading, spacing: Space.s) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text("\(unlocked.count)")
+                    CountingText(value: counted ? Double(unlocked.count) : 0)
                         .font(Typography.hero(44))
                         .foregroundStyle(theme.primaryText)
                     Text("of \(total) earned")
@@ -78,7 +101,7 @@ struct AchievementsView: View {
                         .foregroundStyle(theme.secondaryText)
                 }
                 .accessibilityElement(children: .combine)
-                ProgressCapsule(fraction: Double(unlocked.count) / Double(max(total, 1)), tint: theme.highlight, height: 7)
+                ProgressCapsule(fraction: Double(unlocked.count) / Double(max(total, 1)), tint: theme.highlight, height: 7, fillsOnAppear: true, delay: 0.2)
                 if let latest {
                     Text("Latest: \(latest.badge.title), \(latest.day.startDate().formatted(.dateTime.day().month(.wide)))")
                         .font(Typography.caption)
@@ -91,6 +114,10 @@ struct AchievementsView: View {
             }
         }
         .padding(.top, Space.xs)
+        .onAppear {
+            guard !counted else { return }
+            withAnimation(Motion.resolve(Motion.fill.delay(0.2), reduceMotion)) { counted = true }
+        }
     }
 }
 
@@ -190,6 +217,8 @@ struct BadgeView: View {
     let definition: AchievementDefinition
     let unlockedOn: DayKey?
     var size: CGFloat = 72
+    /// When the light crosses an earned medal. `nil` for no shine.
+    var shineDelay: Double? = nil
 
     @Environment(\.theme) private var theme
 
@@ -197,6 +226,7 @@ struct BadgeView: View {
         let earned = unlockedOn != nil
         VStack(spacing: Space.xs) {
             BadgeMedallion(symbol: definition.symbol, tint: definition.category.tint(theme), earned: earned, size: size)
+                .modifier(MedalShine(delay: earned ? shineDelay : nil))
             Text(definition.title)
                 .font(Typography.caption.weight(.semibold))
                 .foregroundStyle(earned ? theme.primaryText : theme.secondaryText)
@@ -259,16 +289,39 @@ struct BadgeMedallion: View {
     }
 }
 
+/// Shines a medal once, if it has a delay to shine at.
+private struct MedalShine: ViewModifier {
+    let delay: Double?
+
+    func body(content: Content) -> some View {
+        if let delay {
+            content.shine(in: Circle(), delay: delay)
+        } else {
+            content
+        }
+    }
+}
+
 private struct BadgeDetail: View {
     let definition: AchievementDefinition
     let unlockedOn: DayKey?
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The medal turns to face you as the sheet comes up.
+    @State private var turned = false
 
     var body: some View {
         let tint = definition.category.tint(theme)
         VStack(spacing: Space.m) {
             BadgeMedallion(symbol: definition.symbol, tint: tint, earned: unlockedOn != nil, size: 112)
+                .rotation3DEffect(.degrees(turned || reduceMotion ? 0 : -88), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+                .scaleEffect(turned || reduceMotion ? 1 : 0.7)
+                .modifier(MedalShine(delay: unlockedOn != nil ? 0.75 : nil))
                 .padding(.top, Space.l)
+                .onAppear {
+                    guard !turned, !reduceMotion else { return }
+                    withAnimation(.spring(response: 0.85, dampingFraction: 0.62).delay(0.12)) { turned = true }
+                }
             Text(definition.title)
                 .font(.system(.title2, weight: .bold))
                 .foregroundStyle(theme.primaryText)

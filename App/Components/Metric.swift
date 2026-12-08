@@ -14,6 +14,7 @@ struct Metric: View {
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(value ?? "–")
                     .font(Typography.metric)
+                    .contentTransition(.numericText())
                 if let unit, value != nil {
                     Text(unit).font(Typography.label)
                 }

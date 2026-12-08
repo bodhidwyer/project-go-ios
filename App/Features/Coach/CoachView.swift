@@ -14,6 +14,7 @@ struct CoachView: View {
     @State private var draft = ""
     @State private var showingSettings = false
     @FocusState private var inputFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let suggestions = [
         "How hard should I train today?",
@@ -60,11 +61,17 @@ struct CoachView: View {
                     if coach.turns.isEmpty {
                         intro
                     }
+                    // New messages rise in from their own side; the typing dots
+                    // grow out of the coach's corner.
                     ForEach(coach.turns) { turn in
-                        Bubble(turn: turn).id(turn.id)
+                        Bubble(turn: turn)
+                            .id(turn.id)
+                            .transition(RiseTransition(distance: 16, scale: 0.92, anchor: turn.role == .user ? .bottomTrailing : .bottomLeading))
                     }
                     if coach.isSending {
-                        TypingIndicator().id("typing")
+                        TypingIndicator()
+                            .id("typing")
+                            .transition(RiseTransition(distance: 8, scale: 0.6, anchor: .bottomLeading))
                     }
                     if let error = coach.errorMessage {
                         Label(error, systemImage: "exclamationmark.triangle.fill")
@@ -75,6 +82,8 @@ struct CoachView: View {
                 }
                 .padding(.horizontal, Space.m)
                 .padding(.vertical, Space.s)
+                .animation(Motion.resolve(Motion.rise, reduceMotion), value: coach.turns.count)
+                .animation(Motion.resolve(Motion.pop, reduceMotion), value: coach.isSending)
             }
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: coach.turns.count) { _, _ in
@@ -216,18 +225,22 @@ private struct Bubble: View {
     }
 }
 
+/// Three dots that hop in a wave while the coach writes. Still with
+/// Reduce Motion.
 private struct TypingIndicator: View {
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 0.3, paused: reduceMotion)) { context in
-            let step = Int(context.date.timeIntervalSinceReferenceDate / 0.3) % 3
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { context in
+            let time = context.date.timeIntervalSinceReferenceDate
             HStack(spacing: 5) {
                 ForEach(0..<3, id: \.self) { index in
+                    let lift = reduceMotion ? 0 : Self.hop(time: time, index: index)
                     Circle()
-                        .fill(theme.secondaryText.opacity(index == step ? 1 : 0.35))
+                        .fill(theme.secondaryText.opacity(0.35 + 0.65 * lift))
                         .frame(width: 7, height: 7)
+                        .offset(y: -4 * lift)
                 }
             }
             .padding(.horizontal, Space.m)
@@ -235,6 +248,16 @@ private struct TypingIndicator: View {
             .glassSurface(in: Capsule(), fallback: theme.card)
         }
         .accessibilityLabel("Coach is typing")
+    }
+
+    /// 0 at rest, 1 at the top of the hop. Each dot hops a beat after the
+    /// one before, then all three rest for a moment.
+    private static func hop(time: TimeInterval, index: Int) -> Double {
+        let cycle = 1.3
+        let position = (time / cycle - Double(index) * 0.12).truncatingRemainder(dividingBy: 1)
+        let wrapped = position < 0 ? position + 1 : position
+        guard wrapped < 0.36 else { return 0 }
+        return sin(wrapped / 0.36 * .pi)
     }
 }
 

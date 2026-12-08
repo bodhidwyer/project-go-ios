@@ -86,18 +86,22 @@ struct OnboardingView: View {
                     title: "Set your goals",
                     message: "Start with these and change them any time under You. Past days keep the goal they had."
                 )
+                .entrance(0)
                 GoalCard(symbol: "figure.walk", tint: theme.activity, title: "Steps a day", value: steps.formatted()) {
                     Stepper("Steps a day", value: $steps, in: GoalLimits.steps, step: GoalLimits.stepIncrement)
                         .labelsHidden()
                 }
+                .entrance(2)
                 GoalCard(symbol: "drop.fill", tint: theme.hydration, title: "Water a day", value: VolumeFormat.short(water, preferences.snapshot.volumeUnit)) {
                     Stepper("Water a day", value: $water, in: GoalLimits.waterMillilitres, step: GoalLimits.waterIncrementMillilitres)
                         .labelsHidden()
                 }
+                .entrance(3)
                 GoalCard(symbol: "moon.fill", tint: theme.sleep, title: "Sleep need", value: ScoreCopy.duration(sleepNeed * 3_600)) {
                     Stepper("Sleep need", value: $sleepNeed, in: 6...10, step: 0.25)
                         .labelsHidden()
                 }
+                .entrance(4)
                 Picker("Water units", selection: Binding(
                     get: { preferences.snapshot.volumeUnit },
                     set: { unit in preferences.update { $0.volumeUnit = unit } }
@@ -122,18 +126,25 @@ struct OnboardingView: View {
                     title: "Connect Apple Health",
                     message: "Your scores are worked out on this iPhone from what Health already knows. Nothing is uploaded, and there's no account."
                 )
+                .entrance(0)
                 Card {
                     VStack(alignment: .leading, spacing: Space.s) {
                         HealthRow(symbol: "figure.walk", tint: theme.activity, title: "Steps, distance, energy and floors", detail: "For activity and your walking plan.")
+                            .entrance(3)
                         HealthRow(symbol: "moon.fill", tint: theme.sleep, title: "Sleep and its stages", detail: "For the sleep score and bedtime chart.")
+                            .entrance(4)
                         HealthRow(symbol: "waveform.path.ecg", tint: theme.recovery, title: "Heart rate, resting rate and HRV", detail: "For recovery, strain and detected workouts.")
+                            .entrance(5)
                         HealthRow(symbol: "drop.fill", tint: theme.hydration, title: "Water", detail: "Read from other apps, and the water you log is saved back.")
+                            .entrance(6)
                     }
                 }
+                .entrance(2)
                 if activity.access == .requested {
                     Label("Connected. You can change this in the Health app.", systemImage: "checkmark.circle.fill")
                         .font(Typography.label)
                         .foregroundStyle(theme.recovery)
+                        .transition(.rise)
                 } else if activity.access == .unavailable {
                     Text("Apple Health isn't available on this device. Water logging still works.")
                         .font(Typography.label)
@@ -149,6 +160,7 @@ struct OnboardingView: View {
             }
             .padding(.horizontal, Space.page)
             .padding(.bottom, Space.l)
+            .animation(Motion.resolve(Motion.rise, reduceMotion), value: activity.access)
         }
         .scrollIndicators(.hidden)
     }
@@ -174,11 +186,12 @@ private struct WelcomePage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.l) {
                 HStack(spacing: Space.s) {
-                    ForEach(ScoreKind.allCases) { kind in
+                    ForEach(Array(ScoreKind.allCases.enumerated()), id: \.element) { index, kind in
                         VStack(spacing: Space.xs) {
                             ZStack {
                                 Circle().stroke(kind.tint(theme).opacity(0.16), lineWidth: 10)
                                 RingArc(progress: filled ? demoFill(kind) : 0, tint: kind.tint(theme), lineWidth: 10)
+                                    .animation(reduceMotion ? nil : Motion.fill.delay(0.25 + Double(index) * 0.15), value: filled)
                                 Image(systemName: kind.symbol)
                                     .font(.system(.title3, weight: .bold))
                                     .foregroundStyle(kind.tint(theme))
@@ -201,15 +214,20 @@ private struct WelcomePage: View {
                         .foregroundStyle(theme.primaryText)
                         .minimumScaleFactor(0.6)
                         .fixedSize(horizontal: false, vertical: true)
+                        .entrance(4)
                     Text("Sleep, recovery and strain from your Apple Watch, with steps and water alongside. Every morning you get a plain read of the day and how hard to push.")
                         .font(.title3)
                         .foregroundStyle(theme.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
+                        .entrance(6)
                 }
                 VStack(alignment: .leading, spacing: Space.xs) {
                     Label("Worked out on your iPhone", systemImage: "iphone")
+                        .entrance(8)
                     Label("Every feature free, no account", systemImage: "gift")
+                        .entrance(9)
                     Label("Works with just an iPhone too", systemImage: "figure.walk")
+                        .entrance(10)
                 }
                 .font(Typography.label)
                 .foregroundStyle(theme.secondaryText)
@@ -218,13 +236,8 @@ private struct WelcomePage: View {
             .padding(.bottom, Space.l)
         }
         .scrollIndicators(.hidden)
-        .onAppear {
-            if reduceMotion {
-                filled = true
-            } else {
-                withAnimation(.spring(response: 1.4, dampingFraction: 0.85).delay(0.2)) { filled = true }
-            }
-        }
+        // Each ring carries its own delayed spring, so this just flips it.
+        .onAppear { filled = true }
     }
 
     /// Fixed fills for the illustration. Not data.
@@ -266,6 +279,7 @@ private struct GoalCard<Control: View>: View {
     let value: String
     @ViewBuilder var control: Control
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Card {
@@ -284,6 +298,7 @@ private struct GoalCard<Control: View>: View {
                         .font(Typography.metric)
                         .foregroundStyle(theme.primaryText)
                         .contentTransition(.numericText())
+                        .animation(Motion.resolve(Motion.press, reduceMotion), value: value)
                 }
                 Spacer()
                 control

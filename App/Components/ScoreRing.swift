@@ -42,10 +42,14 @@ struct ScoreRing: View {
     var unit: String? = "%"
     /// Off for widgets, which render once and can't animate.
     var animated = true
+    /// Wait this long before the first fill, so a row of rings can fill one
+    /// after another. Later changes start straight away.
+    var delay: Double = 0
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown: Double = 0
+    @State private var hasFilled = false
 
     var body: some View {
         let progress = animated ? shown : Double(value ?? 0) / 100
@@ -81,10 +85,12 @@ struct ScoreRing: View {
     private func animate() {
         guard animated else { return }
         let target = Double(value ?? 0) / 100
+        let wait = hasFilled ? 0 : delay
+        hasFilled = true
         if reduceMotion {
             shown = target
         } else {
-            withAnimation(.spring(response: 1.1, dampingFraction: 0.9)) { shown = target }
+            withAnimation(Motion.fill.delay(wait)) { shown = target }
         }
     }
 }
@@ -158,12 +164,14 @@ struct LabelledScoreRing: View {
     let value: Int?
     /// Short status under the label, e.g. "Learning" or "Optimal".
     let caption: String
+    /// Passed to the ring, so a row can fill in turn.
+    var delay: Double = 0
     @Environment(\.theme) private var theme
     @ScaledMetric(relativeTo: .title) private var size: CGFloat = 100
 
     var body: some View {
         VStack(spacing: Space.xs) {
-            ScoreRing(value: value, tint: kind.tint(theme), lineWidth: 9, valueSize: size * 0.27)
+            ScoreRing(value: value, tint: kind.tint(theme), lineWidth: 9, valueSize: size * 0.27, delay: delay)
                 .frame(width: size, height: size)
             VStack(spacing: 1) {
                 HStack(spacing: 4) {
@@ -194,21 +202,32 @@ struct ProgressCapsule: View {
     let fraction: Double
     let tint: Color
     var height: CGFloat = 6
+    /// Fill from empty the first time the bar appears. Off by default:
+    /// widgets draw a single frame and would show it empty.
+    var fillsOnAppear = false
+    /// Wait before that first fill, so a column of bars can fill in turn.
+    var delay: Double = 0
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appeared = false
 
     var body: some View {
+        let shown = fillsOnAppear && !appeared ? 0 : fraction
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 Capsule().fill(tint.opacity(theme.colorScheme == .dark ? 0.16 : 0.14))
                 Capsule()
                     .fill(LinearGradient(colors: [tint.opacity(0.7), tint], startPoint: .leading, endPoint: .trailing))
-                    .frame(width: max(height, proxy.size.width * min(max(fraction, 0), 1)))
-                    .opacity(fraction > 0 ? 1 : 0)
+                    .frame(width: max(height, proxy.size.width * min(max(shown, 0), 1)))
+                    .opacity(shown > 0 ? 1 : 0)
             }
         }
         .frame(height: height)
         .animation(reduceMotion ? nil : Motion.settle, value: fraction)
+        .onAppear {
+            guard fillsOnAppear, !appeared else { return }
+            withAnimation(Motion.resolve(Motion.fill.delay(delay), reduceMotion)) { appeared = true }
+        }
         .accessibilityHidden(true)
     }
 }

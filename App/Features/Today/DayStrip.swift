@@ -2,7 +2,9 @@ import SwiftUI
 import ProjectGoKit
 
 /// The last two weeks as a row of days under the title. Each day carries a
-/// small ring for its step goal; tapping one shows that day on Today.
+/// small ring for its step goal; tapping one shows that day on Today. The
+/// glass pill glides to the day you pick, and the rings fill left to right
+/// the first time the strip appears.
 struct DayStrip: View {
     /// `nil` means today.
     @Binding var selection: DayKey?
@@ -12,6 +14,8 @@ struct DayStrip: View {
     @Environment(Preferences.self) private var preferences
     @Environment(ActivityStore.self) private var activity
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var pill
+    @State private var filled = false
 
     var body: some View {
         let today = activity.today
@@ -19,21 +23,30 @@ struct DayStrip: View {
         let selected = selection ?? today
         ScrollView(.horizontal) {
             HStack(spacing: Space.xxs) {
-                ForEach(days, id: \.self) { day in
+                ForEach(Array(days.enumerated()), id: \.element) { index, day in
                     Button {
                         guard day != selected else { return }
                         Haptics.tick()
-                        withAnimation(Motion.resolve(Motion.swap, reduceMotion)) {
+                        withAnimation(Motion.resolve(Motion.glide, reduceMotion)) {
                             selection = day == today ? nil : day
                         }
                     } label: {
-                        DayCell(day: day, fraction: fraction(on: day), isSelected: day == selected, isToday: day == today)
+                        DayCell(
+                            day: day,
+                            fraction: fraction(on: day),
+                            isSelected: day == selected,
+                            isToday: day == today,
+                            isFilled: filled,
+                            fillDelay: 0.3 + Double(index) * 0.035,
+                            pill: pill
+                        )
                     }
                     .buttonStyle(CardButtonStyle())
                 }
             }
             .padding(.vertical, 2)
         }
+        .onAppear { filled = true }
         .scrollIndicators(.hidden)
         .contentMargins(.horizontal, pageInset, for: .scrollContent)
         .defaultScrollAnchor(.trailing)
@@ -53,7 +66,13 @@ private struct DayCell: View {
     let fraction: Double?
     let isSelected: Bool
     let isToday: Bool
+    /// False until the strip first appears, so the rings can fill from empty.
+    let isFilled: Bool
+    let fillDelay: Double
+    /// Shared by every cell, so the selected pill slides between them.
+    let pill: Namespace.ID
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let date = day.startDate()
@@ -65,9 +84,10 @@ private struct DayCell: View {
                 Circle()
                     .stroke(theme.activity.opacity(0.18), lineWidth: 3)
                 Circle()
-                    .trim(from: 0, to: min(fraction ?? 0, 1))
+                    .trim(from: 0, to: min(isFilled ? fraction ?? 0 : 0, 1))
                     .stroke(theme.activity, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                     .rotationEffect(.degrees(-90))
+                    .animation(reduceMotion ? nil : Motion.fill.delay(fillDelay), value: isFilled)
                 Text(date, format: .dateTime.day())
                     .font(.system(.footnote, design: .rounded, weight: isSelected ? .bold : .medium).monospacedDigit())
                     .foregroundStyle(isSelected ? theme.primaryText : theme.secondaryText)
@@ -81,7 +101,9 @@ private struct DayCell: View {
         .padding(.vertical, 8)
         .background {
             if isSelected {
-                Color.clear.glassSurface(in: Capsule(), tint: theme.activity.opacity(0.14), fallback: theme.cardRaised)
+                Color.clear
+                    .glassSurface(in: Capsule(), tint: theme.activity.opacity(0.14), fallback: theme.cardRaised)
+                    .matchedGeometryEffect(id: "selected day", in: pill)
             }
         }
         .contentShape(Capsule())
