@@ -159,7 +159,8 @@ private struct StageTimeline: View {
         Chart(Array(segments.enumerated()), id: \.offset) { _, segment in
             RectangleMark(
                 xStart: .value("Start", segment.start), xEnd: .value("End", segment.end),
-                y: .value("Stage", segment.stage.label)
+                y: .value("Stage", segment.stage.label),
+                height: .ratio(0.75)
             )
             .foregroundStyle(segment.stage == .deep ? theme.sleep : segment.stage == .awake ? theme.warning : theme.sleep.opacity(segment.stage == .rem ? 0.55 : 0.8))
             .cornerRadius(3)

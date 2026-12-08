@@ -76,7 +76,7 @@ struct SettingsView: View {
                 get: { preferences.snapshot.birthYear ?? 0 },
                 set: { value in preferences.update { $0.birthYear = value == 0 ? nil : value } }
             )) {
-                Text("From Apple Health").tag(0)
+                Text("From Health").tag(0)
                 let year = Calendar.current.component(.year, from: .now)
                 ForEach((year - 90...year - 13).reversed(), id: \.self) { y in
                     Text(String(y)).tag(y)
