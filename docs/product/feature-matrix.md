@@ -30,7 +30,8 @@ Status key: **done** (built, tests passed, and checked on a simulator screenshot
 | Goal changes without rewriting history | ✗ | Settings | `GoalHistory` | none | `GoalTests` | done |
 | Water log, quick add, custom sizes | ✓ | Water | Serving chips + one-tap add | SwiftData | `HydrationLedgerTests`, `HydrationStoreTests` | done |
 | Edit, delete, undo water | ~ | Water | Reversible ledger changes, undo bar | none | both suites | built |
-| Animated water | ✓ | Water | Liquid globe with a moving surface, still with Reduce Motion | SwiftUI | screenshot QA | done |
+| Animated water | ✓ | Water | Liquid globe with a moving surface, still with Reduce Motion. The motion pass adds a falling drop, a ripple, a springy rise and a slosh | SwiftUI | screenshot QA | done (motion pass not built) |
+| Motion and transitions | ✗ | everywhere | Screens arrive in order, Today zooms into detail screens, selection glides, charts draw on, goals pulse ([[motion-system]]) | SwiftUI, Swift Charts | `motion.yml` clips | written, not built (`feature/motion`) |
 | ml / fl oz | ✓ | Settings | Store ml, convert at the edges | none | `GoalTests` | built |
 | Water ↔ Apple Health | ~ | background | Sync identifier, import others' samples, retry queue | HealthKit | `HydrationStoreTests` | built |
 | Water reminders | ✓ | Settings | Repeating local notifications in a window, prefix-replaced | UserNotifications | `FormattingTests` | built |

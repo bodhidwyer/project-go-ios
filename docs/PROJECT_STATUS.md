@@ -6,7 +6,7 @@ tags: [status]
 
 # Project status
 
-**Milestones:** 0 to 3 done. Milestone 4, the rebuild in Bevel's style (scores, new look, coach), is done on simulator, and the polish pass on top of it is merged. Remaining: one branch of fixes waiting for a build, real-device testing, App Store prep, film refresh.
+**Milestones:** 0 to 3 done. Milestone 4, the rebuild in Bevel's style (scores, new look, coach), is done on simulator, and the polish pass on top of it is merged. Remaining: the polish fixes and the motion pass, both waiting for a build, then real-device testing, App Store prep and a film refresh.
 
 ## Latest verified build
 
@@ -18,9 +18,11 @@ Commit `931784a`, merged to `main` on 2026-12-08.
 
 ## Waiting for a build
 
-Commit `b9dbfbb` on `feature/polish` fixes what the third screenshot review found. It hasn't compiled yet. On 2026-12-08 at 10:00 UTC GitHub refused to start the test and screenshot runs with "recent account payments have failed or your spending limit needs to be increased". The owner needs to sort that out under Billing and plans in their GitHub settings. Then: test run, screenshot run, simulator app, merge.
+Two branches haven't compiled. `feature/motion` (commit `dd67381`, draft [PR 1](https://github.com/bodhidwyer/project-go-ios/pull/1)) is the motion pass, built on top of `feature/polish` (`b9dbfbb`), so building `feature/motion` covers both.
 
-What's in it:
+On 2026-12-08 at 10:00 UTC GitHub refused to start the test and screenshot runs with "recent account payments have failed or your spending limit needs to be increased". Later runs (16:18, 16:35 and 20:16 UTC) were accepted but cancelled after 15 minutes with "The job was not acquired by Runner of type hosted". The owner needs to sort out billing or the spending limit under Billing and plans in their GitHub settings. Then: `ios.yml`, `motion.yml` and `screenshots.yml` on `feature/motion`, review the clips and shots, `sim-build.yml`, fast-forward `main`.
+
+What's in the polish fixes (`b9dbfbb`):
 
 - The Today walk card used the base step goal while the Plan screen used the plan's target, so the two suggested different walks for the same time. Both now ask `PlanStore.stepTarget(on:goal:)`.
 - A single walk is capped at an hour. Walk windows now carry the steps they add and say so when one walk isn't enough, instead of claiming it covers the rest.
@@ -31,6 +33,19 @@ What's in it:
 - Trend comparisons for steps, water and strain leave out today's unfinished total.
 - A short last row of badges is centred, and empty days in the streak grid show up on dark glass.
 - Six new tests: three for walk windows, two for the planner, one for `PlanStore`.
+
+## Motion pass (2026-12-08)
+
+The owner asked to "improve animation a bunch". Unbuilt, see above. Details in [[motion-system]].
+
+- Screens arrive in reading order, and Today's three rings fill one after another.
+- Today's rings, water card, walk card and streak pill zoom into their screens and shrink back on the way out.
+- Selection pills glide between days, water servings and Trends measures.
+- Lines draw on and bars grow on every chart. Trends slides between periods.
+- The water globe runs on one clock: a falling drop, a ripple, a springy rise and a slosh that settles.
+- Goals reached get a checkmark pop, a pulse and the success haptic.
+- Streak count and grid, medal shine and turn, coach bubbles and typing dots, onboarding rings.
+- Everything respects Reduce Motion. Debug builds take `-PGDemo` scripts, and `motion.yml` films them to the `qa-motion` branch.
 
 ## Polish pass (2026-12-08)
 
@@ -70,7 +85,8 @@ The owner found the first build generic and asked for Bevel's level.
 
 ## Not verified
 
-- Commit `b9dbfbb`, until GitHub runs builds again.
+- Commits `b9dbfbb` and `dd67381` (the motion pass), until GitHub runs builds again. The motion pass also needs its clips watched.
+- The zoom transitions on iOS 26.0 to 26.2, where an interactive swipe back can leave the source card blank (Apple FB21078443).
 - Anything on a real iPhone or Watch: HealthKit permissions, real step data, widgets on a Home Screen, Siri phrases, complications. Needs a device and an Apple Developer team.
 - WeatherKit: needs the capability on a paid Apple Developer team. Without it the app falls back to sun times only, which is by design.
 - Sleep, recovery and strain on real nights and workouts. The fixtures prove the screens work, not that the numbers match how someone feels.
@@ -79,7 +95,7 @@ The owner found the first build generic and asked for Bevel's level.
 
 ## Next
 
-1. Owner: fix GitHub billing so Actions can run. Then build, check and merge `feature/polish`.
+1. Owner: fix GitHub billing so Actions can run. Then build `feature/motion` (it includes the polish fixes), film it, check the clips and screenshots, and merge.
 2. Run on the owner's iPhone (needs Apple Developer membership, $99/year, owner's call).
 3. Background refresh, so widgets and the Watch get the morning's scores without opening the app.
 4. Product film: first cut done (`video/`, 60 s, 1080 × 1920). Refresh it after device testing.
