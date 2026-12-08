@@ -68,7 +68,7 @@ struct Theme: Identifiable, Equatable, Sendable {
         primaryText: Color(hex: 0x111114), secondaryText: Color(hex: 0x6B6A70),
         canvasText: Color(hex: 0x111114), canvasSecondaryText: Color(hex: 0x6B6A70),
         // Volt doesn't read on white, so Paper uses a deep field green for activity.
-        activity: Color(hex: 0x1F7A3A), hydration: Color(hex: 0x0A84D6), highlight: Color(hex: 0xE5482A),
+        activity: Color(hex: 0x1F7A3A), hydration: Color(hex: 0x0870B8), highlight: Color(hex: 0xE5482A),
         success: Color(hex: 0x1F9D55), warning: Color(hex: 0xB86E00),
         onAccent: .white,
         chartStyle: .solidBars
@@ -79,7 +79,7 @@ struct Theme: Identifiable, Equatable, Sendable {
         canvas: Color(hex: 0x2B2CF5), sheet: Color(hex: 0xF6F5F0), rule: Color(hex: 0x5557FF),
         primaryText: Color(hex: 0x101014), secondaryText: Color(hex: 0x66656D),
         canvasText: .white, canvasSecondaryText: Color.white.opacity(0.72),
-        activity: Color(hex: 0xF2FF5C), hydration: Color(hex: 0x8FE3FF), highlight: Color(hex: 0xFF7448),
+        activity: Color(hex: 0xF2FF5C), hydration: Color(hex: 0x8FE3FF), highlight: Color(hex: 0xFFA47E),
         success: Color(hex: 0x3DDC84), warning: Color(hex: 0xFFB020),
         onAccent: Color(hex: 0x0B0B0F),
         chartStyle: .solidBars
@@ -129,6 +129,7 @@ extension Theme {
 
     var sheetActivity: Color { id == .signal ? Color(hex: 0x2B2CF5) : activity }
     var sheetHydration: Color { id == .signal ? Color(hex: 0x0A6FD6) : hydration }
+    var sheetHighlight: Color { id == .signal ? Color(hex: 0xC2410C) : highlight }
     var sheetRule: Color { id == .signal ? Color(hex: 0xE4E2DA) : rule }
     /// Label colour on a filled sheet accent.
     var sheetOnAccent: Color { id == .signal ? .white : onAccent }

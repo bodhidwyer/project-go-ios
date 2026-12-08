@@ -1,12 +1,28 @@
 ---
 type: testing
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 # Known issues
 
-1. **No visual QA yet.** The app builds and tests pass, but no screen has been looked at on a simulator.
-2. **Streak reminder always fires** at its hour, even if today's goal is already met. Fix: reschedule it from tomorrow when the goal is reached, or move it to a background refresh check.
-3. **Theme contrast not measured.** Values were picked by eye; each theme needs a contrast pass.
-4. **App icon missing.** The asset catalog has an empty slot; Xcode will warn.
-5. **Paper theme + track bar** use the green on a light canvas; check legibility of partial segments on device.
+1. **Nothing tested on a real device yet.** Simulator only. HealthKit permission sheets, real step data and Siri need an iPhone.
+2. **Water from a widget or Siri reaches Apple Health late.** It waits in the app group until the app next opens (see [[ADR-0003 Shared state for widgets, Siri and Watch]]).
+3. **Streak nudge needs the app opened that day** to know the goal is met. Without a launch it still fires.
+4. **WeatherKit needs a paid developer team.** Without it, walk suggestions use sun times and walking hours only.
+5. **App icon missing.** The asset catalog has an empty slot.
+6. **Watch screens not screenshotted yet.**
+
+## Contrast (WCAG), measured 2026-12-08
+
+| Pair | Ratio | Use |
+|---|---|---|
+| Night secondary text on canvas | 7.06 | body |
+| Night dark label on volt | 16.99 | buttons |
+| Paper secondary text on canvas | 4.74 | body |
+| Paper white on green | 5.38 | buttons |
+| Paper white on water blue (`#0870B8`) | 5.22 | buttons, was 3.97 |
+| Signal white on blue canvas | 7.55 | hero |
+| Signal 72% white on canvas | 4.63 | captions |
+| Signal highlight `#FFA47E` on canvas | 3.91 | large numbers only, was 2.82 |
+| Signal sheet highlight `#C2410C` on sheet | about 5 | streak history |
+| Focus secondary text on black | 6.25 | body |

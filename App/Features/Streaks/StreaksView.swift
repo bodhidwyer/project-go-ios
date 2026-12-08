@@ -108,7 +108,7 @@ struct StreaksView: View {
                         Spacer()
                         Text("\(run.length) days")
                             .font(Typography.metric)
-                            .foregroundStyle(run.length == summary.longest ? theme.highlight : theme.primaryText)
+                            .foregroundStyle(run.length == summary.longest ? theme.sheetHighlight : theme.primaryText)
                     }
                     .accessibilityElement(children: .combine)
                     if run.start != summary.history.last?.start {

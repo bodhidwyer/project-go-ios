@@ -1,45 +1,46 @@
 ---
 type: status
-updated: 2026-12-07
+updated: 2026-12-08
 tags: [status]
 ---
 
 # Project status
 
-**Milestone:** 0 (reconnaissance) done; 1 (design foundation) and 2 (main experience) under way.
+**Milestones:** 0 to 3 done (foundation, main experience, platform extras). Remaining: real-device testing, App Store prep, the product film polish.
 
 ## Works, verified
 
-GitHub Actions run [47939388317](https://github.com/bodhidwyer/project-go-ios/actions/runs/47939388317) on commit `1d8a24a`, 2026-12-07: macOS 15 runner, Xcode 16.4, Swift 6.1.2 (Swift 6 language mode, complete concurrency checking), iOS 18.5 simulator SDK, iPhone SE (3rd generation) simulator.
+Latest green test run: [47954596972](https://github.com/bodhidwyer/project-go-ios/actions/runs/47954596972) on commit `f78656b`, 2026-12-08. macOS 15 runner, Xcode 16.4, Swift 6.1.2 (Swift 6 mode, complete concurrency checking), iPhone SE (3rd generation) simulator.
 
-- `swift test` in ProjectGoKit: 55 of 55 passed.
-- App target builds with no errors.
-- App tests: 8 of 8 passed (hydration store persistence, Health mirroring without duplicates, retry after a failed write, import idempotence, undo, formatting, reminder hours).
+- ProjectGoKit: 65 of 65 tests passed.
+- App tests: 19 of 19 passed (hydration store, plan store, widget snapshot and queue, streak reminder dates, formatting).
+- iPhone app, widget extension, Watch app and Watch complications all build. The Watch app is embedded in the iPhone app.
 
-Not yet verified: how any screen looks. No screenshots have been taken; that needs a simulator we can see (Revyl).
+Visual QA: screenshot run [47954593337](https://github.com/bodhidwyer/project-go-ios/actions/runs/47954593337) on `f78656b`, iPhone 16 Pro simulator, iOS 26.2, Debug build with fixture data. Every tab in all four themes, plus Streak, Achievements and Recap. Copies in [[QA 2026-12-08]] and on the `qa-screenshots` branch.
 
-## Written and building, not yet visually checked
+## Found and fixed by visual QA
 
-- ProjectGoKit domain package with 55 unit tests across calendar, goals, water ledger, streaks, summaries, planner, walk windows and achievements.
-- App shell: themes (Night, Paper, Signal, Focus), tokens, components (track bar, animated bottle, metrics, buttons).
-- HealthKit service (steps, distance, energy, floors, water read/write with sync identifiers), activity and hydration stores, SwiftData persistence, reminders.
-- Screens: onboarding, Today, Water (log, edit, delete, undo, custom sizes), You/Settings.
-- App tests for the hydration store using a fake Health provider.
-- CI: `.github/workflows/ios.yml`, manual trigger, macOS 15 runner.
+- Launch crash: notification callbacks inherited main-actor isolation and Swift 6 trapped at runtime. Unit tests never hit this path.
+- Signal theme: pastel accents vanished on its light sheet. Added sheet variants.
+- Insights: week axis showed repeated day numbers; bars didn't span the period.
+- Contrast: Signal highlight and Paper water blue raised to pass WCAG (see [[Known Issues]]).
+
+## Not verified
+
+- Anything on a real iPhone or Watch: HealthKit permissions, real step data, widgets on a Home Screen, Siri phrases, complications. Needs a device and an Apple Developer team.
+- WeatherKit: needs the capability on a paid Apple Developer team. Without it the app falls back to sun times only, which is by design.
+- Watch app screens: built, not yet screenshotted.
 
 ## Next
 
-1. Steps history screen, Insights, Streaks detail, Plan screen (logic already exists).
-2. Revyl remote Mac for screenshots and visual QA (needs the owner to approve Revyl's $5 card credit).
-3. Widgets, Watch app, App Intents.
-
-## Blockers
-
-- None for the repo. It exists and main is pushed.
-- No visual QA until a simulator is available.
+1. Run on the owner's iPhone (needs Apple Developer membership, $99/year, owner's call).
+2. App icon.
+3. Watch screenshots (add a watch simulator step).
+4. Product film (in `video/`).
 
 ## Decisions
 
-- Mac route: GitHub Actions now, Revyl later (owner's choice, 2026-12-07).
+- Mac route: GitHub Actions for builds, tests and screenshots. Revyl kept as an option for interactive testing (owner's choice, 2026-12-07).
 - [[ADR-0001 XcodeGen and a domain package]]
 - [[ADR-0002 Rule-based walking planner]]
+- [[ADR-0003 Shared state for widgets, Siri and Watch]]
