@@ -39,6 +39,45 @@ final class WidgetSnapshotTests: XCTestCase {
         XCTAssertFalse(rolled.streakAtRisk)
     }
 
+    func testNextDayClearsScoresAndTheBrief() {
+        let day = DayKey(year: 2026, month: 3, day: 10)
+        var value = snapshot(day: day, streak: 4)
+        value.sleepScore = 81
+        value.recoveryScore = 70
+        value.strainScore = 34
+        value.brief = "Well recovered"
+        let rolled = value.rolled(to: day.adding(days: 1, calendar: calendar), calendar: calendar)
+        XCTAssertNil(rolled.sleepScore, "Last night's score must not show as tonight's")
+        XCTAssertNil(rolled.recoveryScore)
+        XCTAssertNil(rolled.strainScore)
+        XCTAssertNil(rolled.brief)
+    }
+
+    func testSnapshotsWithoutScoresStillDecode() throws {
+        // Nil scores are left out of the JSON, which is exactly what a
+        // snapshot saved by an older build looks like.
+        let data = try JSONEncoder().encode(snapshot(day: DayKey(year: 2026, month: 3, day: 10), streak: 2))
+        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("recoveryScore"))
+        let decoded = try JSONDecoder().decode(WidgetSnapshot.self, from: data)
+        XCTAssertEqual(decoded.streak, 2)
+        XCTAssertNil(decoded.recoveryScore)
+    }
+
+    func testWatchSettingsOnlyTrustScoresForTheirDay() throws {
+        let day = DayKey(year: 2026, month: 3, day: 10)
+        var settings = WatchSettings(stepGoal: 9_000)
+        settings.scoresDay = day
+        settings.recoveryScore = 72
+        XCTAssertTrue(settings.scoresAreFor(day))
+        XCTAssertFalse(settings.scoresAreFor(day.adding(days: 1, calendar: calendar)))
+
+        let old = try JSONEncoder().encode(WatchSettings(stepGoal: 9_000))
+        let decoded = try JSONDecoder().decode(WatchSettings.self, from: old)
+        XCTAssertEqual(decoded.stepGoal, 9_000)
+        XCTAssertNil(decoded.scoresDay)
+        XCTAssertFalse(decoded.scoresAreFor(day))
+    }
+
     func testPendingWaterQueueDrainsOnce() {
         _ = SharedStore.takePendingWater()
         SharedStore.enqueueWater(millilitres: 250)
