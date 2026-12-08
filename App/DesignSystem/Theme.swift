@@ -2,101 +2,120 @@ import SwiftUI
 
 /// Semantic colours. Screens never use raw hex values; they ask the theme.
 ///
-/// Themes change more than an accent: each has its own canvas, sheet and
-/// chart treatment. `Signal` is a saturated colour-field theme, `Night` and
-/// `Paper` are the quiet defaults, and `Focus` strips colour back to a single
-/// accent for people who find colour noisy.
+/// One look in a light and a dark version. Colour is saved for data: each
+/// metric owns one hue (recovery mint, strain ember, sleep lavender, steps
+/// gold, water blue) and everything else is neutral, so a glance at a card
+/// tells you what it measures. Light versions of each hue are darker so
+/// they pass contrast on white.
 struct Theme: Identifiable, Equatable, Sendable {
+    /// Stored in preferences. Raw values keep old saved settings working:
+    /// "night" was the old dark default and "paper" the old light one.
     enum ID: String, CaseIterable, Codable, Sendable {
-        case night, paper, signal, focus
+        case system, dark = "night", light = "paper"
+
+        init(from decoder: Decoder) throws {
+            let raw = try decoder.singleValueContainer().decode(String.self)
+            self = ID(rawValue: raw) ?? .system
+        }
+
+        var label: String {
+            switch self {
+            case .system: "Automatic"
+            case .dark: "Dark"
+            case .light: "Light"
+            }
+        }
+
+        /// `nil` follows the system setting.
+        var preferredScheme: ColorScheme? {
+            switch self {
+            case .system: nil
+            case .dark: .dark
+            case .light: .light
+            }
+        }
     }
 
     enum ChartStyle: Sendable { case solidBars, outlinedBars }
 
     let id: ID
-    let name: String
     let colorScheme: ColorScheme
 
-    /// The full-bleed background behind the hero area.
+    /// The page background.
     let canvas: Color
-    /// The raised sheet that holds secondary content.
-    let sheet: Color
-    /// Hairlines and inactive track segments.
+    /// Cards that sit on the canvas.
+    let card: Color
+    /// Controls and wells inside a card.
+    let cardRaised: Color
+    /// Hairlines and empty ring tracks.
     let rule: Color
 
     let primaryText: Color
     let secondaryText: Color
-    /// Text drawn directly on `canvas` (differs from primaryText in Signal).
-    let canvasText: Color
-    let canvasSecondaryText: Color
+    let tertiaryText: Color
 
+    let recovery: Color
+    let strain: Color
+    let sleep: Color
+    /// Steps and walking.
     let activity: Color
     let hydration: Color
-    let highlight: Color
+
     let success: Color
     let warning: Color
-    /// Text and icons drawn on top of `activity` or `hydration` fills.
-    let onAccent: Color
+    let highlight: Color
 
-    let chartStyle: ChartStyle
+    /// Primary button fill and its label.
+    let buttonFill: Color
+    let onButton: Color
 
-    static func == (lhs: Theme, rhs: Theme) -> Bool { lhs.id == rhs.id }
+    var name: String { id.label }
+    var chartStyle: ChartStyle { .solidBars }
 
-    static func resolve(_ id: ID) -> Theme {
-        switch id {
-        case .night: .night
-        case .paper: .paper
-        case .signal: .signal
-        case .focus: .focus
+    static func == (lhs: Theme, rhs: Theme) -> Bool { lhs.colorScheme == rhs.colorScheme }
+
+    static func resolve(_ id: ID, systemScheme: ColorScheme = .dark) -> Theme {
+        switch id.preferredScheme ?? systemScheme {
+        case .light: .light
+        default: .dark
         }
     }
 
-    static let night = Theme(
-        id: .night, name: "Night", colorScheme: .dark,
-        canvas: Color(hex: 0x0B0B0F), sheet: Color(hex: 0x18181E), rule: Color(hex: 0x2A2A33),
-        primaryText: .white, secondaryText: Color(hex: 0x9A9AA6),
-        canvasText: .white, canvasSecondaryText: Color(hex: 0x9A9AA6),
-        activity: Color(hex: 0xD4FF3A), hydration: Color(hex: 0x4FC3FF), highlight: Color(hex: 0xFF6A3D),
-        success: Color(hex: 0x3DDC84), warning: Color(hex: 0xFFB020),
-        onAccent: Color(hex: 0x0B0B0F),
-        chartStyle: .solidBars
+    static let dark = Theme(
+        id: .dark, colorScheme: .dark,
+        canvas: .black, card: Color(hex: 0x131316), cardRaised: Color(hex: 0x1D1D22), rule: Color(hex: 0x2A2A31),
+        primaryText: Color(hex: 0xF4F4F6), secondaryText: Color(hex: 0x9C9CA6), tertiaryText: Color(hex: 0x6E6E78),
+        recovery: Color(hex: 0x41E0A6), strain: Color(hex: 0xFF8A50), sleep: Color(hex: 0xA597FF),
+        activity: Color(hex: 0xF5CD4B), hydration: Color(hex: 0x58B7FF),
+        success: Color(hex: 0x41E0A6), warning: Color(hex: 0xFFB547), highlight: Color(hex: 0xFF8A50),
+        buttonFill: Color(hex: 0xF4F4F6), onButton: .black
     )
 
-    static let paper = Theme(
-        id: .paper, name: "Paper", colorScheme: .light,
-        canvas: Color(hex: 0xF3F1EA), sheet: .white, rule: Color(hex: 0xE2DFD5),
-        primaryText: Color(hex: 0x111114), secondaryText: Color(hex: 0x6B6A70),
-        canvasText: Color(hex: 0x111114), canvasSecondaryText: Color(hex: 0x6B6A70),
-        // Volt doesn't read on white, so Paper uses a deep field green for activity.
-        activity: Color(hex: 0x1F7A3A), hydration: Color(hex: 0x0870B8), highlight: Color(hex: 0xE5482A),
-        success: Color(hex: 0x1F9D55), warning: Color(hex: 0xB86E00),
-        onAccent: .white,
-        chartStyle: .solidBars
+    static let light = Theme(
+        id: .light, colorScheme: .light,
+        canvas: Color(hex: 0xF2F2F5), card: .white, cardRaised: Color(hex: 0xF1F1F4), rule: Color(hex: 0xE3E3E8),
+        primaryText: Color(hex: 0x0F0F12), secondaryText: Color(hex: 0x62626C), tertiaryText: Color(hex: 0x8A8A94),
+        recovery: Color(hex: 0x0B8A5E), strain: Color(hex: 0xC4501A), sleep: Color(hex: 0x5A46D6),
+        activity: Color(hex: 0x946A00), hydration: Color(hex: 0x0A6CB8),
+        success: Color(hex: 0x0B8A5E), warning: Color(hex: 0xA86200), highlight: Color(hex: 0xC4501A),
+        buttonFill: Color(hex: 0x0F0F12), onButton: .white
     )
 
-    static let signal = Theme(
-        id: .signal, name: "Signal", colorScheme: .dark,
-        canvas: Color(hex: 0x2B2CF5), sheet: Color(hex: 0xF6F5F0), rule: Color(hex: 0x5557FF),
-        primaryText: Color(hex: 0x101014), secondaryText: Color(hex: 0x66656D),
-        canvasText: .white, canvasSecondaryText: Color.white.opacity(0.72),
-        activity: Color(hex: 0xF2FF5C), hydration: Color(hex: 0x8FE3FF), highlight: Color(hex: 0xFFA47E),
-        success: Color(hex: 0x3DDC84), warning: Color(hex: 0xFFB020),
-        onAccent: Color(hex: 0x0B0B0F),
-        chartStyle: .solidBars
-    )
+    static let all: [Theme] = [.dark, .light]
+}
 
-    static let focus = Theme(
-        id: .focus, name: "Focus", colorScheme: .dark,
-        canvas: .black, sheet: Color(hex: 0x141414), rule: Color(hex: 0x2B2B2B),
-        primaryText: Color(hex: 0xEDEDED), secondaryText: Color(hex: 0x8C8C8C),
-        canvasText: Color(hex: 0xEDEDED), canvasSecondaryText: Color(hex: 0x8C8C8C),
-        activity: Color(hex: 0xEDEDED), hydration: Color(hex: 0xB8B8B8), highlight: Color(hex: 0xEDEDED),
-        success: Color(hex: 0xEDEDED), warning: Color(hex: 0xEDEDED),
-        onAccent: .black,
-        chartStyle: .outlinedBars
-    )
-
-    static let all: [Theme] = ID.allCases.map(resolve)
+extension Theme {
+    // Names from the first design, kept so older screens and the widgets
+    // compile against the new palette without a rewrite of every call site.
+    var sheet: Color { card }
+    var canvasText: Color { primaryText }
+    var canvasSecondaryText: Color { secondaryText }
+    var onAccent: Color { colorScheme == .dark ? .black : .white }
+    var sheetActivity: Color { activity }
+    var sheetHydration: Color { hydration }
+    var sheetHighlight: Color { highlight }
+    var sheetRule: Color { rule }
+    var sheetOnAccent: Color { onAccent }
 }
 
 extension Color {
@@ -112,7 +131,7 @@ extension Color {
 }
 
 private struct ThemeKey: EnvironmentKey {
-    static let defaultValue: Theme = .night
+    static let defaultValue: Theme = .dark
 }
 
 extension EnvironmentValues {
@@ -120,17 +139,4 @@ extension EnvironmentValues {
         get { self[ThemeKey.self] }
         set { self[ThemeKey.self] = newValue }
     }
-}
-
-extension Theme {
-    // Variants for content sitting on the sheet rather than the canvas.
-    // Signal's canvas accents are pastel so they read on a saturated blue
-    // field; on its light sheet they wash out, so the sheet gets deeper ones.
-
-    var sheetActivity: Color { id == .signal ? Color(hex: 0x2B2CF5) : activity }
-    var sheetHydration: Color { id == .signal ? Color(hex: 0x0A6FD6) : hydration }
-    var sheetHighlight: Color { id == .signal ? Color(hex: 0xC2410C) : highlight }
-    var sheetRule: Color { id == .signal ? Color(hex: 0xE4E2DA) : rule }
-    /// Label colour on a filled sheet accent.
-    var sheetOnAccent: Color { id == .signal ? .white : onAccent }
 }

@@ -7,52 +7,58 @@ struct RootView: View {
     @Environment(HydrationStore.self) private var hydration
     @Environment(PlanStore.self) private var plans
     @Environment(WalkConditionsStore.self) private var conditions
+    @Environment(ScoresStore.self) private var scores
+    @Environment(TabRouter.self) private var router
     @Environment(\.scenePhase) private var scenePhase
-
-    @State private var tab: AppConfiguration.DeepLink = .today
+    @Environment(\.colorScheme) private var systemScheme
 
     var body: some View {
-        let theme = preferences.theme
+        @Bindable var router = router
+        let theme = Theme.resolve(preferences.snapshot.themeID, systemScheme: systemScheme)
         Group {
             if let screen = fixtureScreen {
                 NavigationStack { screen }
             } else if preferences.snapshot.hasCompletedOnboarding {
-                TabView(selection: $tab) {
+                TabView(selection: $router.tab) {
                     TodayView()
-                        .tabItem { Label("Today", systemImage: "figure.walk") }
-                        .tag(AppConfiguration.DeepLink.today)
-                    WaterView()
-                        .tabItem { Label("Water", systemImage: "drop") }
-                        .tag(AppConfiguration.DeepLink.water)
-                    PlanView()
-                        .tabItem { Label("Plan", systemImage: "map") }
-                        .tag(AppConfiguration.DeepLink.plan)
+                        .tabItem { Label("Today", systemImage: "circle.circle") }
+                        .tag(AppTab.today)
                     InsightsView()
-                        .tabItem { Label("Insights", systemImage: "chart.bar") }
-                        .tag(AppConfiguration.DeepLink.insights)
+                        .tabItem { Label("Trends", systemImage: "chart.bar.xaxis") }
+                        .tag(AppTab.trends)
+                    CoachView()
+                        .tabItem { Label("Coach", systemImage: "sparkles") }
+                        .tag(AppTab.coach)
                     SettingsView()
                         .tabItem { Label("You", systemImage: "person.crop.circle") }
-                        .tag(AppConfiguration.DeepLink.settings)
+                        .tag(AppTab.you)
                 }
-                .tint(theme.activity)
+                .tint(theme.primaryText)
             } else {
                 OnboardingView()
             }
         }
         .environment(\.theme, theme)
-        .preferredColorScheme(theme.colorScheme)
+        .preferredColorScheme(preferences.snapshot.themeID.preferredScheme)
         .onAppear {
             #if DEBUG
-            // Screenshot runs pick the tab with -PGTab, which avoids the
+            // Screenshot runs pick the screen with -PGTab, which avoids the
             // system "Open in app?" prompt that a URL launch shows.
-            if LaunchFixtures.isActive, let name = UserDefaults.standard.string(forKey: "PGTab"),
-               let link = AppConfiguration.DeepLink(rawValue: name) {
-                tab = link
+            if LaunchFixtures.isActive, let name = UserDefaults.standard.string(forKey: "PGTab") {
+                switch name {
+                case "coach": router.tab = .coach
+                case "trends": router.tab = .trends
+                case "sleep": router.todayPath = [.score(.sleep)]
+                case "recovery": router.todayPath = [.score(.recovery)]
+                case "strain": router.todayPath = [.score(.strain)]
+                default:
+                    if let link = AppConfiguration.DeepLink(rawValue: name) { router.open(link) }
+                }
             }
             #endif
         }
         .onOpenURL { url in
-            if let link = url.host().flatMap(AppConfiguration.DeepLink.init(rawValue:)) { tab = link }
+            if let link = url.host().flatMap(AppConfiguration.DeepLink.init(rawValue:)) { router.open(link) }
         }
         .onChange(of: goalMetToday) { _, met in
             Task { await ReminderScheduler().updateStreak(preferences.snapshot.reminders, goalMetToday: met) }
@@ -65,6 +71,7 @@ struct RootView: View {
             guard scenePhase == .active, preferences.snapshot.hasCompletedOnboarding else { return }
             WidgetBridge.ingestPendingWater(into: hydration)
             await activity.refresh()
+            await scores.refresh(sleepNeed: preferences.snapshot.sleepNeedHours * 3_600, birthYear: preferences.snapshot.birthYear)
             plans.closeFinishedPlans()
             WidgetBridge.publish(widgetSnapshot)
             await ReminderScheduler().updateStreak(preferences.snapshot.reminders, goalMetToday: goalMetToday)

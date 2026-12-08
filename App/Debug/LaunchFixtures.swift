@@ -18,9 +18,9 @@ enum LaunchFixtures {
     /// browser simulator that can't pass launch arguments.
     static let toggleKey = "PGFixturesEnabled"
 
-    /// Theme to start in, from `-PGTheme night|paper|signal|focus`.
+    /// Theme to start in, from `-PGTheme night|paper` (dark or light).
     static var themeID: Theme.ID {
-        UserDefaults.standard.string(forKey: "PGTheme").flatMap(Theme.ID.init(rawValue:)) ?? .night
+        UserDefaults.standard.string(forKey: "PGTheme").flatMap(Theme.ID.init(rawValue:)) ?? .dark
     }
 
     @MainActor
@@ -112,5 +112,73 @@ actor FixtureHealth: HealthDataProviding {
     func externalWater(in interval: DateInterval) async throws -> [HydrationEntry] { [] }
     func saveWater(_ entry: HydrationEntry) async throws -> UUID { UUID() }
     func deleteWater(entryID: UUID) async throws {}
+
+    /// A Watch-style night for every day: stages shift a little night to
+    /// night so the charts have shape.
+    func sleepSegments(in interval: DateInterval) async throws -> [SleepSegment] {
+        let calendar = Calendar.current
+        var result: [SleepSegment] = []
+        var day = DayKey(interval.start, calendar: calendar)
+        let last = DayKey(interval.end, calendar: calendar).adding(days: 1, calendar: calendar)
+        while day <= last {
+            let seed = Double(abs(day.day * 31 + day.month * 7) % 11)
+            let midnight = day.startDate(in: calendar)
+            // Bed between 22:50 and 23:40; pattern of stages in minutes.
+            var cursor = midnight.addingTimeInterval(-(70 - seed * 5) * 60)
+            let pattern: [(SleepStage, Double)] = [
+                (.core, 35 + seed), (.deep, 55), (.core, 40), (.rem, 25), (.awake, 6 + seed / 2),
+                (.core, 50), (.deep, 35 - seed), (.rem, 35), (.core, 45), (.rem, 40 + seed * 2), (.core, 50), (.awake, 4),
+            ]
+            result.append(SleepSegment(start: cursor.addingTimeInterval(-15 * 60), end: cursor, stage: .inBed))
+            for (stage, minutes) in pattern {
+                let end = cursor.addingTimeInterval(minutes * 60)
+                result.append(SleepSegment(start: cursor, end: end, stage: stage))
+                cursor = end
+            }
+            day = day.adding(days: 1, calendar: calendar)
+        }
+        return result.filter { interval.contains($0.start) && $0.end <= .now }
+    }
+
+    func dailyAverages(_ metric: HeartMetric, in days: ClosedRange<DayKey>, calendar: Calendar) async throws -> [DayKey: Double] {
+        var result: [DayKey: Double] = [:]
+        var day = days.lowerBound
+        let today = DayKey(.now, calendar: calendar)
+        while day <= days.upperBound {
+            let offset = Double(day.days(until: today, calendar: calendar))
+            let wave = sin(offset / 2.3)
+            switch metric {
+            case .variability: result[day] = (offset == 0 ? 61 : 52 + wave * 6).rounded()
+            case .resting: result[day] = (offset == 0 ? 52 : 55 - wave * 2).rounded()
+            }
+            day = day.adding(days: 1, calendar: calendar)
+        }
+        return result
+    }
+
+    /// Resting most of the day, a brisk walk at 8:00, a run at 17:30.
+    func minuteHeartRate(in interval: DateInterval, calendar: Calendar) async throws -> [HeartRatePoint] {
+        var result: [HeartRatePoint] = []
+        var time = interval.start
+        let end = min(interval.end, .now)
+        while time < end {
+            let parts = calendar.dateComponents([.hour, .minute], from: time)
+            let minute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+            let bpm: Double = switch minute {
+            case 480..<520: 118
+            case 1_050..<1_062: 132
+            case 1_062..<1_090: 158
+            case 1_090..<1_100: 171
+            case 0..<420: 54
+            default: 72 + Double(minute % 13)
+            }
+            result.append(HeartRatePoint(date: time, bpm: bpm))
+            // Passive readings every five minutes, every minute while active.
+            time = time.addingTimeInterval(bpm > 100 ? 60 : 300)
+        }
+        return result
+    }
+
+    func age() async -> Int? { 29 }
 }
 #endif

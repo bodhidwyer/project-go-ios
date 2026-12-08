@@ -9,15 +9,41 @@ struct PreferencesSnapshot: Codable, Equatable, Sendable {
     var waterGoals = GoalHistory(fallback: GoalLimits.defaultWaterMillilitres)
     var volumeUnit: VolumeUnit = Locale.current.measurementSystem == .us ? .fluidOunces : .millilitres
     var distanceUnit: DistanceUnit = Locale.current.measurementSystem == .metric ? .kilometres : .miles
-    var themeID: Theme.ID = .night
+    var themeID: Theme.ID = .system
     var hapticsEnabled = true
     var hasCompletedOnboarding = false
     var customServingsMillilitres: [Double] = []
     var reminders = ReminderSettings()
     var walkSuggestionsUseLocation = false
     var preferredWalkingHours = 7...21
+    /// How much sleep counts as a full night, in hours.
+    var sleepNeedHours = 8.0
+    /// Used for max heart rate when Health has no date of birth.
+    var birthYear: Int?
+    /// The coach only sees a health summary when this is on.
+    var coachSharesHealthSummary = false
 
-    // ClosedRange<Int> is Codable, so the synthesised conformance works.
+    init() {}
+
+    /// Every key is optional so adding a setting never wipes saved ones.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = PreferencesSnapshot()
+        stepGoals = try c.decodeIfPresent(GoalHistory.self, forKey: .stepGoals) ?? d.stepGoals
+        waterGoals = try c.decodeIfPresent(GoalHistory.self, forKey: .waterGoals) ?? d.waterGoals
+        volumeUnit = (try? c.decodeIfPresent(VolumeUnit.self, forKey: .volumeUnit)) ?? d.volumeUnit
+        distanceUnit = (try? c.decodeIfPresent(DistanceUnit.self, forKey: .distanceUnit)) ?? d.distanceUnit
+        themeID = (try? c.decodeIfPresent(Theme.ID.self, forKey: .themeID)) ?? d.themeID
+        hapticsEnabled = try c.decodeIfPresent(Bool.self, forKey: .hapticsEnabled) ?? d.hapticsEnabled
+        hasCompletedOnboarding = try c.decodeIfPresent(Bool.self, forKey: .hasCompletedOnboarding) ?? d.hasCompletedOnboarding
+        customServingsMillilitres = try c.decodeIfPresent([Double].self, forKey: .customServingsMillilitres) ?? d.customServingsMillilitres
+        reminders = (try? c.decodeIfPresent(ReminderSettings.self, forKey: .reminders)) ?? d.reminders
+        walkSuggestionsUseLocation = try c.decodeIfPresent(Bool.self, forKey: .walkSuggestionsUseLocation) ?? d.walkSuggestionsUseLocation
+        preferredWalkingHours = (try? c.decodeIfPresent(ClosedRange<Int>.self, forKey: .preferredWalkingHours)) ?? d.preferredWalkingHours
+        sleepNeedHours = try c.decodeIfPresent(Double.self, forKey: .sleepNeedHours) ?? d.sleepNeedHours
+        birthYear = try c.decodeIfPresent(Int.self, forKey: .birthYear)
+        coachSharesHealthSummary = try c.decodeIfPresent(Bool.self, forKey: .coachSharesHealthSummary) ?? d.coachSharesHealthSummary
+    }
 }
 
 struct ReminderSettings: Codable, Equatable, Sendable {
@@ -49,7 +75,6 @@ final class Preferences {
         Haptics.isEnabled = snapshot.hapticsEnabled
     }
 
-    var theme: Theme { Theme.resolve(snapshot.themeID) }
 
     func stepGoal(on day: DayKey = DayKey(.now)) -> Int {
         Int(snapshot.stepGoals.goal(on: day))

@@ -23,8 +23,14 @@ struct SettingsView: View {
                     } label: {
                         Label("Streak history", systemImage: "flame")
                     }
+                    NavigationLink {
+                        PlanView()
+                    } label: {
+                        Label("Walking plan", systemImage: "map")
+                    }
                 }
                 goals
+                bodySection
                 appearance
                 RemindersSection()
                 WalkSuggestionsSection()
@@ -60,6 +66,29 @@ struct SettingsView: View {
         }
     }
 
+    /// Sleep need and birth year feed the sleep and strain scores.
+    private var bodySection: some View {
+        Section {
+            Stepper(value: binding(\.sleepNeedHours), in: 6...10, step: 0.25) {
+                LabeledContent("Sleep need", value: ScoreCopy.duration(preferences.snapshot.sleepNeedHours * 3_600))
+            }
+            Picker("Birth year", selection: Binding(
+                get: { preferences.snapshot.birthYear ?? 0 },
+                set: { value in preferences.update { $0.birthYear = value == 0 ? nil : value } }
+            )) {
+                Text("From Apple Health").tag(0)
+                let year = Calendar.current.component(.year, from: .now)
+                ForEach((year - 90...year - 13).reversed(), id: \.self) { y in
+                    Text(String(y)).tag(y)
+                }
+            }
+        } header: {
+            Text("Body")
+        } footer: {
+            Text("Sleep need sets what counts as a full night. Birth year is only used to estimate your maximum heart rate for strain when Apple Health doesn't have it.")
+        }
+    }
+
     private var appearance: some View {
         Section("Appearance") {
             ThemePicker()
@@ -91,7 +120,7 @@ struct SettingsView: View {
         } header: {
             Text("Apple Health")
         } footer: {
-            Text("Steps, distance, energy and floors are read from Health. Water you log is saved to Health. Nothing is sent anywhere else.")
+            Text("Steps, sleep, heart rate, HRV and energy are read from Health and turned into scores on this iPhone. Water you log is saved to Health. Nothing is sent anywhere unless you share a summary with the coach.")
         }
     }
 
@@ -116,33 +145,14 @@ private struct ThemePicker: View {
     @Environment(Preferences.self) private var preferences
 
     var body: some View {
-        HStack(spacing: Space.s) {
-            ForEach(Theme.all) { theme in
-                let isSelected = preferences.snapshot.themeID == theme.id
-                Button {
-                    preferences.update { $0.themeID = theme.id }
-                    Haptics.tick()
-                } label: {
-                    VStack(spacing: Space.xs) {
-                        ZStack(alignment: .bottomTrailing) {
-                            RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
-                                .fill(theme.canvas)
-                            Circle().fill(theme.activity).frame(width: 14, height: 14).padding(6)
-                        }
-                        .frame(height: 56)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
-                                .strokeBorder(isSelected ? theme.activity : Color.secondary.opacity(0.3), lineWidth: isSelected ? 2 : 1)
-                        )
-                        Text(theme.name).font(Typography.caption)
-                    }
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(theme.name) theme")
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
+        Picker("Appearance", selection: Binding(
+            get: { preferences.snapshot.themeID },
+            set: { value in preferences.update { $0.themeID = value }; Haptics.tick() }
+        )) {
+            ForEach(Theme.ID.allCases, id: \.self) { id in
+                Text(id.label).tag(id)
             }
         }
-        .padding(.vertical, Space.xs)
     }
 }
 

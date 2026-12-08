@@ -13,7 +13,7 @@ struct PlanView: View {
     @State private var isCreating = false
 
     var body: some View {
-        NavigationStack {
+        Group {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.l) {
                     if let plan = plans.current {

@@ -39,4 +39,25 @@ protocol HealthDataProviding: Sendable {
     func saveWater(_ entry: HydrationEntry) async throws -> UUID
 
     func deleteWater(entryID: UUID) async throws
+
+    // MARK: Recovery, strain and sleep
+
+    /// Raw sleep analysis samples that start inside `interval`.
+    func sleepSegments(in interval: DateInterval) async throws -> [SleepSegment]
+
+    /// Daily averages of a heart metric. Days without readings are absent.
+    func dailyAverages(_ metric: HeartMetric, in days: ClosedRange<DayKey>, calendar: Calendar) async throws -> [DayKey: Double]
+
+    /// Heart rate averaged per minute, de-duplicated across devices.
+    func minuteHeartRate(in interval: DateInterval, calendar: Calendar) async throws -> [HeartRatePoint]
+
+    /// Age from the Health profile, if the person shared it.
+    func age() async -> Int?
+}
+
+enum HeartMetric: CaseIterable, Sendable {
+    /// Heart rate variability, SDNN, in milliseconds.
+    case variability
+    /// Resting heart rate in beats per minute.
+    case resting
 }

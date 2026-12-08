@@ -26,7 +26,7 @@ final class WatchModel {
         link.activate()
     }
 
-    var theme: Theme { Theme.resolve(Theme.ID(rawValue: settings.themeID) ?? .night) }
+    var theme: Theme { Theme.resolve(Theme.ID(rawValue: settings.themeID) ?? .system) }
     var stepProgress: GoalProgress { GoalProgress(value: steps ?? 0, goal: Double(settings.stepGoal)) }
     var waterProgress: GoalProgress { GoalProgress(value: waterMillilitres ?? 0, goal: settings.waterGoal) }
 

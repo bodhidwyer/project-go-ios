@@ -16,6 +16,11 @@ actor HealthKitService: HealthDataProviding {
         HKQuantityType(.activeEnergyBurned),
         HKQuantityType(.flightsClimbed),
         water,
+        HKCategoryType(.sleepAnalysis),
+        HKQuantityType(.heartRate),
+        HKQuantityType(.restingHeartRate),
+        HKQuantityType(.heartRateVariabilitySDNN),
+        HKCharacteristicType(.dateOfBirth),
     ] }
     private static var shareTypes: Set<HKSampleType> { [water] }
 
@@ -91,7 +96,61 @@ actor HealthKitService: HealthDataProviding {
         _ = try await store.deleteObjects(of: Self.water, predicate: predicate)
     }
 
+    func sleepSegments(in interval: DateInterval) async throws -> [SleepSegment] {
+        let predicate = HKQuery.predicateForSamples(withStart: interval.start, end: interval.end, options: .strictStartDate)
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.categorySample(type: HKCategoryType(.sleepAnalysis), predicate: predicate)],
+            sortDescriptors: [SortDescriptor(\.startDate)]
+        )
+        let samples = try await descriptor.result(for: store)
+        return samples.compactMap { sample in
+            guard let stage = Self.stage(for: sample.value) else { return nil }
+            return SleepSegment(start: sample.startDate, end: sample.endDate, stage: stage)
+        }
+    }
+
+    func dailyAverages(_ metric: HeartMetric, in days: ClosedRange<DayKey>, calendar: Calendar) async throws -> [DayKey: Double] {
+        let (type, unit): (HKQuantityType, HKUnit) = switch metric {
+        case .variability: (HKQuantityType(.heartRateVariabilitySDNN), .secondUnit(with: .milli))
+        case .resting: (HKQuantityType(.restingHeartRate), .count().unitDivided(by: .minute()))
+        }
+        let start = days.lowerBound.startDate(in: calendar)
+        let end = days.upperBound.interval(in: calendar).end
+        return try await statistics(of: type, unit: unit, option: .discreteAverage, from: start, to: end, every: DateComponents(day: 1), calendar: calendar)
+            .reduce(into: [:]) { result, pair in result[DayKey(pair.key, calendar: calendar)] = pair.value }
+    }
+
+    func minuteHeartRate(in interval: DateInterval, calendar: Calendar) async throws -> [HeartRatePoint] {
+        try await statistics(
+            of: HKQuantityType(.heartRate), unit: .count().unitDivided(by: .minute()), option: .discreteAverage,
+            from: interval.start, to: interval.end, every: DateComponents(minute: 1), calendar: calendar
+        )
+        .map { HeartRatePoint(date: $0.key, bpm: $0.value) }
+        .sorted { $0.date < $1.date }
+    }
+
+    func age() async -> Int? {
+        guard let birth = try? store.dateOfBirthComponents(), let year = birth.year else { return nil }
+        let now = Calendar.current.dateComponents([.year, .month, .day], from: .now)
+        var age = (now.year ?? year) - year
+        if let month = birth.month, let nowMonth = now.month,
+           (nowMonth, now.day ?? 1) < (month, birth.day ?? 1) { age -= 1 }
+        return (10...110).contains(age) ? age : nil
+    }
+
     // MARK: Private
+
+    private static func stage(for value: Int) -> SleepStage? {
+        switch HKCategoryValueSleepAnalysis(rawValue: value) {
+        case .inBed: .inBed
+        case .awake: .awake
+        case .asleepUnspecified: .asleep
+        case .asleepCore: .core
+        case .asleepDeep: .deep
+        case .asleepREM: .rem
+        default: nil
+        }
+    }
 
     private static func descriptor(for metric: ActivityMetric) -> (HKQuantityType, HKUnit) {
         switch metric {
@@ -106,18 +165,23 @@ actor HealthKitService: HealthDataProviding {
     /// and Watch steps for us, instead of summing raw samples (which would
     /// double count anyone who carries both).
     private func sums(of type: HKQuantityType, unit: HKUnit, from start: Date, to end: Date, every interval: DateComponents, calendar: Calendar) async throws -> [Date: Double] {
+        try await statistics(of: type, unit: unit, option: .cumulativeSum, from: start, to: end, every: interval, calendar: calendar)
+    }
+
+    private func statistics(of type: HKQuantityType, unit: HKUnit, option: HKStatisticsOptions, from start: Date, to end: Date, every interval: DateComponents, calendar: Calendar) async throws -> [Date: Double] {
         let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
         let query = HKStatisticsCollectionQueryDescriptor(
             predicate: .quantitySample(type: type, predicate: predicate),
-            options: .cumulativeSum,
+            options: option,
             anchorDate: calendar.startOfDay(for: start),
             intervalComponents: interval
         )
         let collection = try await query.result(for: store)
         var result: [Date: Double] = [:]
         for statistics in collection.statistics() where statistics.startDate >= start && statistics.startDate < end {
-            if let sum = statistics.sumQuantity() {
-                result[statistics.startDate] = sum.doubleValue(for: unit)
+            let quantity = option.contains(.cumulativeSum) ? statistics.sumQuantity() : statistics.averageQuantity()
+            if let quantity {
+                result[statistics.startDate] = quantity.doubleValue(for: unit)
             }
         }
         return result

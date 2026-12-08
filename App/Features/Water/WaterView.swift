@@ -27,24 +27,24 @@ struct WaterView: View {
         let progress = GoalProgress(value: hydration.total(on: today), goal: preferences.waterGoal())
         ScrollView {
             VStack(spacing: 0) {
-                HStack(alignment: .center, spacing: Space.l) {
-                    Bottle(fraction: progress.fraction, tint: theme.hydration, glass: theme.canvasText)
-                        .frame(height: 300)
-                    VStack(alignment: .trailing, spacing: Space.xs) {
-                        Text("\(progress.percent)%")
-                            .font(Typography.hero(percentSize))
-                            .foregroundStyle(theme.highlight)
-                            .contentTransition(.numericText(value: Double(progress.percent)))
+                ZStack {
+                    WaterRing(fraction: progress.fraction)
+                    VStack(spacing: 2) {
+                        Text(VolumeFormat.short(progress.value, unit))
+                            .font(Typography.hero(percentSize * 0.55))
+                            .foregroundStyle(theme.primaryText)
+                            .contentTransition(.numericText(value: progress.value))
                             .minimumScaleFactor(0.5)
                             .lineLimit(1)
-                        Text(progress.isComplete ? "Goal reached" : "of today's goal")
+                        Text(progress.isComplete ? "Goal reached" : "\(progress.percent)% of \(VolumeFormat.short(progress.goal, unit))")
                             .font(Typography.label)
-                            .foregroundStyle(theme.canvasSecondaryText)
+                            .foregroundStyle(theme.secondaryText)
                     }
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(Space.xl)
                     .accessibilityElement(children: .combine)
                 }
-                .padding(.horizontal, Space.page)
+                .frame(width: 240, height: 240)
+                .frame(maxWidth: .infinity)
                 .padding(.top, Space.l)
 
                 HStack(spacing: Space.l) {
@@ -60,6 +60,8 @@ struct WaterView: View {
         }
         .scrollIndicators(.hidden)
         .background(theme.canvas.ignoresSafeArea())
+        .navigationTitle("Water")
+        .navigationBarTitleDisplayMode(.inline)
         .overlay(alignment: .bottom) { undoBar }
         .sheet(item: $editing) { entry in
             EditWaterSheet(entry: entry, unit: unit)
@@ -278,5 +280,32 @@ private struct CustomServingSheet: View {
             }
         }
         .onAppear { amount = unit == .millilitres ? 300 : 10 }
+    }
+}
+
+
+/// Water progress as a ring that can pass 100% and keep going round.
+private struct WaterRing: View {
+    let fraction: Double
+    @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(theme.rule, lineWidth: 16)
+            Circle()
+                .trim(from: 0, to: min(fraction, 1))
+                .stroke(theme.hydration, style: StrokeStyle(lineWidth: 16, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            if fraction > 1 {
+                Circle()
+                    .trim(from: 0, to: min(fraction - 1, 1))
+                    .stroke(theme.hydration.opacity(0.55), style: StrokeStyle(lineWidth: 16, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+        }
+        .padding(8)
+        .animation(reduceMotion ? nil : Motion.settle, value: fraction)
+        .accessibilityHidden(true)
     }
 }

@@ -1,0 +1,31 @@
+import Observation
+
+enum AppTab: Hashable {
+    case today, trends, coach, you
+}
+
+/// Lets any screen switch tabs or open a screen on Today, e.g. the brief
+/// card opening the coach, or a widget link opening water.
+@MainActor
+@Observable
+final class TabRouter {
+    var tab: AppTab = .today
+    var todayPath: [TodayRoute] = []
+
+    func open(_ link: AppConfiguration.DeepLink) {
+        switch link {
+        case .today: tab = .today; todayPath = []
+        case .water: tab = .today; todayPath = [.water]
+        case .plan: tab = .today; todayPath = [.plan]
+        case .insights: tab = .trends
+        case .settings: tab = .you
+        }
+    }
+}
+
+enum TodayRoute: Hashable {
+    case score(ScoreKind)
+    case water
+    case plan
+    case streak
+}

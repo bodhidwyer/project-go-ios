@@ -68,15 +68,15 @@ jobs:
           if [ "$OFFSET" -ge 0 ]; then TZNAME="Etc/GMT+$OFFSET"; else TZNAME="Etc/GMT$OFFSET"; fi
           echo "App time zone: $TZNAME"
           export SIMCTL_CHILD_TZ="$TZNAME"
-          for theme in night paper signal focus; do
-            for tab in today water plan insights settings; do
+          for theme in night paper; do
+            for tab in today sleep recovery strain water plan trends coach settings; do
               xcrun simctl terminate "$UDID" dev.projectgo.app 2>/dev/null || true
               xcrun simctl launch "$UDID" dev.projectgo.app -PGFixtures -PGTheme "$theme" -PGTab "$tab"
               sleep 6
               xcrun simctl io "$UDID" screenshot "shots/${theme}-${tab}.png"
             done
           done
-          for theme in night signal; do
+          for theme in night paper; do
             for screen in streak achievements recap; do
               xcrun simctl terminate "$UDID" dev.projectgo.app 2>/dev/null || true
               xcrun simctl launch "$UDID" dev.projectgo.app -PGFixtures -PGTheme "$theme" -PGScreen "$screen"

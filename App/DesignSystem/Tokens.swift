@@ -17,25 +17,35 @@ enum Space {
 
 enum Radius {
     static let chip: CGFloat = 10
-    static let control: CGFloat = 16
+    static let control: CGFloat = 14
+    /// Cards on the canvas.
+    static let card: CGFloat = 22
     /// The big sheet that rises over the canvas.
     static let sheet: CGFloat = 32
 }
 
-/// Type scale. Big numbers use the expanded width of SF Pro, which gives the
-/// app its voice without shipping a custom font. Every style is built on a
-/// text style so Dynamic Type scales it.
+/// Type scale. Numbers use SF Pro Rounded so scores and counts feel soft and
+/// readable at a glance; words stay in the default SF Pro. Every style is
+/// built on a text style or a scaled size so Dynamic Type scales it.
 enum Typography {
-    /// The headline number on Today and Water (e.g. "7,842").
-    static func hero(_ size: CGFloat = 76) -> Font {
-        .system(size: size, weight: .heavy).width(.expanded).monospacedDigit()
+    /// The biggest number on a screen (a score on its detail page).
+    static func hero(_ size: CGFloat = 64) -> Font {
+        .system(size: size, weight: .semibold, design: .rounded).monospacedDigit()
     }
-    /// Secondary numbers like "2.03 km".
-    static let metric = Font.system(.title2, weight: .bold).width(.expanded).monospacedDigit()
-    static let sectionTitle = Font.system(.title3, weight: .bold).width(.expanded)
-    static let label = Font.system(.subheadline, weight: .medium)
+    /// The number inside a score ring.
+    static func ringValue(_ size: CGFloat) -> Font {
+        .system(size: size, weight: .semibold, design: .rounded).monospacedDigit()
+    }
+    /// Card numbers like "7,842" or "7h 12m".
+    static let metric = Font.system(.title2, design: .rounded, weight: .semibold).monospacedDigit()
+    static let metricSmall = Font.system(.title3, design: .rounded, weight: .semibold).monospacedDigit()
+    static let screenTitle = Font.system(.largeTitle, weight: .bold)
+    static let sectionTitle = Font.system(.title3, weight: .semibold)
+    static let cardTitle = Font.system(.subheadline, weight: .semibold)
+    static let body = Font.system(.body)
+    static let label = Font.system(.subheadline, weight: .regular)
     static let caption = Font.system(.caption, weight: .medium)
-    static let micro = Font.system(.caption2, weight: .semibold).width(.condensed)
+    static let micro = Font.system(.caption2, weight: .semibold)
 }
 
 enum Motion {

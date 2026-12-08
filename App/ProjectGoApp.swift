@@ -9,6 +9,9 @@ struct ProjectGoApp: App {
     @State private var hydration: HydrationStore
     @State private var plans: PlanStore
     @State private var conditions = WalkConditionsStore()
+    @State private var scores: ScoresStore
+    @State private var coach = CoachStore()
+    @State private var router = TabRouter()
 
     init() {
         #if DEBUG
@@ -22,6 +25,7 @@ struct ProjectGoApp: App {
             self.container = container
             _preferences = State(initialValue: LaunchFixtures.preferences())
             _activity = State(initialValue: ActivityStore(health: health))
+            _scores = State(initialValue: ScoresStore(health: health))
             _hydration = State(initialValue: hydration)
             _plans = State(initialValue: plans)
             return
@@ -40,6 +44,7 @@ struct ProjectGoApp: App {
         self.container = container
         _preferences = State(initialValue: Preferences())
         _activity = State(initialValue: ActivityStore(health: health))
+        _scores = State(initialValue: ScoresStore(health: health))
         _hydration = State(initialValue: HydrationStore(context: container.mainContext, health: health))
         _plans = State(initialValue: PlanStore(context: container.mainContext))
     }
@@ -52,6 +57,9 @@ struct ProjectGoApp: App {
                 .environment(hydration)
                 .environment(plans)
                 .environment(conditions)
+                .environment(scores)
+                .environment(coach)
+                .environment(router)
         }
         .modelContainer(container)
     }

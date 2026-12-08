@@ -52,7 +52,7 @@ struct InsightsView: View {
             }
             .scrollIndicators(.hidden)
             .background(theme.canvas.ignoresSafeArea())
-            .navigationTitle("Insights")
+            .navigationTitle("Trends")
             .toolbarBackground(theme.canvas, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

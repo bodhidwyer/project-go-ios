@@ -9,7 +9,7 @@ struct GoEntry: TimelineEntry {
     /// figure for today, else nil (shown as a dash).
     let steps: Double?
 
-    var theme: Theme { Theme.resolve(Theme.ID(rawValue: snapshot.themeID) ?? .night) }
+    var theme: Theme { Theme.resolve(Theme.ID(rawValue: snapshot.themeID) ?? .system) }
     var stepProgress: GoalProgress { GoalProgress(value: steps ?? 0, goal: Double(snapshot.stepGoal)) }
     var waterProgress: GoalProgress { GoalProgress(value: snapshot.waterMillilitres, goal: snapshot.waterGoal) }
 }

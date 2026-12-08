@@ -20,6 +20,10 @@ actor FakeHealth: HealthDataProviding {
     func dailyTotals(_ metric: ActivityMetric, in days: ClosedRange<DayKey>, calendar: Calendar) async throws -> [DayKey: Double] { [:] }
     func hourlySteps(on day: DayKey, calendar: Calendar) async throws -> [Date: Double] { [:] }
     func externalWater(in interval: DateInterval) async throws -> [HydrationEntry] { external }
+    func sleepSegments(in interval: DateInterval) async throws -> [SleepSegment] { [] }
+    func dailyAverages(_ metric: HeartMetric, in days: ClosedRange<DayKey>, calendar: Calendar) async throws -> [DayKey: Double] { [:] }
+    func minuteHeartRate(in interval: DateInterval, calendar: Calendar) async throws -> [HeartRatePoint] { [] }
+    func age() async -> Int? { nil }
 
     func saveWater(_ entry: HydrationEntry) async throws -> UUID {
         saveCalls += 1

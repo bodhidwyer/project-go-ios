@@ -2,51 +2,60 @@ import SwiftUI
 import Charts
 import ProjectGoKit
 
-/// The home screen. One number leads (today's steps); everything else is
-/// supporting detail on the sheet below.
+/// The home screen: three scores up top, a plain-language read of the day,
+/// then cards for activity, water, vitals and the next walk.
 struct TodayView: View {
     @Environment(Preferences.self) private var preferences
     @Environment(ActivityStore.self) private var activity
-    @Environment(HydrationStore.self) private var hydration
+    @Environment(ScoresStore.self) private var scores
+    @Environment(TabRouter.self) private var router
     @Environment(\.theme) private var theme
 
-    @ScaledMetric(relativeTo: .largeTitle) private var heroSize: CGFloat = 76
-
     var body: some View {
-        NavigationStack {
-            content
-                .toolbar(.hidden, for: .navigationBar)
-        }
-    }
-
-    private var content: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                header
-                    .padding(.horizontal, Space.page)
-                    .padding(.top, Space.s)
-                if activity.access == .notDetermined {
-                    HealthPrompt()
-                        .padding(Space.page)
-                } else {
-                    hero
-                        .padding(.horizontal, Space.page)
-                        .padding(.top, Space.l)
-                    HourlyStepsChart(hourly: activity.hourlySteps)
-                        .frame(height: 112)
-                        .padding(.horizontal, Space.page)
-                        .padding(.vertical, Space.l)
+        @Bindable var router = router
+        NavigationStack(path: $router.todayPath) {
+            ScrollView {
+                VStack(spacing: Space.s) {
+                    header
+                    if activity.access == .notDetermined {
+                        HealthPrompt()
+                    } else {
+                        rings
+                            .padding(.vertical, Space.s)
+                        BriefCard()
+                        GroupLabel(title: "Activity")
+                        StepsCard()
+                        HStack(alignment: .top, spacing: Space.s) {
+                            WaterCard()
+                            EnergyCard()
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        GroupLabel(title: "Body")
+                        VitalsGrid()
+                        WalkCard()
+                    }
                 }
-                sheet
+                .padding(.horizontal, Space.m)
+                .padding(.bottom, Space.xl)
+            }
+            .scrollIndicators(.hidden)
+            .background(theme.canvas.ignoresSafeArea())
+            .refreshable { await refreshAll() }
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: TodayRoute.self) { route in
+                switch route {
+                case .score(let kind): ScoreDetailView(kind: kind)
+                case .water: WaterView()
+                case .plan: PlanView()
+                case .streak: StreaksView()
+                }
             }
         }
-        .scrollIndicators(.hidden)
-        .background(theme.canvas.ignoresSafeArea())
-        .refreshable { await activity.refresh() }
     }
 
-    private var stepProgress: GoalProgress {
-        GoalProgress(value: activity.todaySteps ?? 0, goal: Double(preferences.stepGoal()))
+    private func refreshAll() async {
+        await activity.refresh()
+        await scores.refresh(sleepNeed: preferences.snapshot.sleepNeedHours * 3_600, birthYear: preferences.snapshot.birthYear)
     }
 
     private var streak: StreakSummary {
@@ -57,212 +66,429 @@ struct TodayView: View {
     }
 
     private var header: some View {
-        HStack {
-            Text(Date.now, format: .dateTime.weekday(.wide).day().month(.abbreviated))
-                .font(Typography.label)
-                .foregroundStyle(theme.canvasSecondaryText)
-            Spacer()
-            NavigationLink {
-                StreaksView()
-            } label: {
-                Label(streak.current > 0 ? "\(streak.current)-day streak" : "Streak", systemImage: "flame.fill")
+        HStack(alignment: .bottom) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
                     .font(Typography.caption)
-                    .foregroundStyle(streak.current > 0 && !streak.isAtRiskToday ? theme.highlight : theme.canvasSecondaryText)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+                    .foregroundStyle(theme.secondaryText)
+                    .textCase(.uppercase)
+                Text("Today")
+                    .font(Typography.screenTitle)
+                    .foregroundStyle(theme.primaryText)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            Spacer()
+            NavigationLink(value: TodayRoute.streak) {
+                HStack(spacing: 4) {
+                    Image(systemName: "flame.fill")
+                    Text("\(streak.current)")
+                        .font(.system(.subheadline, design: .rounded, weight: .semibold).monospacedDigit())
+                }
+                .foregroundStyle(streak.current > 0 ? theme.strain : theme.secondaryText)
+                .padding(.horizontal, Space.s)
+                .frame(minHeight: 36)
+                .background(theme.card, in: Capsule())
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .accessibilityLabel(streak.isAtRiskToday
                 ? "\(streak.current) day streak, reach today's goal to keep it"
                 : "\(streak.current) day streak")
             .accessibilityHint("Shows your streak history")
         }
+        .padding(.top, Space.s)
     }
 
-    private var hero: some View {
-        VStack(alignment: .leading, spacing: Space.s) {
-            HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-                Text((activity.todaySteps ?? 0).formatted(.number.precision(.fractionLength(0))))
-                    .font(Typography.hero(heroSize))
-                    .foregroundStyle(theme.canvasText)
-                    .contentTransition(.numericText(value: activity.todaySteps ?? 0))
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-                Text("/ \(preferences.stepGoal().formatted())")
-                    .font(Typography.label)
-                    .foregroundStyle(theme.canvasSecondaryText)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(Int(activity.todaySteps ?? 0)) steps of \(preferences.stepGoal())")
-
-            TrackBar(fraction: stepProgress.fraction, tint: theme.activity, track: theme.rule)
-
-            Text(progressLine)
-                .font(Typography.label)
-                .foregroundStyle(theme.canvasSecondaryText)
+    private var rings: some View {
+        let today = scores.todayScores
+        return HStack(spacing: Space.xs) {
+            ringLink(.sleep, value: today.sleep?.value, caption: ScoreCopy.sleepCaption(today.sleep?.value))
+            ringLink(.recovery, value: today.recovery?.value, caption: ScoreCopy.recoveryCaption(scores.recoveryState))
+            ringLink(.strain, value: today.strain?.value, caption: ScoreCopy.strainCaption(today.strain?.value))
         }
     }
 
-    private var progressLine: String {
-        if case .failed(let message) = activity.state { return message }
-        if stepProgress.isComplete { return "Goal reached. \(stepProgress.percent)% of today's target." }
-        return "\(stepProgress.percent)% of today's goal · \(Int(stepProgress.remaining).formatted()) to go"
-    }
-
-    private var sheet: some View {
-        VStack(alignment: .leading, spacing: Space.l) {
-            HStack(spacing: 0) {
-                let unit = preferences.snapshot.distanceUnit
-                Metric(
-                    value: activity.todayDistanceMetres.map { unit.fromMetres($0).formatted(.number.precision(.fractionLength(2))) },
-                    unit: unit.symbol, label: "Distance"
-                )
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Metric(
-                    value: activity.todayEnergy.map { $0.formatted(.number.precision(.fractionLength(0))) },
-                    unit: "kcal", label: "Active energy"
-                )
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Metric(
-                    value: activity.todayFlights.map { $0.formatted(.number.precision(.fractionLength(0))) },
-                    unit: nil, label: "Floors"
-                )
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            Divider().overlay(theme.sheetRule)
-            WaterStrip()
-            Divider().overlay(theme.sheetRule)
-            WalkSuggestionRow(remainingSteps: Int(stepProgress.remaining))
+    private func ringLink(_ kind: ScoreKind, value: Int?, caption: String) -> some View {
+        NavigationLink(value: TodayRoute.score(kind)) {
+            LabelledScoreRing(kind: kind, value: value, caption: caption)
         }
-        .padding(Space.page)
-        .padding(.bottom, Space.xxl)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            UnevenRoundedRectangle(topLeadingRadius: Radius.sheet, topTrailingRadius: Radius.sheet)
-                .fill(theme.sheet)
-                .ignoresSafeArea(edges: .bottom)
-        )
+        .buttonStyle(CardButtonStyle())
     }
 }
 
-/// Today's steps by hour. The current hour is drawn in the accent; earlier
-/// hours are muted so the shape of the day reads at a glance.
-struct HourlyStepsChart: View {
+/// The plain-language read of the day, with a way into the coach.
+private struct BriefCard: View {
+    @Environment(ScoresStore.self) private var scores
+    @Environment(TabRouter.self) private var router
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let recovery: Int? = scores.todayScores.recovery?.value
+        let learning: Int = if case .learning(let days) = scores.recoveryState { days } else { 0 }
+        let copy = ScoreCopy.brief(scores.brief, recovery: recovery, learningDays: learning)
+        Card {
+            VStack(alignment: .leading, spacing: Space.s) {
+                Text(copy.title)
+                    .font(.system(.headline, weight: .semibold))
+                    .foregroundStyle(theme.primaryText)
+                Text(copy.body)
+                    .font(Typography.label)
+                    .foregroundStyle(theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    router.tab = .coach
+                } label: {
+                    HStack(spacing: Space.xs) {
+                        Image(systemName: "sparkles")
+                        Text("Ask your coach")
+                        Spacer()
+                        DisclosureMark()
+                    }
+                    .font(.system(.subheadline, weight: .semibold))
+                    .foregroundStyle(theme.primaryText)
+                    .padding(.horizontal, Space.s)
+                    .frame(minHeight: 44)
+                    .background(theme.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+                }
+                .buttonStyle(CardButtonStyle())
+                .padding(.top, Space.xxs)
+            }
+        }
+    }
+}
+
+private struct StepsCard: View {
+    @Environment(Preferences.self) private var preferences
+    @Environment(ActivityStore.self) private var activity
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let progress = GoalProgress(value: activity.todaySteps ?? 0, goal: Double(preferences.stepGoal()))
+        let unit = preferences.snapshot.distanceUnit
+        Card {
+            VStack(alignment: .leading, spacing: Space.s) {
+                CardTitle(title: "Steps", symbol: "figure.walk", tint: theme.activity) {
+                    Text("\(progress.percent)%")
+                        .font(.system(.subheadline, design: .rounded, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(progress.isComplete ? theme.activity : theme.secondaryText)
+                }
+                HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                    Text((activity.todaySteps ?? 0).formatted(.number.precision(.fractionLength(0))))
+                        .font(.system(.largeTitle, design: .rounded, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(theme.primaryText)
+                        .contentTransition(.numericText(value: activity.todaySteps ?? 0))
+                    Text("of \(preferences.stepGoal().formatted())")
+                        .font(Typography.label)
+                        .foregroundStyle(theme.secondaryText)
+                    Spacer()
+                    if let metres = activity.todayDistanceMetres {
+                        Text("\(unit.fromMetres(metres).formatted(.number.precision(.fractionLength(1)))) \(unit.symbol)")
+                            .font(Typography.label)
+                            .foregroundStyle(theme.secondaryText)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+                ProgressCapsule(fraction: progress.fraction, tint: theme.activity)
+                StepsByHourChart(hourly: activity.hourlySteps)
+                    .frame(height: 84)
+                    .padding(.top, Space.xs)
+                if case .failed(let message) = activity.state {
+                    Text(message).font(Typography.caption).foregroundStyle(theme.warning)
+                }
+            }
+        }
+    }
+}
+
+/// Today's steps by hour. Starts at the first hour with steps (or 6 AM), so
+/// the night doesn't take up half the chart.
+struct StepsByHourChart: View {
     let hourly: [Date: Double]
     @Environment(\.theme) private var theme
 
     var body: some View {
-        let currentHour = Calendar.current.dateInterval(of: .hour, for: .now)?.start
+        let calendar = Calendar.current
+        let midnight = calendar.startOfDay(for: .now)
+        let sixAM = calendar.date(byAdding: .hour, value: 6, to: midnight) ?? midnight
+        let firstHour = hourly.filter { $0.value > 0 }.keys.min() ?? sixAM
+        let start = min(firstHour, sixAM)
+        let end = calendar.date(byAdding: .day, value: 1, to: midnight) ?? midnight
+        let currentHour = calendar.dateInterval(of: .hour, for: .now)?.start
         Chart {
             ForEach(hourly.sorted(by: { $0.key < $1.key }), id: \.key) { hour, steps in
                 BarMark(x: .value("Hour", hour, unit: .hour), y: .value("Steps", steps))
-                    .foregroundStyle(hour == currentHour ? theme.activity : theme.activity.opacity(0.45))
-                    .cornerRadius(4)
+                    .foregroundStyle(hour == currentHour ? theme.activity : theme.activity.opacity(0.4))
+                    .cornerRadius(3)
             }
         }
-        .chartXScale(domain: Calendar.current.startOfDay(for: .now)...Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: .now))!)
+        .chartXScale(domain: start...end)
         .chartXAxis {
             AxisMarks(values: .stride(by: .hour, count: 6)) { _ in
                 AxisValueLabel(format: .dateTime.hour())
-                    .foregroundStyle(theme.canvasSecondaryText)
+                    .foregroundStyle(theme.tertiaryText)
             }
         }
         .chartYAxis(.hidden)
         .accessibilityLabel("Steps by hour today")
         .overlay {
             if hourly.isEmpty {
-                Text("Your day's walking will show up here.")
+                Text("Your walking shows up here as the day goes on.")
                     .font(Typography.caption)
-                    .foregroundStyle(theme.canvasSecondaryText)
+                    .foregroundStyle(theme.secondaryText)
             }
         }
     }
 }
 
-private struct HealthPrompt: View {
-    @Environment(ActivityStore.self) private var activity
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Space.m) {
-            Text("Steps come from Apple Health")
-                .font(Typography.sectionTitle)
-                .foregroundStyle(theme.canvasText)
-            Text("Your iPhone already counts steps. Allow access and they'll appear here. Everything stays on your device.")
-                .font(Typography.label)
-                .foregroundStyle(theme.canvasSecondaryText)
-            Button("Connect Apple Health") {
-                Task { await activity.requestAccess() }
-            }
-            .buttonStyle(PrimaryButtonStyle(tint: theme.activity))
-        }
-    }
-}
-
-private struct WaterStrip: View {
+private struct WaterCard: View {
     @Environment(Preferences.self) private var preferences
     @Environment(HydrationStore.self) private var hydration
     @Environment(\.theme) private var theme
 
     var body: some View {
-        let today = DayKey(.now)
         let unit = preferences.snapshot.volumeUnit
-        let progress = GoalProgress(value: hydration.total(on: today), goal: preferences.waterGoal())
-        let quickAdd = unit.defaultServingsInMillilitres[1]
-        VStack(alignment: .leading, spacing: Space.s) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Water").font(Typography.caption).foregroundStyle(theme.secondaryText)
-                    Text("\(VolumeFormat.short(progress.value, unit)) of \(VolumeFormat.short(progress.goal, unit))")
-                        .font(Typography.metric)
-                        .foregroundStyle(theme.primaryText)
-                        .contentTransition(.numericText(value: progress.value))
+        let progress = GoalProgress(value: hydration.total(on: DayKey(.now)), goal: preferences.waterGoal())
+        let serving = unit.defaultServingsInMillilitres[1]
+        Card {
+            VStack(alignment: .leading, spacing: Space.s) {
+                NavigationLink(value: TodayRoute.water) {
+                    VStack(alignment: .leading, spacing: Space.s) {
+                        CardTitle(title: "Water", symbol: "drop.fill", tint: theme.hydration) { DisclosureMark() }
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(VolumeFormat.short(progress.value, unit))
+                                .font(Typography.metric)
+                                .foregroundStyle(theme.primaryText)
+                                .contentTransition(.numericText(value: progress.value))
+                            Text("of \(VolumeFormat.short(progress.goal, unit))")
+                                .font(Typography.caption)
+                                .foregroundStyle(theme.secondaryText)
+                        }
+                        ProgressCapsule(fraction: progress.fraction, tint: theme.hydration)
+                    }
+                    .contentShape(Rectangle())
                 }
-                Spacer()
+                .buttonStyle(CardButtonStyle())
+                .accessibilityElement(children: .combine)
+                .accessibilityHint("Opens water")
+                Spacer(minLength: 0)
                 Button {
-                    hydration.log(millilitres: quickAdd)
+                    hydration.log(millilitres: serving)
                     Haptics.commit()
                 } label: {
-                    Label(VolumeFormat.short(quickAdd, unit), systemImage: "plus")
+                    Label(VolumeFormat.short(serving, unit), systemImage: "plus")
+                        .font(.system(.subheadline, weight: .semibold))
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .foregroundStyle(theme.hydration)
+                        .background(theme.hydration.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
-                .buttonStyle(ChipButtonStyle(tint: theme.sheetHydration, label: theme.sheetOnAccent))
-                .accessibilityLabel("Log \(VolumeFormat.spoken(quickAdd, unit)) of water")
+                .buttonStyle(CardButtonStyle())
+                .accessibilityLabel("Log \(VolumeFormat.spoken(serving, unit)) of water")
             }
-            TrackBar(fraction: progress.fraction, tint: theme.sheetHydration, track: theme.sheetRule, segments: 16, height: 8)
         }
     }
 }
 
-private struct WalkSuggestionRow: View {
-    let remainingSteps: Int
+private struct EnergyCard: View {
+    @Environment(ActivityStore.self) private var activity
+    @Environment(ScoresStore.self) private var scores
     @Environment(\.theme) private var theme
-    @Environment(Preferences.self) private var preferences
-    @Environment(WalkConditionsStore.self) private var conditions
 
     var body: some View {
-        let windows = WalkWindowRecommender.recommend(
-            conditions.request(remainingSteps: remainingSteps, preferredHours: preferences.snapshot.preferredWalkingHours)
-        )
-        VStack(alignment: .leading, spacing: Space.xs) {
-            Text("Next walk").font(Typography.caption).foregroundStyle(theme.secondaryText)
-            if let next = windows.first {
-                Text("\(next.start.formatted(date: .omitted, time: .shortened)) · about \(next.minutes) min")
-                    .font(Typography.metric)
-                    .foregroundStyle(theme.primaryText)
-                Text(next.reason == .fitsGoal
-                     ? "Covers the \(remainingSteps.formatted()) steps left at a steady pace."
-                     : "\(next.reason.explanation(temperature: next.temperatureCelsius)). Covers the \(remainingSteps.formatted()) steps left.")
-                    .font(Typography.label)
-                    .foregroundStyle(theme.secondaryText)
-            } else if remainingSteps == 0 {
-                Text("You're done for today.")
-                    .font(Typography.metric)
-                    .foregroundStyle(theme.primaryText)
-            } else {
-                Text("No time left in your walking hours today.")
-                    .font(Typography.label)
-                    .foregroundStyle(theme.secondaryText)
+        Card {
+            VStack(alignment: .leading, spacing: Space.s) {
+                CardTitle(title: "Active energy", symbol: "flame", tint: theme.strain)
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .firstTextBaseline, spacing: 2) {
+                        Text(activity.todayEnergy.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "–")
+                            .font(Typography.metric)
+                            .foregroundStyle(theme.primaryText)
+                        if activity.todayEnergy != nil {
+                            Text("kcal").font(Typography.caption).foregroundStyle(theme.secondaryText)
+                        }
+                    }
+                    Text(activity.todayFlights.map { "\(Int($0)) floors climbed" } ?? "No floors yet")
+                        .font(Typography.caption)
+                        .foregroundStyle(theme.secondaryText)
+                }
+                Spacer(minLength: 0)
+                ZoneStrip(minutes: scores.todayScores.strain?.zoneMinutes)
             }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Five small bars for time in each heart rate zone.
+struct ZoneStrip: View {
+    let minutes: [Double]?
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let values = minutes ?? Array(repeating: 0, count: 5)
+        let peak = max(values.max() ?? 0, 1)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .bottom, spacing: 4) {
+                ForEach(values.indices, id: \.self) { index in
+                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                        .fill(values[index] > 0 ? theme.strain.opacity(0.35 + 0.13 * Double(index)) : theme.rule)
+                        .frame(height: max(4, 28 * values[index] / peak))
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .frame(height: 28, alignment: .bottom)
+            Text(minutes == nil ? "Heart zones need a Watch" : "Heart zones today")
+                .font(Typography.micro)
+                .foregroundStyle(theme.tertiaryText)
+        }
+        .accessibilityLabel("Minutes in heart rate zones")
+        .accessibilityValue(values.enumerated().map { "zone \($0.offset + 1), \(Int($0.element)) minutes" }.joined(separator: ", "))
+    }
+}
+
+private struct VitalsGrid: View {
+    @Environment(ScoresStore.self) private var scores
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let today = scores.todayScores
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: Space.s), GridItem(.flexible(), spacing: Space.s)], spacing: Space.s) {
+            VitalTile(
+                title: "HRV", symbol: "waveform.path.ecg", tint: theme.recovery,
+                value: today.hrv.map { "\(Int($0.rounded()))" }, unit: "ms",
+                note: compare(today.hrv, scores.hrvBaseline, higherIsBetter: true, unit: "ms")
+            )
+            VitalTile(
+                title: "Resting heart rate", symbol: "heart.fill", tint: theme.strain,
+                value: today.restingHeartRate.map { "\(Int($0.rounded()))" }, unit: "bpm",
+                note: compare(today.restingHeartRate, scores.restingBaseline, higherIsBetter: false, unit: "bpm")
+            )
+            VitalTile(
+                title: "Time asleep", symbol: "bed.double.fill", tint: theme.sleep,
+                value: today.night.map { ScoreCopy.duration($0.asleep) }, unit: nil,
+                note: today.night?.bedtime.map { "Fell asleep \($0.formatted(date: .omitted, time: .shortened))" }
+            )
+            VitalTile(
+                title: "Sleep efficiency", symbol: "percent", tint: theme.sleep,
+                value: today.night?.efficiency.map { "\(Int(($0 * 100).rounded()))" }, unit: "%",
+                note: today.night.map { "Awake \(ScoreCopy.duration($0.awake))" }
+            )
+        }
+    }
+
+    private func compare(_ value: Double?, _ baseline: Double?, higherIsBetter: Bool, unit: String) -> String? {
+        guard let value, let baseline else { return nil }
+        let delta = Int((value - baseline).rounded())
+        if delta == 0 { return "Same as usual" }
+        return "\(delta > 0 ? "+" : "")\(delta) \(unit) vs usual"
+    }
+}
+
+struct VitalTile: View {
+    let title: String
+    let symbol: String
+    let tint: Color
+    let value: String?
+    let unit: String?
+    let note: String?
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                CardTitle(title: title, symbol: symbol, tint: tint)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                HStack(alignment: .firstTextBaseline, spacing: 2) {
+                    Text(value ?? "–")
+                        .font(Typography.metric)
+                        .foregroundStyle(theme.primaryText)
+                    if let unit, value != nil {
+                        Text(unit).font(Typography.caption).foregroundStyle(theme.secondaryText)
+                    }
+                }
+                Text(note ?? "No data yet")
+                    .font(Typography.caption)
+                    .foregroundStyle(theme.secondaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct WalkCard: View {
+    @Environment(Preferences.self) private var preferences
+    @Environment(ActivityStore.self) private var activity
+    @Environment(PlanStore.self) private var plans
+    @Environment(WalkConditionsStore.self) private var conditions
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let progress = GoalProgress(value: activity.todaySteps ?? 0, goal: Double(preferences.stepGoal()))
+        let remaining = Int(progress.remaining)
+        let next = WalkWindowRecommender.recommend(
+            conditions.request(remainingSteps: remaining, preferredHours: preferences.snapshot.preferredWalkingHours)
+        ).first
+        NavigationLink(value: TodayRoute.plan) {
+            Card {
+                VStack(alignment: .leading, spacing: Space.s) {
+                    CardTitle(title: plans.current == nil ? "Next walk" : "Walking plan", symbol: "map.fill", tint: theme.activity) { DisclosureMark() }
+                    if let next {
+                        Text("\(next.start.formatted(date: .omitted, time: .shortened)), about \(next.minutes) min")
+                            .font(Typography.metricSmall)
+                            .foregroundStyle(theme.primaryText)
+                        Text(next.reason == .fitsGoal
+                             ? "Covers the \(remaining.formatted()) steps left at a steady pace."
+                             : "\(next.reason.explanation(temperature: next.temperatureCelsius)). Covers the \(remaining.formatted()) steps left.")
+                            .font(Typography.label)
+                            .foregroundStyle(theme.secondaryText)
+                            .multilineTextAlignment(.leading)
+                    } else {
+                        Text(remaining == 0 ? "Step goal done for today." : "No time left in your walking hours today.")
+                            .font(Typography.label)
+                            .foregroundStyle(theme.secondaryText)
+                    }
+                }
+            }
+        }
+        .buttonStyle(CardButtonStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Opens your walking plan")
+    }
+}
+
+private struct HealthPrompt: View {
+    @Environment(ActivityStore.self) private var activity
+    @Environment(Preferences.self) private var preferences
+    @Environment(ScoresStore.self) private var scores
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Card(padding: Space.l) {
+            VStack(alignment: .leading, spacing: Space.m) {
+                HStack(spacing: Space.xs) {
+                    ForEach(ScoreKind.allCases) { kind in
+                        Image(systemName: kind.symbol).foregroundStyle(kind.tint(theme))
+                    }
+                }
+                .font(.title3)
+                .accessibilityHidden(true)
+                Text("Connect Apple Health")
+                    .font(Typography.sectionTitle)
+                    .foregroundStyle(theme.primaryText)
+                Text("Steps, sleep and heart data come from Apple Health. Your scores are worked out on this iPhone and stay here.")
+                    .font(Typography.label)
+                    .foregroundStyle(theme.secondaryText)
+                Button("Allow access") {
+                    Task {
+                        await activity.requestAccess()
+                        await scores.refresh(sleepNeed: preferences.snapshot.sleepNeedHours * 3_600, birthYear: preferences.snapshot.birthYear)
+                    }
+                }
+                .buttonStyle(PrimaryButtonStyle(tint: theme.buttonFill, label: theme.onButton))
+            }
+        }
+        .padding(.top, Space.l)
     }
 }

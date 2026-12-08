@@ -47,7 +47,7 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: dev.projectgo.app
             CFBundleURLSchemes: [projectgo]
-        NSHealthShareUsageDescription: "PROJECT GO reads your steps, distance, active energy, flights climbed and water from Apple Health so it can show your progress. Nothing leaves your device."
+        NSHealthShareUsageDescription: "PROJECT GO reads your steps, distance, energy, floors, water, sleep, heart rate, resting heart rate, heart rate variability and date of birth from Apple Health to work out your activity, sleep, recovery and strain on this iPhone. Health data only leaves your device if you choose to share a summary with the coach."
         NSHealthUpdateUsageDescription: "PROJECT GO saves the water you log to Apple Health so your other health apps see it too."
         NSLocationWhenInUseUsageDescription: "Your approximate location is used only to find sunset times and the local forecast for walk suggestions. You can turn this off in Settings."
     entitlements:
