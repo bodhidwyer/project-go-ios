@@ -70,6 +70,7 @@ struct ScoreDetailView: View {
             .padding(.bottom, Space.xl)
         }
         .scrollIndicators(.hidden)
+        .fixtureScrollAnchor()
         .background { AmbientBackdrop(tints: [kind.tint(theme), kind.tint(theme).opacity(0.6), theme.canvas]) }
         .navigationTitle(kind.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -355,7 +356,7 @@ private struct BedtimeCard: View {
                     .chartYScale(domain: -highHour...(-lowHour))
                     .chartXAxis {
                         AxisMarks(values: .stride(by: .day, count: 3)) { _ in
-                            AxisValueLabel(format: .dateTime.day().month(.narrow))
+                            AxisValueLabel(format: .dateTime.month(.abbreviated).day())
                                 .foregroundStyle(theme.tertiaryText)
                         }
                     }
@@ -500,7 +501,7 @@ private struct TrendLineCard: View {
                     .chartYScale(domain: low...high)
                     .chartXAxis {
                         AxisMarks(values: .stride(by: .day, count: 3)) { _ in
-                            AxisValueLabel(format: .dateTime.day().month(.narrow))
+                            AxisValueLabel(format: .dateTime.month(.abbreviated).day())
                                 .foregroundStyle(theme.tertiaryText)
                         }
                     }
@@ -825,7 +826,7 @@ private struct HistoryCard: View {
                 .chartXScale(domain: (keys.first?.startDate(in: calendar) ?? .now)...(keys.last?.interval(in: calendar).end ?? .now))
                 .chartXAxis {
                     AxisMarks(values: .stride(by: .day, count: 3)) { _ in
-                        AxisValueLabel(format: .dateTime.day().month(.narrow)).foregroundStyle(theme.tertiaryText)
+                        AxisValueLabel(format: .dateTime.month(.abbreviated).day()).foregroundStyle(theme.tertiaryText)
                     }
                 }
                 .chartYAxis {

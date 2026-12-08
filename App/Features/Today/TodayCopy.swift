@@ -97,8 +97,10 @@ enum ScoreCopy {
         }
     }
 
+    /// "7h 12m", "8h" or "45m".
     static func duration(_ interval: TimeInterval) -> String {
         let minutes = Int((interval / 60).rounded())
-        return minutes >= 60 ? "\(minutes / 60)h \(minutes % 60)m" : "\(minutes)m"
+        guard minutes >= 60 else { return "\(minutes)m" }
+        return minutes % 60 == 0 ? "\(minutes / 60)h" : "\(minutes / 60)h \(minutes % 60)m"
     }
 }

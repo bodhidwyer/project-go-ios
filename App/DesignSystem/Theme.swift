@@ -6,7 +6,9 @@ import SwiftUI
 /// metric owns one hue (recovery mint, strain ember, sleep lavender, steps
 /// gold, water blue) and everything else is neutral, so a glance at a card
 /// tells you what it measures. Light versions of each hue are darker so
-/// they pass contrast on white.
+/// they pass contrast on white. Steps gold is only ever used for graphics
+/// (rings, bars, icons), so its light version is held to the 3:1 graphics
+/// ratio rather than 4.5:1; any darker and it reads as brown.
 struct Theme: Identifiable, Equatable, Sendable {
     /// Stored in preferences. Raw values keep old saved settings working:
     /// "night" was the old dark default and "paper" the old light one.
@@ -108,7 +110,7 @@ struct Theme: Identifiable, Equatable, Sendable {
         canvas: Color(hex: 0xF2F2F5), card: .white, cardRaised: Color(hex: 0xF1F1F4), rule: Color(hex: 0xE3E3E8),
         primaryText: Color(hex: 0x0F0F12), secondaryText: Color(hex: 0x62626C), tertiaryText: Color(hex: 0x8A8A94),
         recovery: Color(hex: 0x0B8A5E), strain: Color(hex: 0xC4501A), sleep: Color(hex: 0x5A46D6),
-        activity: Color(hex: 0x946A00), hydration: Color(hex: 0x0A6CB8),
+        activity: Color(hex: 0xB07C00), hydration: Color(hex: 0x0A6CB8),
         success: Color(hex: 0x0B8A5E), warning: Color(hex: 0xA86200), highlight: Color(hex: 0xC4501A),
         buttonFill: Color(hex: 0x0F0F12), onButton: .white,
         sleepDeep: Color(hex: 0x4B37C9), sleepCore: Color(hex: 0x2F6FE0), sleepREM: Color(hex: 0x0E8FA3), sleepAwake: Color(hex: 0xA86200),

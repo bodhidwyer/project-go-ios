@@ -93,6 +93,17 @@ jobs:
               xcrun simctl io "$UDID" screenshot "shots/${theme}-onboarding-${page}.png"
             done
           done
+          # The lower half of the long screens, dark only.
+          for tab in today sleep recovery strain trends water; do
+            xcrun simctl terminate "$UDID" dev.projectgo.app 2>/dev/null || true
+            xcrun simctl launch "$UDID" dev.projectgo.app -PGFixtures -PGTheme night -PGTab "$tab" -PGScroll bottom
+            sleep 6
+            xcrun simctl io "$UDID" screenshot "shots/night-${tab}-bottom.png"
+          done
+          xcrun simctl terminate "$UDID" dev.projectgo.app 2>/dev/null || true
+          xcrun simctl launch "$UDID" dev.projectgo.app -PGFixtures -PGTheme night -PGScreen streak -PGScroll bottom
+          sleep 6
+          xcrun simctl io "$UDID" screenshot "shots/night-streak-bottom.png"
           ls -la shots
 
       - name: Capture Watch screenshots

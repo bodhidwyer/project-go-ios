@@ -108,6 +108,7 @@ struct InsightsView: View {
                 .padding(.bottom, Space.xxl)
             }
             .scrollIndicators(.hidden)
+            .fixtureScrollAnchor()
             .background { AmbientBackdrop(tints: [metric.tint(theme), theme.recovery, theme.sleep]) }
             .navigationTitle("Trends")
             .toolbar {
@@ -572,7 +573,9 @@ struct InsightsChart: View {
     }
 
     private func barStyle(_ bar: Bar) -> LinearGradient {
-        let strong = LinearGradient(colors: [tint, tint.opacity(0.7)], startPoint: .top, endPoint: .bottom)
+        // Fading by opacity washes a colour out towards grey on a white
+        // card, so light mode fades far less than dark.
+        let strong = LinearGradient(colors: [tint, tint.opacity(theme.colorScheme == .dark ? 0.7 : 0.82)], startPoint: .top, endPoint: .bottom)
         if isSelected(bar) { return strong }
         if goal != nil, unit == .day, !bar.metGoal {
             let neutral = theme.primaryText.opacity(theme.colorScheme == .dark ? 0.22 : 0.16)

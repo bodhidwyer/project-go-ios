@@ -1,36 +1,48 @@
 import SwiftUI
 import ProjectGoKit
 
-/// Step-goal streaks: where the current one stands, the last twelve weeks at
-/// a glance, and every run of two days or more.
+/// Step-goal streaks: today's progress around the current streak, the last
+/// twelve weeks at a glance, and every run of two days or more.
 struct StreaksView: View {
     @Environment(Preferences.self) private var preferences
     @Environment(ActivityStore.self) private var activity
     @Environment(\.theme) private var theme
 
-    @ScaledMetric(relativeTo: .largeTitle) private var heroSize: CGFloat = 88
+    @ScaledMetric(relativeTo: .largeTitle) private var ringSize: CGFloat = 196
 
     private let calendar = Calendar.current
 
     var body: some View {
         let summary = self.summary
         ScrollView {
-            VStack(alignment: .leading, spacing: Space.l) {
+            VStack(spacing: Space.s) {
                 hero(summary)
-                StreakGrid(
-                    weeks: 12,
-                    today: activity.today,
-                    steps: activity.dailySteps,
-                    goals: preferences.snapshot.stepGoals
-                )
-                .padding(.vertical, Space.s)
+                    .padding(.top, Space.m)
+                    .padding(.bottom, Space.s)
+                HStack(spacing: Space.s) {
+                    StreakStat(value: summary.longest > 0 ? "\(summary.longest)" : "–", unit: "days", label: "Longest streak", symbol: "trophy.fill", tint: theme.activity)
+                    StreakStat(value: "\(goalDaysThisYear)", unit: "days", label: "Goal met this year", symbol: "checkmark.seal.fill", tint: theme.recovery)
+                }
+                Card {
+                    VStack(alignment: .leading, spacing: Space.s) {
+                        CardTitle(title: "Last 12 weeks", symbol: "calendar", tint: theme.activity)
+                        StreakGrid(
+                            weeks: 12,
+                            today: activity.today,
+                            steps: activity.dailySteps,
+                            goals: preferences.snapshot.stepGoals
+                        )
+                        GridLegend()
+                    }
+                }
                 history(summary)
             }
-            .padding(.horizontal, Space.page)
-            .padding(.bottom, Space.xxl)
+            .padding(.horizontal, Space.m)
+            .padding(.bottom, Space.xl)
         }
         .scrollIndicators(.hidden)
-        .background { AmbientBackdrop(tints: [theme.activity, theme.recovery, theme.sleep]) }
+        .fixtureScrollAnchor()
+        .background { AmbientBackdrop(tints: [theme.activity, theme.highlight, theme.canvas]) }
         .navigationTitle("Streak")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -53,28 +65,56 @@ struct StreaksView: View {
         )
     }
 
+    private var todayProgress: GoalProgress {
+        GoalProgress(value: activity.todaySteps ?? 0, goal: Double(preferences.stepGoal()))
+    }
+
+    private var goalDaysThisYear: Int {
+        let year = calendar.component(.year, from: activity.today.startDate(in: calendar))
+        let goals = preferences.snapshot.stepGoals
+        return activity.dailySteps.filter { day, steps in
+            calendar.component(.year, from: day.startDate(in: calendar)) == year
+                && GoalProgress(value: steps, goal: goals.goal(on: day)).isComplete
+        }.count
+    }
+
+    /// The streak inside a ring that fills with today's steps, so the
+    /// number and what it takes to keep it sit in one place.
     private func hero(_ summary: StreakSummary) -> some View {
-        VStack(alignment: .leading, spacing: Space.s) {
-            HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-                Text(summary.current.formatted())
-                    .font(Typography.hero(heroSize))
-                    .foregroundStyle(summary.current > 0 ? theme.highlight : theme.canvasText)
-                Text(summary.current == 1 ? "day" : "days")
-                    .font(Typography.sectionTitle)
-                    .foregroundStyle(theme.canvasSecondaryText)
+        VStack(spacing: Space.s) {
+            ZStack {
+                Circle()
+                    .stroke(theme.activity.opacity(theme.colorScheme == .dark ? 0.16 : 0.14), lineWidth: 16)
+                    .padding(8)
+                RingArc(progress: todayProgress.fraction, tint: theme.activity, lineWidth: 16)
+                    .padding(8)
+                    .animation(.spring(response: 1.1, dampingFraction: 0.9), value: todayProgress.fraction)
+                VStack(spacing: 0) {
+                    Image(systemName: "flame.fill")
+                        .font(.system(size: ringSize * 0.1, weight: .semibold))
+                        .foregroundStyle(summary.current > 0 ? theme.highlight : theme.tertiaryText)
+                        .symbolEffect(.bounce, value: summary.current)
+                    Text(summary.current.formatted())
+                        .font(Typography.hero(ringSize * 0.3))
+                        .foregroundStyle(theme.primaryText)
+                        .contentTransition(.numericText(value: Double(summary.current)))
+                    Text("day streak")
+                        .font(Typography.caption)
+                        .foregroundStyle(theme.secondaryText)
+                }
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("Current streak, \(summary.current) days")
+            .frame(width: ringSize, height: ringSize)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Current streak")
+            .accessibilityValue("\(summary.current) days. Today's steps are \(todayProgress.percent) percent of the goal.")
 
             Text(statusLine(summary))
-                .font(Typography.label)
-                .foregroundStyle(theme.canvasSecondaryText)
-
-            Text(summary.longest > 0 ? "Longest: \(summary.longest) days" : "Longest: –")
-                .font(Typography.label.weight(.semibold))
-                .foregroundStyle(theme.canvasText)
+                .font(.system(.headline, weight: .semibold))
+                .foregroundStyle(summary.isAtRiskToday ? theme.primaryText : theme.success)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, Space.l)
         }
-        .padding(.top, Space.m)
     }
 
     private func statusLine(_ summary: StreakSummary) -> String {
@@ -83,43 +123,50 @@ struct StreaksView: View {
             return "\(remaining.formatted()) more steps today keeps it going."
         }
         if summary.current > 0 {
-            return "Today's goal is done. Come back tomorrow to make it \(summary.current + 1)."
+            return "Today counts. Tomorrow makes it \(summary.current + 1)."
         }
         if remaining == 0 {
             return "Goal reached today."
         }
-        return "Hit today's goal of \(preferences.stepGoal().formatted()) steps to start a streak."
+        return "Reach \(preferences.stepGoal().formatted()) steps today to start a streak."
     }
 
-    @ViewBuilder
     private func history(_ summary: StreakSummary) -> some View {
-        VStack(alignment: .leading, spacing: Space.m) {
-            SectionHeader(title: "History")
-            if summary.history.isEmpty {
-                Text("Streaks of two days or more will be listed here.")
-                    .font(Typography.label)
-                    .foregroundStyle(theme.secondaryText)
-            } else {
-                ForEach(summary.history, id: \.start) { run in
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(runDates(run))
-                            .font(Typography.label)
-                            .foregroundStyle(theme.secondaryText)
-                        Spacer()
-                        Text("\(run.length) days")
-                            .font(Typography.metric)
-                            .foregroundStyle(run.length == summary.longest ? theme.sheetHighlight : theme.primaryText)
-                    }
-                    .accessibilityElement(children: .combine)
-                    if run.start != summary.history.last?.start {
-                        Divider().overlay(theme.sheetRule)
+        Card {
+            VStack(alignment: .leading, spacing: Space.s) {
+                CardTitle(title: "Past streaks", symbol: "flame", tint: theme.highlight)
+                if summary.history.isEmpty {
+                    Text("Runs of two days or more will show up here.")
+                        .font(Typography.label)
+                        .foregroundStyle(theme.secondaryText)
+                } else {
+                    ForEach(summary.history, id: \.start) { run in
+                        let isBest = run.length == summary.longest
+                        HStack(alignment: .center, spacing: Space.s) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(runDates(run))
+                                    .font(Typography.label)
+                                    .foregroundStyle(theme.primaryText)
+                                ProgressCapsule(fraction: Double(run.length) / Double(max(summary.longest, 1)), tint: isBest ? theme.highlight : theme.activity, height: 5)
+                            }
+                            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                                Text("\(run.length)")
+                                    .font(Typography.metricSmall)
+                                    .foregroundStyle(isBest ? theme.highlight : theme.primaryText)
+                                Text("days")
+                                    .font(Typography.caption)
+                                    .foregroundStyle(theme.secondaryText)
+                            }
+                            .frame(minWidth: 64, alignment: .trailing)
+                        }
+                        .padding(.vertical, 2)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(runDates(run))
+                        .accessibilityValue("\(run.length) days\(isBest ? ", your longest" : "")")
                     }
                 }
             }
         }
-        .padding(Space.page)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.sheet, in: RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous))
     }
 
     private func runDates(_ run: StreakRun) -> String {
@@ -129,9 +176,83 @@ struct StreaksView: View {
     }
 }
 
-/// A week-per-column grid. Filled squares met the goal, dim squares have data
-/// but missed it, outlined squares have no data. Columns run left to right
-/// into the current week.
+/// A small tile with a number, as on the You tab.
+private struct StreakStat: View {
+    let value: String
+    let unit: String
+    let label: String
+    let symbol: String
+    let tint: Color
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        HStack(spacing: Space.s) {
+            Image(systemName: symbol)
+                .font(.system(.subheadline, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 34, height: 34)
+                .background(tint.opacity(0.16), in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    Text(value)
+                        .font(Typography.metricSmall)
+                        .foregroundStyle(theme.primaryText)
+                    Text(unit)
+                        .font(Typography.caption)
+                        .foregroundStyle(theme.secondaryText)
+                }
+                Text(label)
+                    .font(Typography.caption)
+                    .foregroundStyle(theme.secondaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(Space.s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassSurface(in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous), fallback: theme.card)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue("\(value) \(unit)")
+    }
+}
+
+/// What the grid's shades mean.
+private struct GridLegend: View {
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        HStack(spacing: Space.s) {
+            item(StreakGrid.shade(for: .met, theme: theme), "Goal met")
+            item(StreakGrid.shade(for: .missed(0.5), theme: theme), "Part way")
+            HStack(spacing: 4) {
+                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                    .strokeBorder(theme.rule, lineWidth: 1)
+                    .frame(width: 10, height: 10)
+                Text("No data")
+            }
+            Spacer(minLength: 0)
+        }
+        .font(Typography.micro)
+        .foregroundStyle(theme.secondaryText)
+        .accessibilityHidden(true)
+    }
+
+    private func item(_ fill: Color, _ title: String) -> some View {
+        HStack(spacing: 4) {
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(fill)
+                .frame(width: 10, height: 10)
+            Text(title)
+        }
+    }
+}
+
+/// A week-per-column grid, oldest on the left. Days that met the goal are
+/// full colour; days that missed it are shaded by how close they came;
+/// outlined days have no data.
 struct StreakGrid: View {
     let weeks: Int
     let today: DayKey
@@ -141,16 +262,23 @@ struct StreakGrid: View {
     @Environment(\.theme) private var theme
     private let calendar = Calendar.current
 
+    enum CellState: Equatable {
+        case met
+        /// How far towards the goal, 0 to 1.
+        case missed(Double)
+        case noData, future
+    }
+
     var body: some View {
         let start = Period.containing(today, kind: .week, calendar: calendar).days.lowerBound
             .adding(days: -7 * (weeks - 1), calendar: calendar)
         let metDays = (0..<(weeks * 7)).filter { state(start.adding(days: $0, calendar: calendar)) == .met }.count
-        HStack(spacing: 4) {
+        HStack(spacing: 5) {
             ForEach(0..<weeks, id: \.self) { week in
-                VStack(spacing: 4) {
+                VStack(spacing: 5) {
                     ForEach(0..<7, id: \.self) { weekday in
                         let day = start.adding(days: week * 7 + weekday, calendar: calendar)
-                        cell(for: state(day))
+                        cell(for: state(day), isToday: day == today)
                     }
                 }
             }
@@ -160,22 +288,39 @@ struct StreakGrid: View {
         .accessibilityValue("Goal met on \(metDays) days")
     }
 
-    enum CellState { case met, missed, noData, future }
-
     private func state(_ day: DayKey) -> CellState {
         if day > today { return .future }
         guard let value = steps[day] else { return .noData }
-        return GoalProgress(value: value, goal: goals.goal(on: day)).isComplete ? .met : .missed
+        let progress = GoalProgress(value: value, goal: goals.goal(on: day))
+        return progress.isComplete ? .met : .missed(progress.fraction)
+    }
+
+    static func shade(for state: CellState, theme: Theme) -> Color {
+        switch state {
+        case .met: theme.activity
+        case .missed(let fraction): theme.activity.opacity(0.12 + 0.4 * min(max(fraction, 0), 1))
+        case .noData, .future: .clear
+        }
     }
 
     @ViewBuilder
-    private func cell(for state: CellState) -> some View {
+    private func cell(for state: CellState, isToday: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 4, style: .continuous)
-        switch state {
-        case .met: shape.fill(theme.activity).aspectRatio(1, contentMode: .fit)
-        case .missed: shape.fill(theme.activity.opacity(0.22)).aspectRatio(1, contentMode: .fit)
-        case .noData: shape.strokeBorder(theme.rule, lineWidth: 1).aspectRatio(1, contentMode: .fit)
-        case .future: Color.clear.aspectRatio(1, contentMode: .fit)
+        Group {
+            switch state {
+            case .met, .missed:
+                shape.fill(Self.shade(for: state, theme: theme))
+            case .noData:
+                shape.strokeBorder(theme.rule, lineWidth: 1)
+            case .future:
+                Color.clear
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .overlay {
+            if isToday {
+                shape.strokeBorder(theme.primaryText.opacity(0.7), lineWidth: 1.5)
+            }
         }
     }
 }

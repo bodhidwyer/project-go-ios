@@ -58,6 +58,7 @@ struct TodayView: View {
                 .padding(.bottom, Space.xl)
             }
             .scrollIndicators(.hidden)
+            .fixtureScrollAnchor()
             .background { AmbientBackdrop(tints: [theme.sleep, theme.recovery, theme.strain]) }
             .refreshable { await refreshAll() }
             .toolbar(.hidden, for: .navigationBar)

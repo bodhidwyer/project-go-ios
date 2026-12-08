@@ -12,7 +12,8 @@ struct AchievementsView: View {
 
     @State private var selected: AchievementDefinition?
 
-    private let columns = [GridItem(.adaptive(minimum: 104), spacing: Space.m)]
+    private let columns = [GridItem(.flexible(), spacing: Space.s), GridItem(.flexible(), spacing: Space.s), GridItem(.flexible(), spacing: Space.s)]
+    private let categories: [AchievementDefinition.Category] = [.steps, .streak, .water, .plan]
 
     var body: some View {
         let unlocked = AchievementHistory.unlocks(
@@ -22,31 +23,103 @@ struct AchievementsView: View {
             planEvents: plans.milestones(steps: activity.dailySteps)
         )
         ScrollView {
-            VStack(alignment: .leading, spacing: Space.l) {
-                Text("\(unlocked.count) of \(AchievementCatalogue.all.count) earned")
-                    .font(Typography.label)
-                    .foregroundStyle(theme.canvasSecondaryText)
-                LazyVGrid(columns: columns, spacing: Space.l) {
-                    ForEach(AchievementCatalogue.all) { badge in
-                        Button {
-                            selected = badge
-                        } label: {
-                            BadgeView(definition: badge, unlockedOn: unlocked[badge.id])
+            VStack(spacing: Space.s) {
+                summary(unlocked)
+                ForEach(categories, id: \.self) { category in
+                    let badges = AchievementCatalogue.all.filter { $0.category == category }
+                    if !badges.isEmpty {
+                        Card {
+                            VStack(alignment: .leading, spacing: Space.m) {
+                                CardTitle(title: category.title, symbol: category.symbol, tint: category.tint(theme)) {
+                                    Text("\(badges.filter { unlocked[$0.id] != nil }.count) of \(badges.count)")
+                                        .font(Typography.caption)
+                                        .foregroundStyle(theme.secondaryText)
+                                }
+                                LazyVGrid(columns: columns, spacing: Space.m) {
+                                    ForEach(badges) { badge in
+                                        Button {
+                                            selected = badge
+                                        } label: {
+                                            BadgeView(definition: badge, unlockedOn: unlocked[badge.id])
+                                        }
+                                        .buttonStyle(CardButtonStyle())
+                                    }
+                                }
+                            }
                         }
-                        .buttonStyle(.plain)
                     }
                 }
             }
-            .padding(.horizontal, Space.page)
-            .padding(.bottom, Space.xxl)
+            .padding(.horizontal, Space.m)
+            .padding(.bottom, Space.xl)
         }
         .scrollIndicators(.hidden)
-        .background { AmbientBackdrop(tints: [theme.activity, theme.recovery, theme.sleep]) }
+        .background { AmbientBackdrop(tints: [theme.highlight, theme.activity, theme.hydration]) }
         .navigationTitle("Achievements")
         .sheet(item: $selected) { badge in
             BadgeDetail(definition: badge, unlockedOn: unlocked[badge.id])
                 .presentationDetents([.medium])
                 .environment(\.theme, theme)
+        }
+    }
+
+    private func summary(_ unlocked: [String: DayKey]) -> some View {
+        let total = AchievementCatalogue.all.count
+        let latest = unlocked.max { $0.value < $1.value }.flatMap { entry in
+            AchievementCatalogue.definition(id: entry.key).map { (badge: $0, day: entry.value) }
+        }
+        return Card {
+            VStack(alignment: .leading, spacing: Space.s) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text("\(unlocked.count)")
+                        .font(Typography.hero(44))
+                        .foregroundStyle(theme.primaryText)
+                    Text("of \(total) earned")
+                        .font(Typography.label)
+                        .foregroundStyle(theme.secondaryText)
+                }
+                .accessibilityElement(children: .combine)
+                ProgressCapsule(fraction: Double(unlocked.count) / Double(max(total, 1)), tint: theme.highlight, height: 7)
+                if let latest {
+                    Text("Latest: \(latest.badge.title), \(latest.day.startDate().formatted(.dateTime.day().month(.wide)))")
+                        .font(Typography.caption)
+                        .foregroundStyle(theme.secondaryText)
+                } else {
+                    Text("Badges come from your own history, so there's nothing to tick off by hand.")
+                        .font(Typography.caption)
+                        .foregroundStyle(theme.secondaryText)
+                }
+            }
+        }
+        .padding(.top, Space.xs)
+    }
+}
+
+extension AchievementDefinition.Category {
+    var title: String {
+        switch self {
+        case .steps: "Steps"
+        case .water: "Water"
+        case .streak: "Streaks"
+        case .plan: "Walking plans"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .steps: "figure.walk"
+        case .water: "drop.fill"
+        case .streak: "flame.fill"
+        case .plan: "map.fill"
+        }
+    }
+
+    func tint(_ theme: Theme) -> Color {
+        switch self {
+        case .steps: theme.activity
+        case .water: theme.hydration
+        case .streak: theme.highlight
+        case .plan: theme.recovery
         }
     }
 }
@@ -71,42 +144,73 @@ enum AchievementHistory {
 struct BadgeView: View {
     let definition: AchievementDefinition
     let unlockedOn: DayKey?
+    var size: CGFloat = 72
 
     @Environment(\.theme) private var theme
 
     var body: some View {
         let earned = unlockedOn != nil
-        VStack(spacing: Space.s) {
-            ZStack {
-                Hexagon()
-                    .fill(earned ? tint : theme.sheet)
-                Hexagon()
-                    .strokeBorder(earned ? tint : theme.rule, lineWidth: 2)
-                Image(systemName: earned ? definition.symbol : "lock.fill")
-                    .font(.system(size: 28, weight: .bold))
-                    .foregroundStyle(earned ? theme.onAccent : theme.secondaryText)
-            }
-            .frame(width: 84, height: 92)
+        VStack(spacing: Space.xs) {
+            BadgeMedallion(symbol: definition.symbol, tint: definition.category.tint(theme), earned: earned, size: size)
             Text(definition.title)
-                .font(Typography.caption.weight(.bold))
-                .foregroundStyle(earned ? theme.canvasText : theme.canvasSecondaryText)
+                .font(Typography.caption.weight(.semibold))
+                .foregroundStyle(earned ? theme.primaryText : theme.secondaryText)
                 .multilineTextAlignment(.center)
                 .lineLimit(2, reservesSpace: true)
         }
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(definition.title)
         .accessibilityValue(earned ? "Earned" : "Not earned yet")
         .accessibilityHint(definition.detail)
         .accessibilityAddTraits(.isButton)
     }
+}
 
-    private var tint: Color {
-        switch definition.category {
-        case .steps: theme.activity
-        case .water: theme.hydration
-        case .streak: theme.highlight
-        case .plan: theme.success
+/// A round medal. Earned ones glow in their colour; locked ones are a
+/// dashed outline with the symbol faded and a small lock.
+struct BadgeMedallion: View {
+    let symbol: String
+    let tint: Color
+    let earned: Bool
+    var size: CGFloat = 72
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        ZStack {
+            if earned {
+                Circle()
+                    .fill(RadialGradient(
+                        colors: [tint.opacity(theme.colorScheme == .dark ? 0.42 : 0.26), tint.opacity(0.08)],
+                        center: .center, startRadius: 0, endRadius: size * 0.55
+                    ))
+                Circle()
+                    .strokeBorder(
+                        AngularGradient(colors: [tint.opacity(0.45), tint, tint.opacity(0.45)], center: .center),
+                        lineWidth: max(2, size * 0.045)
+                    )
+                Image(systemName: symbol)
+                    .font(.system(size: size * 0.36, weight: .semibold))
+                    .foregroundStyle(tint)
+                    .shadow(color: tint.opacity(0.55), radius: size * 0.1)
+            } else {
+                Circle()
+                    .fill(theme.primaryText.opacity(theme.colorScheme == .dark ? 0.05 : 0.04))
+                Circle()
+                    .strokeBorder(theme.secondaryText.opacity(0.4), style: StrokeStyle(lineWidth: 1.5, dash: [3, 4]))
+                Image(systemName: symbol)
+                    .font(.system(size: size * 0.34, weight: .semibold))
+                    .foregroundStyle(theme.tertiaryText.opacity(0.55))
+                Image(systemName: "lock.fill")
+                    .font(.system(size: size * 0.13, weight: .bold))
+                    .foregroundStyle(theme.secondaryText)
+                    .frame(width: size * 0.3, height: size * 0.3)
+                    .background(theme.cardRaised, in: Circle())
+                    .offset(x: size * 0.34, y: size * 0.34)
+            }
         }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 
@@ -116,52 +220,35 @@ private struct BadgeDetail: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        VStack(spacing: Space.l) {
-            BadgeView(definition: definition, unlockedOn: unlockedOn)
-                .accessibilityHidden(true)
+        let tint = definition.category.tint(theme)
+        VStack(spacing: Space.m) {
+            BadgeMedallion(symbol: definition.symbol, tint: tint, earned: unlockedOn != nil, size: 112)
+                .padding(.top, Space.l)
+            Text(definition.title)
+                .font(.system(.title2, weight: .bold))
+                .foregroundStyle(theme.primaryText)
             Text(definition.detail)
-                .font(Typography.label)
-                .foregroundStyle(theme.canvasText)
+                .font(Typography.body)
+                .foregroundStyle(theme.secondaryText)
                 .multilineTextAlignment(.center)
-            if let unlockedOn {
-                Text("Earned \(unlockedOn.startDate().formatted(date: .long, time: .omitted))")
-                    .font(Typography.caption)
-                    .foregroundStyle(theme.canvasSecondaryText)
-            } else {
-                Text("Not earned yet")
-                    .font(Typography.caption)
-                    .foregroundStyle(theme.canvasSecondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            Group {
+                if let unlockedOn {
+                    Label("Earned \(unlockedOn.startDate().formatted(date: .long, time: .omitted))", systemImage: "checkmark.seal.fill")
+                        .foregroundStyle(tint)
+                } else {
+                    Label("Not earned yet", systemImage: "lock.fill")
+                        .foregroundStyle(theme.secondaryText)
+                }
             }
+            .font(.system(.subheadline, weight: .semibold))
+            .padding(.horizontal, Space.m)
+            .padding(.vertical, Space.xs)
+            .glassSurface(in: Capsule(), fallback: theme.cardRaised)
+            Spacer(minLength: 0)
         }
-        .padding(Space.xl)
+        .padding(.horizontal, Space.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background { AmbientBackdrop(tints: [theme.activity, theme.recovery, theme.sleep]) }
-    }
-}
-
-/// Pointed-top hexagon, the badge outline.
-struct Hexagon: InsettableShape {
-    var inset: CGFloat = 0
-
-    func path(in rect: CGRect) -> Path {
-        let r = rect.insetBy(dx: inset, dy: inset)
-        let points = [
-            CGPoint(x: r.midX, y: r.minY),
-            CGPoint(x: r.maxX, y: r.minY + r.height * 0.25),
-            CGPoint(x: r.maxX, y: r.minY + r.height * 0.75),
-            CGPoint(x: r.midX, y: r.maxY),
-            CGPoint(x: r.minX, y: r.minY + r.height * 0.75),
-            CGPoint(x: r.minX, y: r.minY + r.height * 0.25),
-        ]
-        var path = Path()
-        path.addLines(points)
-        path.closeSubpath()
-        return path
-    }
-
-    func inset(by amount: CGFloat) -> Hexagon {
-        var copy = self
-        copy.inset += amount
-        return copy
+        .background { AmbientBackdrop(tints: [tint, tint.opacity(0.5), theme.canvas]) }
     }
 }

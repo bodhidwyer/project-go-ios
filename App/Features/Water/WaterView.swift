@@ -62,6 +62,7 @@ struct WaterView: View {
             .padding(.bottom, 96)
         }
         .scrollIndicators(.hidden)
+        .fixtureScrollAnchor()
         .background { AmbientBackdrop(tints: [theme.hydration, theme.sleep, theme.hydration]) }
         .navigationTitle("Water")
         .navigationBarTitleDisplayMode(.inline)

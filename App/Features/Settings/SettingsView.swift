@@ -175,12 +175,17 @@ private struct ProfileHeader: View {
             }
             HStack(spacing: Space.s) {
                 ProfileStat(symbol: "figure.walk", tint: theme.activity, value: compact(stepsThisYear), label: "Steps this year")
-                ProfileStat(symbol: "moon.fill", tint: theme.sleep, value: average(sleep), label: "Sleep, 2-week average")
+                ProfileStat(symbol: "moon.fill", tint: theme.sleep, value: average(sleep), label: "Average sleep")
             }
             HStack(spacing: Space.s) {
-                ProfileStat(symbol: "bolt.heart.fill", tint: theme.recovery, value: average(recovery), label: "Recovery, 2-week average")
+                ProfileStat(symbol: "bolt.heart.fill", tint: theme.recovery, value: average(recovery), label: "Average recovery")
                 ProfileStat(symbol: "calendar", tint: theme.hydration, value: "\(activity.dailySteps.count)", label: "Days of history")
             }
+            Text("Averages cover the last two weeks.")
+                .font(Typography.caption)
+                .foregroundStyle(theme.tertiaryText)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Space.xxs)
         }
         .padding(.vertical, Space.xs)
     }
@@ -223,8 +228,8 @@ private struct ProfileStat: View {
                 Text(label)
                     .font(Typography.caption)
                     .foregroundStyle(theme.secondaryText)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.85)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             Spacer(minLength: 0)
         }

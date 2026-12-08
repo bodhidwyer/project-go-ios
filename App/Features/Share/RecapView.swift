@@ -6,6 +6,7 @@ struct RecapView: View {
     @Environment(Preferences.self) private var preferences
     @Environment(ActivityStore.self) private var activity
     @Environment(HydrationStore.self) private var hydration
+    @Environment(ScoresStore.self) private var scores
     @Environment(\.theme) private var theme
 
     @State private var kind: PeriodKind = .week
@@ -22,8 +23,9 @@ struct RecapView: View {
                 .pickerStyle(.segmented)
 
                 card
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Radius.control, style: .continuous).strokeBorder(theme.rule))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(theme.primaryText.opacity(0.08)))
+                    .shadow(color: .black.opacity(theme.colorScheme == .dark ? 0.5 : 0.12), radius: 24, y: 12)
                     .scaleEffect(previewScale, anchor: .top)
                     .frame(height: ShareCard.size.height * previewScale)
                     .accessibilityElement(children: .combine)
@@ -32,7 +34,7 @@ struct RecapView: View {
                     ShareLink(item: image, preview: SharePreview(title, image: image)) {
                         Label("Share", systemImage: "square.and.arrow.up")
                     }
-                    .buttonStyle(PrimaryButtonStyle(tint: theme.activity))
+                    .buttonStyle(PrimaryButtonStyle(tint: theme.buttonFill, label: theme.onButton))
                 }
                 Text("The image only includes what's on the card. Nothing is uploaded by the app.")
                     .font(Typography.caption)
@@ -76,8 +78,23 @@ struct RecapView: View {
             theme: theme,
             volumeUnit: preferences.snapshot.volumeUnit,
             distanceText: kind == .day ? distance : nil,
-            stepGoal: preferences.stepGoal()
+            stepGoal: preferences.stepGoal(),
+            scores: scoreSummary(for: period, today: today)
         )
+    }
+
+    /// The day's scores on a day card, the averages on a week card. A year
+    /// card leaves them out: strain is only kept for the last two weeks.
+    private func scoreSummary(for period: Period, today: DayKey) -> [ScoreKind: Int] {
+        guard kind != .year else { return [:] }
+        var result: [ScoreKind: Int] = [:]
+        for scoreKind in ScoreKind.allCases {
+            let series = scores.series(scoreKind)
+            let values = period.days.days().filter { $0 <= today }.compactMap { series[$0] }
+            guard !values.isEmpty else { continue }
+            result[scoreKind] = Int((values.reduce(0, +) / Double(values.count)).rounded())
+        }
+        return result
     }
 
     private func render(_ card: ShareCard) -> Image? {
