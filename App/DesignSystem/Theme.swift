@@ -121,3 +121,15 @@ extension EnvironmentValues {
         set { self[ThemeKey.self] = newValue }
     }
 }
+
+extension Theme {
+    // Variants for content sitting on the sheet rather than the canvas.
+    // Signal's canvas accents are pastel so they read on a saturated blue
+    // field; on its light sheet they wash out, so the sheet gets deeper ones.
+
+    var sheetActivity: Color { id == .signal ? Color(hex: 0x2B2CF5) : activity }
+    var sheetHydration: Color { id == .signal ? Color(hex: 0x0A6FD6) : hydration }
+    var sheetRule: Color { id == .signal ? Color(hex: 0xE4E2DA) : rule }
+    /// Label colour on a filled sheet accent.
+    var sheetOnAccent: Color { id == .signal ? .white : onAccent }
+}

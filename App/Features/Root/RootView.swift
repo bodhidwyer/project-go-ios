@@ -14,7 +14,9 @@ struct RootView: View {
     var body: some View {
         let theme = preferences.theme
         Group {
-            if preferences.snapshot.hasCompletedOnboarding {
+            if let screen = fixtureScreen {
+                NavigationStack { screen }
+            } else if preferences.snapshot.hasCompletedOnboarding {
                 TabView(selection: $tab) {
                     TodayView()
                         .tabItem { Label("Today", systemImage: "figure.walk") }
@@ -70,6 +72,21 @@ struct RootView: View {
             await hydration.importFromHealth()
             await hydration.syncPendingToHealth()
         }
+    }
+
+    /// Screenshot runs can open a pushed screen directly with -PGScreen.
+    private var fixtureScreen: AnyView? {
+        #if DEBUG
+        guard LaunchFixtures.isActive else { return nil }
+        switch UserDefaults.standard.string(forKey: "PGScreen") {
+        case "streak": return AnyView(StreaksView())
+        case "achievements": return AnyView(AchievementsView())
+        case "recap": return AnyView(RecapView())
+        default: return nil
+        }
+        #else
+        return nil
+        #endif
     }
 
     private var goalMetToday: Bool {

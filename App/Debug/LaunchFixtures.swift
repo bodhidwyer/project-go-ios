@@ -47,7 +47,9 @@ enum LaunchFixtures {
         for offset in 1...20 {
             let day = today.adding(days: -offset, calendar: calendar).startDate(in: calendar)
             let total = 1_800 + Double((offset * 37) % 900)
-            hydration.log(millilitres: total, at: day.addingTimeInterval(12 * 3_600))
+            // Two drinks a day: one entry can't exceed 2 litres.
+            hydration.log(millilitres: (total / 2).rounded(), at: day.addingTimeInterval(10 * 3_600))
+            hydration.log(millilitres: (total / 2).rounded(), at: day.addingTimeInterval(16 * 3_600))
         }
 
         let request = WalkingPlanRequest(targetDailySteps: 10_000, weeks: 6, availableMinutesPerDay: 30, pace: .steady)

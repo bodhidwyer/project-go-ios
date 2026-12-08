@@ -112,7 +112,7 @@ struct StreaksView: View {
                     }
                     .accessibilityElement(children: .combine)
                     if run.start != summary.history.last?.start {
-                        Divider().overlay(theme.rule)
+                        Divider().overlay(theme.sheetRule)
                     }
                 }
             }

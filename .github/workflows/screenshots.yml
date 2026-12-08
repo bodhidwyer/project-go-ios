@@ -76,6 +76,14 @@ jobs:
               xcrun simctl io "$UDID" screenshot "shots/${theme}-${tab}.png"
             done
           done
+          for theme in night signal; do
+            for screen in streak achievements recap; do
+              xcrun simctl terminate "$UDID" dev.projectgo.app 2>/dev/null || true
+              xcrun simctl launch "$UDID" dev.projectgo.app -PGFixtures -PGTheme "$theme" -PGScreen "$screen"
+              sleep 6
+              xcrun simctl io "$UDID" screenshot "shots/${theme}-${screen}.png"
+            done
+          done
           ls -la shots
 
       - name: Crash reports

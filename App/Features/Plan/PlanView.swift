@@ -159,7 +159,7 @@ private struct ActivePlanSection: View {
         HStack(spacing: Space.s) {
             if plan.status == .paused {
                 Button("Resume") { plans.resume(plan); Haptics.commit() }
-                    .buttonStyle(ChipButtonStyle(tint: theme.activity))
+                    .buttonStyle(ChipButtonStyle(tint: theme.sheetActivity, label: theme.sheetOnAccent))
             } else {
                 Button("Pause") { plans.pause(plan); Haptics.tick() }
                     .buttonStyle(ChipButtonStyle(tint: theme.primaryText, isSelected: false))
@@ -207,16 +207,14 @@ struct PlanWeeksChart: View {
         }
         .chartYAxis {
             AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { _ in
-                AxisGridLine().foregroundStyle(theme.rule)
+                AxisGridLine().foregroundStyle(onCanvas ? theme.rule : theme.sheetRule)
                 AxisValueLabel().foregroundStyle(text)
             }
         }
     }
 
-    /// On the light sheets of Paper and Signal the bright canvas accent is
-    /// too pale, so charts on the sheet use the primary text colour instead.
     private var accent: Color {
-        onCanvas || theme.colorScheme == .dark ? theme.activity : theme.primaryText
+        onCanvas ? theme.activity : theme.sheetActivity
     }
 }
 

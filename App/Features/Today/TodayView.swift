@@ -128,9 +128,9 @@ struct TodayView: View {
                 )
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Divider().overlay(theme.rule)
+            Divider().overlay(theme.sheetRule)
             WaterStrip()
-            Divider().overlay(theme.rule)
+            Divider().overlay(theme.sheetRule)
             WalkSuggestionRow(remainingSteps: Int(stepProgress.remaining))
         }
         .padding(Space.page)
@@ -224,10 +224,10 @@ private struct WaterStrip: View {
                 } label: {
                     Label(VolumeFormat.short(quickAdd, unit), systemImage: "plus")
                 }
-                .buttonStyle(ChipButtonStyle(tint: theme.hydration))
+                .buttonStyle(ChipButtonStyle(tint: theme.sheetHydration, label: theme.sheetOnAccent))
                 .accessibilityLabel("Log \(VolumeFormat.spoken(quickAdd, unit)) of water")
             }
-            TrackBar(fraction: progress.fraction, tint: theme.hydration, track: theme.rule, segments: 16, height: 8)
+            TrackBar(fraction: progress.fraction, tint: theme.sheetHydration, track: theme.sheetRule, segments: 16, height: 8)
         }
     }
 }

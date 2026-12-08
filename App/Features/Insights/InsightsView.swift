@@ -34,6 +34,7 @@ struct InsightsView: View {
                     periodHeader
                     InsightsChart(
                         bars: bars,
+                        domain: chartDomain,
                         unit: kind == .year ? .month : .day,
                         goal: goalLine,
                         tint: metric == .steps ? theme.activity : theme.hydration,
@@ -119,6 +120,14 @@ struct InsightsView: View {
             let met = GoalProgress(value: value, goal: goals.goal(on: day)).isComplete
             return .init(date: day.startDate(in: calendar), value: value, metGoal: met)
         }
+    }
+
+    /// The whole period, so a week with two days of data still draws seven
+    /// slots instead of two fat bars.
+    private var chartDomain: ClosedRange<Date> {
+        let start = period.days.lowerBound.startDate(in: calendar)
+        let end = period.days.upperBound.adding(days: 1, calendar: calendar).startDate(in: calendar)
+        return start...end
     }
 
     private var goalLine: Double {
@@ -255,10 +264,10 @@ struct InsightsView: View {
                     Metric(value: summary.recordedDays > 0 ? "\(summary.goalDays) of \(summary.recordedDays)" : nil, unit: nil, label: "Goal days")
                 }
             }
-            Divider().overlay(theme.rule)
+            Divider().overlay(theme.sheetRule)
             comparison(change: change, summary: summary)
             if metric == .steps {
-                Divider().overlay(theme.rule)
+                Divider().overlay(theme.sheetRule)
                 records
             }
         }
@@ -315,6 +324,7 @@ struct InsightsChart: View {
     }
 
     let bars: [Bar]
+    let domain: ClosedRange<Date>
     let unit: Calendar.Component
     let goal: Double
     let tint: Color
@@ -342,9 +352,10 @@ struct InsightsChart: View {
             }
         }
         .chartXSelection(value: $selection)
+        .chartXScale(domain: domain)
         .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: unit == .month ? 12 : 7)) { _ in
-                AxisValueLabel(format: unit == .month ? .dateTime.month(.narrow) : .dateTime.day())
+            AxisMarks(values: axisValues) { _ in
+                AxisValueLabel(format: axisFormat, centered: true)
                     .foregroundStyle(theme.canvasSecondaryText)
             }
         }
@@ -365,6 +376,20 @@ struct InsightsChart: View {
                     .foregroundStyle(theme.canvasSecondaryText)
             }
         }
+    }
+
+    private var dayCount: Int {
+        Calendar.current.dateComponents([.day], from: domain.lowerBound, to: domain.upperBound).day ?? 7
+    }
+
+    private var axisValues: AxisMarkValues {
+        if unit == .month { return .stride(by: .month) }
+        return dayCount <= 7 ? .stride(by: .day) : .stride(by: .day, count: 7)
+    }
+
+    private var axisFormat: Date.FormatStyle {
+        if unit == .month { return .dateTime.month(.narrow) }
+        return dayCount <= 7 ? .dateTime.weekday(.narrow) : .dateTime.day()
     }
 
     private func barColor(_ bar: Bar) -> Color {

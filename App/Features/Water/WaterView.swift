@@ -93,12 +93,12 @@ struct WaterView: View {
                             selectedServing = amount
                             Haptics.tick()
                         }
-                        .buttonStyle(ChipButtonStyle(tint: theme.hydration, isSelected: amount == serving))
+                        .buttonStyle(ChipButtonStyle(tint: theme.sheetHydration, isSelected: amount == serving, label: theme.sheetOnAccent))
                     }
                     Button { showingCustom = true } label: {
                         Image(systemName: "slider.horizontal.3")
                     }
-                    .buttonStyle(ChipButtonStyle(tint: theme.hydration, isSelected: false))
+                    .buttonStyle(ChipButtonStyle(tint: theme.sheetHydration, isSelected: false))
                     .accessibilityLabel("Custom amount")
                 }
             }
@@ -109,7 +109,7 @@ struct WaterView: View {
                 Haptics.commit()
                 offerUndo()
             }
-            .buttonStyle(PrimaryButtonStyle(tint: theme.hydration))
+            .buttonStyle(PrimaryButtonStyle(tint: theme.sheetHydration, label: theme.sheetOnAccent))
 
             if let error = hydration.lastError {
                 Text(error).font(Typography.caption).foregroundStyle(theme.warning)
@@ -125,7 +125,7 @@ struct WaterView: View {
                 VStack(spacing: 0) {
                     ForEach(entries) { entry in
                         entryRow(entry)
-                        if entry.id != entries.last?.id { Divider().overlay(theme.rule) }
+                        if entry.id != entries.last?.id { Divider().overlay(theme.sheetRule) }
                     }
                 }
             }
