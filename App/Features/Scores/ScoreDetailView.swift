@@ -52,7 +52,7 @@ struct ScoreDetailView: View {
             .padding(.bottom, Space.xl)
         }
         .scrollIndicators(.hidden)
-        .background(theme.canvas.ignoresSafeArea())
+        .background { AmbientBackdrop(tints: [kind.tint(theme), kind.tint(theme).opacity(0.6), theme.canvas]) }
         .navigationTitle(kind.title)
         .navigationBarTitleDisplayMode(.inline)
     }

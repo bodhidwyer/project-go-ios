@@ -10,7 +10,7 @@ struct Card<Content: View>: View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(theme.card, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .glassSurface(in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous), fallback: theme.card)
     }
 }
 
@@ -69,7 +69,8 @@ struct GroupLabel: View {
 }
 
 /// Removes the default blue tint and press dimming from tappable cards,
-/// and gives them a small press-in instead.
+/// and gives them a small press-in instead. (Glass cards also get the
+/// system's own touch response on iOS 26 through `interactive`.)
 struct CardButtonStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func makeBody(configuration: Configuration) -> some View {

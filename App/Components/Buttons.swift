@@ -15,7 +15,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .font(.system(.headline, weight: .bold))
             .foregroundStyle(label ?? theme.onAccent)
             .frame(maxWidth: .infinity, minHeight: 54)
-            .background(tint.opacity(isEnabled ? 1 : 0.4), in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+            .glassSurface(in: Capsule(), tint: tint.opacity(isEnabled ? 1 : 0.4), interactive: true, fallback: tint.opacity(isEnabled ? 1 : 0.4))
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
             .animation(Motion.press, value: configuration.isPressed)
     }
@@ -35,9 +35,7 @@ struct ChipButtonStyle: ButtonStyle {
             .padding(.horizontal, Space.m)
             .frame(minHeight: 44)
             .foregroundStyle(isSelected ? (label ?? theme.onAccent) : tint)
-            .background(
-                Capsule().fill(isSelected ? tint : tint.opacity(0.14))
-            )
+            .glassSurface(in: Capsule(), tint: isSelected ? tint : tint.opacity(0.18), interactive: true, fallback: isSelected ? tint : tint.opacity(0.14))
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.94 : 1)
             .animation(Motion.press, value: configuration.isPressed)
     }

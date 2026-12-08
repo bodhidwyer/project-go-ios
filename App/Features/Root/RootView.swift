@@ -20,20 +20,15 @@ struct RootView: View {
                 NavigationStack { screen }
             } else if preferences.snapshot.hasCompletedOnboarding {
                 TabView(selection: $router.tab) {
-                    TodayView()
-                        .tabItem { Label("Today", systemImage: "circle.circle") }
-                        .tag(AppTab.today)
-                    InsightsView()
-                        .tabItem { Label("Trends", systemImage: "chart.bar.xaxis") }
-                        .tag(AppTab.trends)
-                    CoachView()
-                        .tabItem { Label("Coach", systemImage: "sparkles") }
-                        .tag(AppTab.coach)
-                    SettingsView()
-                        .tabItem { Label("You", systemImage: "person.crop.circle") }
-                        .tag(AppTab.you)
+                    Tab("Today", systemImage: "circle.circle", value: AppTab.today) { TodayView() }
+                    Tab("Trends", systemImage: "chart.bar.xaxis", value: AppTab.trends) { InsightsView() }
+                    Tab("You", systemImage: "person.crop.circle", value: AppTab.you) { SettingsView() }
+                    // The coach sits apart from the other tabs as its own
+                    // glass button on iOS 27.
+                    Tab("Coach", systemImage: "sparkles", value: AppTab.coach, role: Self.coachRole) { CoachView() }
                 }
                 .tint(theme.primaryText)
+                .tabBarMinimizeBehavior(.onScrollDown)
             } else {
                 OnboardingView()
             }
@@ -102,5 +97,11 @@ struct RootView: View {
 
     private var widgetSnapshot: WidgetSnapshot {
         WidgetBridge.snapshot(preferences: preferences, activity: activity, hydration: hydration, plans: plans)
+    }
+}
+
+extension RootView {
+    static var coachRole: TabRole? {
+        if #available(iOS 27, *) { .prominent } else { nil }
     }
 }

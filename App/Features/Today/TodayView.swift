@@ -39,7 +39,7 @@ struct TodayView: View {
                 .padding(.bottom, Space.xl)
             }
             .scrollIndicators(.hidden)
-            .background(theme.canvas.ignoresSafeArea())
+            .background { AmbientBackdrop(tints: [theme.sleep, theme.recovery, theme.strain]) }
             .refreshable { await refreshAll() }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: TodayRoute.self) { route in
@@ -87,7 +87,7 @@ struct TodayView: View {
                 .foregroundStyle(streak.current > 0 ? theme.strain : theme.secondaryText)
                 .padding(.horizontal, Space.s)
                 .frame(minHeight: 36)
-                .background(theme.card, in: Capsule())
+                .glassSurface(in: Capsule(), interactive: true, fallback: theme.card)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
@@ -146,9 +146,9 @@ private struct BriefCard: View {
                     }
                     .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(theme.primaryText)
-                    .padding(.horizontal, Space.s)
+                    .padding(.horizontal, Space.m)
                     .frame(minHeight: 44)
-                    .background(theme.cardRaised, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+                    .glassSurface(in: Capsule(), tint: theme.recovery.opacity(0.25), interactive: true, fallback: theme.cardRaised)
                 }
                 .buttonStyle(CardButtonStyle())
                 .padding(.top, Space.xxs)
@@ -278,8 +278,8 @@ private struct WaterCard: View {
                     Label(VolumeFormat.short(serving, unit), systemImage: "plus")
                         .font(.system(.subheadline, weight: .semibold))
                         .frame(maxWidth: .infinity, minHeight: 40)
-                        .foregroundStyle(theme.hydration)
-                        .background(theme.hydration.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .foregroundStyle(theme.primaryText)
+                        .glassSurface(in: Capsule(), tint: theme.hydration.opacity(0.45), interactive: true, fallback: theme.hydration.opacity(0.14))
                 }
                 .buttonStyle(CardButtonStyle())
                 .accessibilityLabel("Log \(VolumeFormat.spoken(serving, unit)) of water")

@@ -31,7 +31,7 @@ struct CoachView: View {
                     CoachSetup()
                 }
             }
-            .background(theme.canvas.ignoresSafeArea())
+            .background { AmbientBackdrop(tints: [theme.recovery, theme.sleep, theme.hydration]) }
             .navigationTitle("Coach")
             .toolbar {
                 if coach.hasKey {
@@ -122,7 +122,7 @@ struct CoachView: View {
                         }
                         .padding(.horizontal, Space.m)
                         .frame(minHeight: 48)
-                        .background(theme.card, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+                        .glassSurface(in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous), interactive: true, fallback: theme.card)
                     }
                     .buttonStyle(CardButtonStyle())
                 }
@@ -138,8 +138,8 @@ struct CoachView: View {
                 .focused($inputFocused)
                 .padding(.horizontal, Space.m)
                 .padding(.vertical, 11)
-                .background(theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .foregroundStyle(theme.primaryText)
+                .glassSurface(in: RoundedRectangle(cornerRadius: 22, style: .continuous), interactive: true, fallback: theme.card)
             Button {
                 let text = draft
                 draft = ""
@@ -147,16 +147,15 @@ struct CoachView: View {
             } label: {
                 Image(systemName: "arrow.up")
                     .font(.system(.body, weight: .bold))
-                    .foregroundStyle(theme.onButton)
+                    .foregroundStyle(canSend ? Color.black : theme.secondaryText)
                     .frame(width: 44, height: 44)
-                    .background(theme.buttonFill.opacity(canSend ? 1 : 0.3), in: Circle())
+                    .glassSurface(in: Circle(), tint: theme.recovery.opacity(canSend ? 0.9 : 0.25), interactive: true, fallback: theme.buttonFill.opacity(canSend ? 1 : 0.3))
             }
             .disabled(!canSend)
             .accessibilityLabel("Send")
         }
         .padding(.horizontal, Space.m)
         .padding(.vertical, Space.xs)
-        .background(theme.canvas)
     }
 
     private var canSend: Bool {
@@ -204,11 +203,11 @@ private struct Bubble: View {
             if mine { Spacer(minLength: 48) }
             Text(LocalizedStringKey(turn.text))
                 .font(Typography.body)
-                .foregroundStyle(mine ? theme.onButton : theme.primaryText)
+                .foregroundStyle(theme.primaryText)
                 .textSelection(.enabled)
                 .padding(.horizontal, Space.m)
                 .padding(.vertical, Space.s)
-                .background(mine ? theme.buttonFill : theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .glassSurface(in: RoundedRectangle(cornerRadius: 20, style: .continuous), tint: mine ? theme.recovery.opacity(0.55) : nil, fallback: mine ? theme.buttonFill : theme.card)
             if !mine { Spacer(minLength: 32) }
         }
         .accessibilityElement(children: .combine)
@@ -233,7 +232,7 @@ private struct TypingIndicator: View {
             }
             .padding(.horizontal, Space.m)
             .padding(.vertical, 14)
-            .background(theme.card, in: Capsule())
+            .glassSurface(in: Capsule(), fallback: theme.card)
         }
         .accessibilityLabel("Coach is typing")
     }
