@@ -11,7 +11,12 @@ import ProjectGoKit
 enum LaunchFixtures {
     static var isActive: Bool {
         ProcessInfo.processInfo.arguments.contains("-PGFixtures")
+            || UserDefaults.standard.bool(forKey: toggleKey)
     }
+
+    /// Set from the Debug-only switch in Settings, for testers using a
+    /// browser simulator that can't pass launch arguments.
+    static let toggleKey = "PGFixturesEnabled"
 
     /// Theme to start in, from `-PGTheme night|paper|signal|focus`.
     static var themeID: Theme.ID {

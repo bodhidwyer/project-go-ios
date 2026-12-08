@@ -30,6 +30,9 @@ struct SettingsView: View {
                 WalkSuggestionsSection()
                 health
                 about
+                #if DEBUG
+                TestBuildSection()
+                #endif
             }
             .scrollContentBackground(.hidden)
             .background(theme.canvas.ignoresSafeArea())
@@ -253,3 +256,24 @@ private struct WalkSuggestionsSection: View {
         return date.formatted(date: .omitted, time: .shortened)
     }
 }
+
+#if DEBUG
+/// Only in Debug builds. Lets a tester switch to sample data on a simulator
+/// that has no Health data and can't pass launch arguments.
+private struct TestBuildSection: View {
+    @State private var enabled = UserDefaults.standard.bool(forKey: LaunchFixtures.toggleKey)
+
+    var body: some View {
+        Section {
+            Toggle("Use sample data", isOn: $enabled)
+                .onChange(of: enabled) { _, value in
+                    UserDefaults.standard.set(value, forKey: LaunchFixtures.toggleKey)
+                }
+        } header: {
+            Text("Test build")
+        } footer: {
+            Text("Close and reopen the app to apply. Sample data is made up and never written to Apple Health. This section doesn't exist in release builds.")
+        }
+    }
+}
+#endif
