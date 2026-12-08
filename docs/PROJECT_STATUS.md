@@ -18,6 +18,15 @@ Latest green test run: [47992821943](https://github.com/bodhidwyer/project-go-io
 
 Visual QA: screenshot run [47992825018](https://github.com/bodhidwyer/project-go-ios/actions/runs/47992825018) on `936e23a`, iPhone 16 Pro simulator, iOS 26.2, Debug build with fixture data. Today, Sleep, Recovery, Strain, Water, Plan, Trends, Coach and You in dark and light, plus Streak, Achievements and Recap. Picks in [[QA rebuild 2026-12-08]].
 
+## Liquid Glass (2026-12-08)
+
+Builds now run on GitHub's `xcode-27` runner (macOS 27, Xcode 27.1, iOS 27 SDK), and the minimum is iOS 26 and watchOS 26. Green test run [48012514767](https://github.com/bodhidwyer/project-go-ios/actions/runs/48012514767) and screenshot run [48012517704](https://github.com/bodhidwyer/project-go-ios/actions/runs/48012517704) on `1c62c20`, iPhone 18 Pro simulator, iOS 27.2.
+
+- The tab bar, navigation bars and sheets are system glass. The tab bar shrinks on scroll, and on iOS 27 Coach sits apart as a prominent tab.
+- Cards, buttons, chips, the streak pill and the coach input all use `glassEffect`, through `glassSurface` in `App/DesignSystem/Glass.swift`.
+- Every screen has a soft tinted backdrop (`AmbientBackdrop`), so the glass has colour behind it to bend. It switches off with Reduce Transparency.
+- The screenshot workflow skips two-screen iPhone simulators, because simctl can't choose a display for them.
+
 ## Rebuild (2026-12-08)
 
 The owner found the first build generic and asked for Bevel's level. What changed:
