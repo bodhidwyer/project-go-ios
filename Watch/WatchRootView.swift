@@ -4,11 +4,20 @@ import ProjectGoKit
 struct WatchRootView: View {
     @Environment(WatchModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    @State private var page = WatchRootView.initialPage
+
+    private static var initialPage: Int {
+        #if DEBUG
+        return UserDefaults.standard.string(forKey: "PGPage") == "water" ? 1 : 0
+        #else
+        return 0
+        #endif
+    }
 
     var body: some View {
-        TabView {
-            StepsPage()
-            WaterPage()
+        TabView(selection: $page) {
+            StepsPage().tag(0)
+            WaterPage().tag(1)
         }
         .tabViewStyle(.verticalPage)
         .task { await model.start() }

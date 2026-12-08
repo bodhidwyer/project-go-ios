@@ -109,6 +109,7 @@ targets:
     sources:
       - path: Watch
       - path: WatchShared
+      - path: WatchResources
       - path: App/DesignSystem/Theme.swift
       - path: App/DesignSystem/Tokens.swift
       - path: App/Components/TrackBar.swift
@@ -135,6 +136,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.app.watchkitapp
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         PG_DISPLAY_NAME: "PROJECT GO"
         PG_APP_GROUP: group.dev.projectgo.shared
         SKIP_INSTALL: YES

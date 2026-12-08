@@ -31,6 +31,14 @@ final class WatchModel {
     var waterProgress: GoalProgress { GoalProgress(value: waterMillilitres ?? 0, goal: settings.waterGoal) }
 
     func start() async {
+        #if DEBUG
+        // FIXTURE DATA for simulator screenshots only (-PGFixtures).
+        if ProcessInfo.processInfo.arguments.contains("-PGFixtures") {
+            steps = 6_482
+            waterMillilitres = 1_300
+            return
+        }
+        #endif
         do {
             try await health.requestAccess()
         } catch {
@@ -40,6 +48,9 @@ final class WatchModel {
     }
 
     func refresh() async {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-PGFixtures") { return }
+        #endif
         steps = await health.todaySteps()
         waterMillilitres = await health.todayWaterMillilitres()
     }

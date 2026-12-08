@@ -86,6 +86,28 @@ jobs:
           done
           ls -la shots
 
+      - name: Capture Watch screenshots
+        continue-on-error: true
+        run: |
+          WATCH=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          c = [(r, x) for r, v in d.items() if "watchOS" in r for x in v if "Series" in x["name"] or "Ultra" in x["name"]]
+          c.sort(key=lambda p: p[0])
+          print(c[-1][1]["udid"] if c else "")')
+          if [ -z "$WATCH" ]; then echo "No watch simulator on this runner"; exit 0; fi
+          xcrun simctl boot "$WATCH" || true
+          xcrun simctl bootstatus "$WATCH" -b
+          xcodebuild build -project ProjectGo.xcodeproj -scheme ProjectGoWatch -configuration Debug \
+            -destination "id=$WATCH" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO | tail -5
+          xcrun simctl install "$WATCH" build/dd/Build/Products/Debug-watchsimulator/ProjectGoWatch.app
+          for page in steps water; do
+            xcrun simctl terminate "$WATCH" dev.projectgo.app.watchkitapp 2>/dev/null || true
+            xcrun simctl launch "$WATCH" dev.projectgo.app.watchkitapp -PGFixtures -PGPage "$page"
+            sleep 6
+            xcrun simctl io "$WATCH" screenshot "shots/watch-${page}.png"
+          done
+
       - name: Crash reports
         if: always()
         run: |
