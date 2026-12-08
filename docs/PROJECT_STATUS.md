@@ -34,9 +34,8 @@ Visual QA: screenshot run [47954593337](https://github.com/bodhidwyer/project-go
 ## Next
 
 1. Run on the owner's iPhone (needs Apple Developer membership, $99/year, owner's call).
-2. App icon.
-3. Watch screenshots (add a watch simulator step).
-4. Product film (in `video/`).
+2. Watch icon and Watch screenshots (add a watch simulator step).
+3. Product film: first cut done (`video/`, 60 s, 1080 × 1920). Refresh it after device testing.
 
 ## Decisions
 

@@ -9,7 +9,7 @@ updated: 2026-12-08
 2. **Water from a widget or Siri reaches Apple Health late.** It waits in the app group until the app next opens (see [[ADR-0003 Shared state for widgets, Siri and Watch]]).
 3. **Streak nudge needs the app opened that day** to know the goal is met. Without a launch it still fires.
 4. **WeatherKit needs a paid developer team.** Without it, walk suggestions use sun times and walking hours only.
-5. **App icon missing.** The asset catalog has an empty slot.
+5. **Watch app has no icon yet.** The iPhone icon exists (`docs/design/icon/icon.html` is its source); the Watch target needs its own asset catalog.
 6. **Watch screens not screenshotted yet.**
 
 ## Contrast (WCAG), measured 2026-12-08
