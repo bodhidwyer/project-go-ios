@@ -10,13 +10,13 @@ tags: [status]
 
 ## Works, verified
 
-Latest green test run: [47991747205](https://github.com/bodhidwyer/project-go-ios/actions/runs/47991747205) on commit `1674a77`, 2026-12-08. macOS 15 runner, Xcode 16.4, Swift 6.1.2 (Swift 6 mode), iPhone SE (3rd generation) simulator.
+Latest green test run: [47992821943](https://github.com/bodhidwyer/project-go-ios/actions/runs/47992821943) on commit `936e23a`, 2026-12-08. macOS 15 runner, Xcode 16.4, Swift 6.1.2 (Swift 6 mode), iPhone SE (3rd generation) simulator.
 
 - ProjectGoKit: 79 of 79 tests passed, including 14 new score tests (sleep, recovery, strain, daily brief).
 - App tests: 19 of 19 passed.
 - iPhone app, widgets, Watch app and complications all build.
 
-Visual QA: screenshot run [47991750450](https://github.com/bodhidwyer/project-go-ios/actions/runs/47991750450) on `1674a77`, iPhone 16 Pro simulator, iOS 26.2, Debug build with fixture data. Today, Sleep, Recovery, Strain, Water, Plan, Trends, Coach and You in dark and light, plus Streak, Achievements and Recap.
+Visual QA: screenshot run [47992825018](https://github.com/bodhidwyer/project-go-ios/actions/runs/47992825018) on `936e23a`, iPhone 16 Pro simulator, iOS 26.2, Debug build with fixture data. Today, Sleep, Recovery, Strain, Water, Plan, Trends, Coach and You in dark and light, plus Streak, Achievements and Recap. Picks in [[QA rebuild 2026-12-08]].
 
 ## Rebuild (2026-12-08)
 
