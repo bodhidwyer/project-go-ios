@@ -78,6 +78,29 @@ jobs:
           done
           ls -la shots
 
+      - name: Crash reports
+        if: always()
+        run: |
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/ProjectGo* 2>/dev/null | head -2); do
+            echo "=== $f"
+            python3 - "$f" <<'PY'
+          import json, sys
+          text = open(sys.argv[1]).read()
+          try:
+              header, body = text.split("\n", 1)
+              report = json.loads(body)
+              print(report.get("exception"), report.get("termination"))
+              print(report.get("asi"))
+              thread = next((t for t in report["threads"] if t.get("triggered")), report["threads"][0])
+              images = report["usedImages"]
+              for frame in thread["frames"][:25]:
+                  image = images[frame["imageIndex"]].get("name", "?")
+                  print(image, frame.get("symbol", hex(frame.get("imageOffset", 0))), frame.get("sourceFile", ""), frame.get("sourceLine", ""))
+          except Exception as error:
+              print("raw:", text[:4000])
+          PY
+          done
+
       - name: Publish to qa-screenshots branch
         env:
           SHA: ${{ github.sha }}
