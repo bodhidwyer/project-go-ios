@@ -16,13 +16,15 @@ public struct ActivitySession: Equatable, Sendable, Identifiable {
 
     public enum Intensity: Sendable { case light, moderate, hard }
 
-    /// Rough feel of the session from its average share of heart rate reserve.
+    /// Rough feel of the session from its average share of heart rate
+    /// reserve, using the ACSM bands: under 40% light, 40 to 60% moderate,
+    /// 60% and up vigorous.
     public func intensity(restingHeartRate: Double, maxHeartRate: Double) -> Intensity {
         let reserve = max(maxHeartRate - restingHeartRate, 1)
         let fraction = (averageBPM - restingHeartRate) / reserve
         switch fraction {
         case 0.6...: return .hard
-        case 0.45..<0.6: return .moderate
+        case 0.4..<0.6: return .moderate
         default: return .light
         }
     }

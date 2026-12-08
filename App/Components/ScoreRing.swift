@@ -30,37 +30,43 @@ enum ScoreKind: String, CaseIterable, Identifiable, Hashable {
     }
 }
 
-/// A 0 to 100 score as a ring with the number in the middle. With no value
-/// it draws an empty track and a dash.
+/// A 0 to 100 score as a ring with the number in the middle. The arc fills
+/// with a soft gradient and a lit tip, and the number counts up with it.
+/// With no value it draws a faint track and a dash.
 struct ScoreRing: View {
     let value: Int?
     let tint: Color
     var lineWidth: CGFloat = 9
     var valueSize: CGFloat = 26
-    /// Shown under the number, inside the ring (e.g. "%").
+    /// Shown after the number, smaller (e.g. "%").
     var unit: String? = "%"
+    /// Off for widgets, which render once and can't animate.
+    var animated = true
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown: Double = 0
 
     var body: some View {
+        let progress = animated ? shown : Double(value ?? 0) / 100
         ZStack {
             Circle()
-                .stroke(theme.rule, lineWidth: lineWidth)
-            Circle()
-                .trim(from: 0, to: shown)
-                .stroke(tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                .rotationEffect(.degrees(-90))
+                .stroke(tint.opacity(theme.colorScheme == .dark ? 0.16 : 0.14), lineWidth: lineWidth)
+            RingArc(progress: progress, tint: tint, lineWidth: lineWidth)
             HStack(alignment: .firstTextBaseline, spacing: 1) {
-                Text(value.map(String.init) ?? "–")
-                    .font(Typography.ringValue(valueSize))
-                    .foregroundStyle(theme.primaryText)
-                    .contentTransition(.numericText(value: Double(value ?? 0)))
-                if let unit, value != nil {
-                    Text(unit)
-                        .font(.system(size: valueSize * 0.45, weight: .semibold, design: .rounded))
-                        .foregroundStyle(theme.secondaryText)
+                if value != nil {
+                    CountingText(value: progress * 100)
+                        .font(Typography.ringValue(valueSize))
+                        .foregroundStyle(theme.primaryText)
+                    if let unit {
+                        Text(unit)
+                            .font(.system(size: valueSize * 0.42, weight: .semibold, design: .rounded))
+                            .foregroundStyle(theme.secondaryText)
+                    }
+                } else {
+                    Text("–")
+                        .font(Typography.ringValue(valueSize))
+                        .foregroundStyle(theme.tertiaryText)
                 }
             }
             .minimumScaleFactor(0.6)
@@ -73,8 +79,76 @@ struct ScoreRing: View {
     }
 
     private func animate() {
+        guard animated else { return }
         let target = Double(value ?? 0) / 100
-        withAnimation(reduceMotion ? nil : .spring(response: 0.9, dampingFraction: 0.85)) { shown = target }
+        if reduceMotion {
+            shown = target
+        } else {
+            withAnimation(.spring(response: 1.1, dampingFraction: 0.9)) { shown = target }
+        }
+    }
+}
+
+/// The filled part of a ring: a gradient that deepens towards the tip, and
+/// a small glowing cap at the end.
+struct RingArc: View, Animatable {
+    var progress: Double
+    let tint: Color
+    let lineWidth: CGFloat
+
+    // Nonisolated because Animatable isn't tied to the main actor.
+    nonisolated var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = min(proxy.size.width, proxy.size.height)
+            let radius = size / 2
+            let fraction = min(max(progress, 0), 1)
+            let angle = Angle.degrees(-90 + 360 * fraction).radians
+            ZStack {
+                Circle()
+                    .trim(from: 0, to: fraction)
+                    .stroke(
+                        AngularGradient(
+                            colors: [tint.opacity(0.5), tint],
+                            center: .center,
+                            startAngle: .degrees(0),
+                            endAngle: .degrees(360 * max(fraction, 0.02))
+                        ),
+                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                    )
+                    .rotationEffect(.degrees(-90))
+                if fraction > 0.01 {
+                    Circle()
+                        .fill(tint)
+                        .frame(width: lineWidth, height: lineWidth)
+                        .shadow(color: tint.opacity(0.85), radius: lineWidth * 0.7)
+                        .offset(x: radius * cos(angle), y: radius * sin(angle))
+                }
+            }
+            .frame(width: size, height: size)
+            .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// A whole number that counts towards its value when the value animates.
+struct CountingText: View, Animatable {
+    var value: Double
+    var format: (Int) -> String = { $0.formatted() }
+
+    nonisolated var animatableData: Double {
+        get { value }
+        set { value = newValue }
+    }
+
+    var body: some View {
+        Text(format(Int(value.rounded())))
+            .monospacedDigit()
     }
 }
 
@@ -85,20 +159,26 @@ struct LabelledScoreRing: View {
     /// Short status under the label, e.g. "Learning" or "Optimal".
     let caption: String
     @Environment(\.theme) private var theme
-    @ScaledMetric(relativeTo: .title) private var size: CGFloat = 92
+    @ScaledMetric(relativeTo: .title) private var size: CGFloat = 100
 
     var body: some View {
         VStack(spacing: Space.xs) {
-            ScoreRing(value: value, tint: kind.tint(theme), lineWidth: 8, valueSize: size * 0.28)
+            ScoreRing(value: value, tint: kind.tint(theme), lineWidth: 9, valueSize: size * 0.27)
                 .frame(width: size, height: size)
             VStack(spacing: 1) {
-                Text(kind.title)
-                    .font(Typography.cardTitle)
-                    .foregroundStyle(theme.primaryText)
+                HStack(spacing: 4) {
+                    Image(systemName: kind.symbol)
+                        .font(.system(.caption2, weight: .bold))
+                        .foregroundStyle(kind.tint(theme))
+                    Text(kind.title)
+                        .font(Typography.cardTitle)
+                        .foregroundStyle(theme.primaryText)
+                }
                 Text(caption)
                     .font(Typography.caption)
                     .foregroundStyle(theme.secondaryText)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
         }
         .frame(maxWidth: .infinity)
@@ -120,8 +200,9 @@ struct ProgressCapsule: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(theme.rule)
-                Capsule().fill(tint)
+                Capsule().fill(tint.opacity(theme.colorScheme == .dark ? 0.16 : 0.14))
+                Capsule()
+                    .fill(LinearGradient(colors: [tint.opacity(0.7), tint], startPoint: .leading, endPoint: .trailing))
                     .frame(width: max(height, proxy.size.width * min(max(fraction, 0), 1)))
                     .opacity(fraction > 0 ? 1 : 0)
             }

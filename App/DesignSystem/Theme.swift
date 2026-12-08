@@ -69,6 +69,16 @@ struct Theme: Identifiable, Equatable, Sendable {
     let buttonFill: Color
     let onButton: Color
 
+    /// Sleep stages. Deep is the darkest and REM the lightest, so a night
+    /// reads like a depth chart even without the labels.
+    let sleepDeep: Color
+    let sleepCore: Color
+    let sleepREM: Color
+    let sleepAwake: Color
+
+    /// Heart rate zones 1 to 5, cool to hot.
+    let zones: [Color]
+
     var name: String { id.label }
     var chartStyle: ChartStyle { .solidBars }
 
@@ -88,7 +98,9 @@ struct Theme: Identifiable, Equatable, Sendable {
         recovery: Color(hex: 0x41E0A6), strain: Color(hex: 0xFF8A50), sleep: Color(hex: 0xA597FF),
         activity: Color(hex: 0xF5CD4B), hydration: Color(hex: 0x58B7FF),
         success: Color(hex: 0x41E0A6), warning: Color(hex: 0xFFB547), highlight: Color(hex: 0xFF8A50),
-        buttonFill: Color(hex: 0xF4F4F6), onButton: .black
+        buttonFill: Color(hex: 0xF4F4F6), onButton: .black,
+        sleepDeep: Color(hex: 0x8C7BFF), sleepCore: Color(hex: 0x5E9BFF), sleepREM: Color(hex: 0x4FD6E8), sleepAwake: Color(hex: 0xFFB547),
+        zones: [Color(hex: 0x7FB8FF), Color(hex: 0x41E0A6), Color(hex: 0xF5CD4B), Color(hex: 0xFF8A50), Color(hex: 0xFF5468)]
     )
 
     static let light = Theme(
@@ -98,10 +110,20 @@ struct Theme: Identifiable, Equatable, Sendable {
         recovery: Color(hex: 0x0B8A5E), strain: Color(hex: 0xC4501A), sleep: Color(hex: 0x5A46D6),
         activity: Color(hex: 0x946A00), hydration: Color(hex: 0x0A6CB8),
         success: Color(hex: 0x0B8A5E), warning: Color(hex: 0xA86200), highlight: Color(hex: 0xC4501A),
-        buttonFill: Color(hex: 0x0F0F12), onButton: .white
+        buttonFill: Color(hex: 0x0F0F12), onButton: .white,
+        sleepDeep: Color(hex: 0x4B37C9), sleepCore: Color(hex: 0x2F6FE0), sleepREM: Color(hex: 0x0E8FA3), sleepAwake: Color(hex: 0xA86200),
+        zones: [Color(hex: 0x2E7BD6), Color(hex: 0x0B8A5E), Color(hex: 0x946A00), Color(hex: 0xC4501A), Color(hex: 0xC9233A)]
     )
 
     static let all: [Theme] = [.dark, .light]
+}
+
+extension Theme {
+    /// Colour for a heart rate zone, 1 to 5. Anything below zone 1 is neutral.
+    func zone(_ number: Int) -> Color {
+        guard (1...zones.count).contains(number) else { return tertiaryText }
+        return zones[number - 1]
+    }
 }
 
 extension Theme {

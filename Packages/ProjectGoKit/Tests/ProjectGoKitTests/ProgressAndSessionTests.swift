@@ -18,7 +18,14 @@ final class ActivitySessionTests: XCTestCase {
         XCTAssertEqual(sessions[0].averageBPM, 120, accuracy: 0.01)
         XCTAssertEqual(sessions[1].peakBPM, 160)
         XCTAssertEqual(sessions[1].intensity(restingHeartRate: 55, maxHeartRate: 190), .hard)
-        XCTAssertEqual(sessions[0].intensity(restingHeartRate: 55, maxHeartRate: 190), .light)
+        // 120 bpm is 48% of heart rate reserve here: a brisk, moderate walk.
+        XCTAssertEqual(sessions[0].intensity(restingHeartRate: 55, maxHeartRate: 190), .moderate)
+    }
+
+    func testASessionThatSagsBelowFortyPercentReadsAsLight() {
+        let session = ActivitySession(start: date(2026, 3, 11, 8, 0), end: date(2026, 3, 11, 8, 30), averageBPM: 100, peakBPM: 112, trimp: 5)
+        // (100 - 55) / 135 = 33% of reserve.
+        XCTAssertEqual(session.intensity(restingHeartRate: 55, maxHeartRate: 190), .light)
     }
 
     func testShortDipsDoNotSplitASession() {
