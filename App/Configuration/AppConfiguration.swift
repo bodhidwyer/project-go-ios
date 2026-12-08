@@ -11,6 +11,7 @@ enum AppConfiguration {
 
     enum DeepLink: String {
         case today, water, plan, insights, settings
+        case sleep, recovery, strain, coach
 
         var url: URL { URL(string: "\(AppConfiguration.urlScheme)://\(rawValue)")! }
     }

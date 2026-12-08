@@ -11,12 +11,21 @@ struct OnboardingView: View {
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var page = 0
+    @State private var page = OnboardingView.initialPage
     @State private var steps = GoalLimits.defaultSteps
     @State private var water = GoalLimits.defaultWaterMillilitres
     @State private var sleepNeed = 8.0
 
     private let pageCount = 3
+
+    /// Screenshot runs open a later page with -PGPage.
+    private static var initialPage: Int {
+        #if DEBUG
+        return min(max(UserDefaults.standard.integer(forKey: "PGPage"), 0), 2)
+        #else
+        return 0
+        #endif
+    }
 
     var body: some View {
         VStack(spacing: 0) {

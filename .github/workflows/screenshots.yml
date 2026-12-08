@@ -86,6 +86,12 @@ jobs:
               sleep 6
               xcrun simctl io "$UDID" screenshot "shots/${theme}-${screen}.png"
             done
+            for page in 0 1 2; do
+              xcrun simctl terminate "$UDID" dev.projectgo.app 2>/dev/null || true
+              xcrun simctl launch "$UDID" dev.projectgo.app -PGFixtures -PGTheme "$theme" -PGScreen onboarding -PGPage "$page"
+              sleep 5
+              xcrun simctl io "$UDID" screenshot "shots/${theme}-onboarding-${page}.png"
+            done
           done
           ls -la shots
 
@@ -104,7 +110,7 @@ jobs:
           xcodebuild build -project ProjectGo.xcodeproj -scheme ProjectGoWatch -configuration Debug \
             -destination "id=$WATCH" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO | tail -5
           xcrun simctl install "$WATCH" build/dd/Build/Products/Debug-watchsimulator/ProjectGoWatch.app
-          for page in steps water; do
+          for page in scores steps water; do
             xcrun simctl terminate "$WATCH" dev.projectgo.app.watchkitapp 2>/dev/null || true
             xcrun simctl launch "$WATCH" dev.projectgo.app.watchkitapp -PGFixtures -PGPage "$page"
             sleep 6

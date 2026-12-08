@@ -40,14 +40,10 @@ struct RootView: View {
             // Screenshot runs pick the screen with -PGTab, which avoids the
             // system "Open in app?" prompt that a URL launch shows.
             if LaunchFixtures.isActive, let name = UserDefaults.standard.string(forKey: "PGTab") {
-                switch name {
-                case "coach": router.tab = .coach
-                case "trends": router.tab = .trends
-                case "sleep": router.todayPath = [.score(.sleep)]
-                case "recovery": router.todayPath = [.score(.recovery)]
-                case "strain": router.todayPath = [.score(.strain)]
-                default:
-                    if let link = AppConfiguration.DeepLink(rawValue: name) { router.open(link) }
+                if name == "trends" {
+                    router.tab = .trends
+                } else if let link = AppConfiguration.DeepLink(rawValue: name) {
+                    router.open(link)
                 }
             }
             #endif
@@ -84,6 +80,7 @@ struct RootView: View {
         case "streak": return AnyView(StreaksView())
         case "achievements": return AnyView(AchievementsView())
         case "recap": return AnyView(RecapView())
+        case "onboarding": return AnyView(OnboardingView().toolbar(.hidden, for: .navigationBar))
         default: return nil
         }
         #else
@@ -96,7 +93,7 @@ struct RootView: View {
     }
 
     private var widgetSnapshot: WidgetSnapshot {
-        WidgetBridge.snapshot(preferences: preferences, activity: activity, hydration: hydration, plans: plans)
+        WidgetBridge.snapshot(preferences: preferences, activity: activity, hydration: hydration, plans: plans, scores: scores)
     }
 }
 

@@ -76,6 +76,7 @@ targets:
       - path: App/DesignSystem/Theme.swift
       - path: App/DesignSystem/Tokens.swift
       - path: App/Components/TrackBar.swift
+      - path: App/Components/ScoreRing.swift
       - path: App/Components/VolumeFormat.swift
       - path: App/Configuration/AppConfiguration.swift
     dependencies:
@@ -113,6 +114,7 @@ targets:
       - path: App/DesignSystem/Theme.swift
       - path: App/DesignSystem/Tokens.swift
       - path: App/Components/TrackBar.swift
+      - path: App/Components/ScoreRing.swift
       - path: App/Components/VolumeFormat.swift
       - path: App/Configuration/AppConfiguration.swift
     dependencies:
@@ -147,6 +149,7 @@ targets:
       - path: WatchWidgets
       - path: WatchShared
       - path: Shared/TodayStepsReader.swift
+      - path: App/DesignSystem/Theme.swift
       - path: App/Configuration/AppConfiguration.swift
     dependencies:
       - package: ProjectGoKit

@@ -18,13 +18,17 @@ enum WidgetBridge {
 
     /// The state widgets should show. `updatedAt` is left fixed so two
     /// snapshots with the same numbers compare equal.
-    static func snapshot(preferences: Preferences, activity: ActivityStore, hydration: HydrationStore, plans: PlanStore) -> WidgetSnapshot {
+    static func snapshot(preferences: Preferences, activity: ActivityStore, hydration: HydrationStore, plans: PlanStore, scores: ScoresStore) -> WidgetSnapshot {
         let today = activity.today
         let streak = StreakCalculator.summarise(
             completedDays: StreakCalculator.completedDays(values: activity.dailySteps, goals: preferences.snapshot.stepGoals),
             today: today
         )
         let planTarget = plans.current.flatMap { $0.status == .active ? $0.schedule.target(on: today) : nil }
+        let day = scores.days[today]
+        let recovery: Int? = day?.recovery?.value
+        let learning: Int = if case .learning(let days) = scores.recoveryState { days } else { 0 }
+        let brief = scores.hasLoaded ? ScoreCopy.brief(scores.brief, recovery: recovery, learningDays: learning).title : nil
         return WidgetSnapshot(
             day: today,
             steps: activity.todaySteps,
@@ -36,7 +40,11 @@ enum WidgetBridge {
             planTarget: planTarget,
             themeID: preferences.snapshot.themeID.rawValue,
             volumeUnit: preferences.snapshot.volumeUnit,
-            updatedAt: .distantPast
+            updatedAt: .distantPast,
+            sleepScore: day?.sleep?.value,
+            recoveryScore: recovery,
+            strainScore: day?.strain?.value,
+            brief: brief
         )
     }
 
@@ -53,7 +61,12 @@ enum WidgetBridge {
             stepGoal: snapshot.stepGoal,
             waterGoal: snapshot.waterGoal,
             volumeUnit: snapshot.volumeUnit,
-            themeID: snapshot.themeID
+            themeID: snapshot.themeID,
+            scoresDay: snapshot.day,
+            sleepScore: snapshot.sleepScore,
+            recoveryScore: snapshot.recoveryScore,
+            strainScore: snapshot.strainScore,
+            brief: snapshot.brief
         ))
     }
 }

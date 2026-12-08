@@ -1,23 +1,32 @@
 import SwiftUI
 import ProjectGoKit
 
+enum WatchPage: Hashable {
+    case scores, steps, water
+}
+
 struct WatchRootView: View {
     @Environment(WatchModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
     @State private var page = WatchRootView.initialPage
 
-    private static var initialPage: Int {
+    private static var initialPage: WatchPage {
         #if DEBUG
-        return UserDefaults.standard.string(forKey: "PGPage") == "water" ? 1 : 0
+        switch UserDefaults.standard.string(forKey: "PGPage") {
+        case "steps": return .steps
+        case "water": return .water
+        default: return .scores
+        }
         #else
-        return 0
+        return .scores
         #endif
     }
 
     var body: some View {
         TabView(selection: $page) {
-            StepsPage().tag(0)
-            WaterPage().tag(1)
+            ScoresPage().tag(WatchPage.scores)
+            StepsPage().tag(WatchPage.steps)
+            WaterPage().tag(WatchPage.water)
         }
         .tabViewStyle(.verticalPage)
         .task { await model.start() }
@@ -27,32 +36,112 @@ struct WatchRootView: View {
     }
 }
 
+/// The three scores the iPhone worked out this morning: recovery in the
+/// middle, sleep and strain either side.
+private struct ScoresPage: View {
+    @Environment(WatchModel.self) private var model
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let hasAny = model.sleepScore != nil || model.recoveryScore != nil || model.strainScore != nil
+        VStack(alignment: .leading, spacing: 6) {
+            Text(model.brief ?? "Today")
+                .font(.system(.headline, weight: .semibold))
+                .foregroundStyle(theme.primaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            GeometryReader { proxy in
+                let big = min(proxy.size.width * 0.38, proxy.size.height * 0.78)
+                let small = big * 0.72
+                HStack(alignment: .center, spacing: 0) {
+                    WatchScore(kind: .sleep, value: model.sleepScore, size: small)
+                        .frame(maxWidth: .infinity)
+                    WatchScore(kind: .recovery, value: model.recoveryScore, size: big)
+                        .frame(maxWidth: .infinity)
+                    WatchScore(kind: .strain, value: model.strainScore, size: small)
+                        .frame(maxWidth: .infinity)
+                }
+                .frame(width: proxy.size.width, height: proxy.size.height)
+            }
+            if !hasAny {
+                Text(model.hasScoresToday
+                     ? "Wear your Watch to bed for sleep and recovery."
+                     : "Open the app on your iPhone to bring today's scores across.")
+                    .font(.system(.caption2))
+                    .foregroundStyle(theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.horizontal, 2)
+        .pageBackground(theme.recovery)
+    }
+}
+
+/// One score: a ring with the number inside and its name underneath.
+private struct WatchScore: View {
+    let kind: ScoreKind
+    let value: Int?
+    let size: CGFloat
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        VStack(spacing: 3) {
+            ScoreRing(value: value, tint: kind.tint(theme), lineWidth: max(4, size * 0.1), valueSize: size * 0.3, unit: nil)
+                .frame(width: size, height: size)
+            HStack(spacing: 2) {
+                Image(systemName: kind.symbol)
+                    .foregroundStyle(kind.tint(theme))
+                Text(kind.title)
+                    .foregroundStyle(theme.secondaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .font(.system(size: 10, weight: .semibold))
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(kind.title)
+        .accessibilityValue(value.map { "\($0) percent" } ?? "No score yet")
+    }
+}
+
 private struct StepsPage: View {
     @Environment(WatchModel.self) private var model
     @Environment(\.theme) private var theme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label("Steps", systemImage: "figure.walk")
-                .font(Typography.micro)
-                .foregroundStyle(theme.canvasSecondaryText)
-            Text(model.steps.map { Int($0).formatted() } ?? "–")
-                .font(Typography.hero(40))
-                .foregroundStyle(theme.canvasText)
-                .minimumScaleFactor(0.5)
-                .lineLimit(1)
-                .contentTransition(.numericText(value: model.steps ?? 0))
-            TrackBar(fraction: model.stepProgress.fraction, tint: theme.activity, track: theme.rule, segments: 12, height: 8)
-            Text(model.stepProgress.isComplete
+        let progress = model.stepProgress
+        VStack(spacing: 4) {
+            GoalRing(fraction: progress.fraction, tint: theme.activity, lineWidth: 11) {
+                VStack(spacing: 0) {
+                    Image(systemName: "figure.walk")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(theme.activity)
+                    Text(model.steps.map { Int($0).formatted() } ?? "–")
+                        .font(.system(size: 30, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(theme.primaryText)
+                        .minimumScaleFactor(0.5)
+                        .lineLimit(1)
+                        .contentTransition(.numericText(value: model.steps ?? 0))
+                    Text("of \(model.settings.stepGoal.formatted())")
+                        .font(.system(.caption2, weight: .medium))
+                        .foregroundStyle(theme.secondaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+            }
+            .aspectRatio(1, contentMode: .fit)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Text(progress.isComplete
                  ? "Goal reached"
-                 : "\(Int(model.stepProgress.remaining).formatted()) to go")
-                .font(Typography.caption)
-                .foregroundStyle(theme.canvasSecondaryText)
+                 : "\(Int(progress.remaining).formatted()) to go")
+                .font(.system(.footnote, weight: .medium))
+                .foregroundStyle(progress.isComplete ? theme.success : theme.secondaryText)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .padding(.horizontal, 4)
-        .containerBackground(theme.canvas.gradient, for: .tabView)
-        .accessibilityElement(children: .combine)
+        .pageBackground(theme.activity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Steps")
+        .accessibilityValue("\(model.steps.map { Int($0).formatted() } ?? "none yet") of \(model.settings.stepGoal.formatted())")
     }
 }
 
@@ -63,23 +152,39 @@ private struct WaterPage: View {
     var body: some View {
         let unit = model.settings.volumeUnit
         let servings: [Double] = unit == .fluidOunces ? [237, 473] : [250, 500]
-        VStack(alignment: .leading, spacing: 6) {
-            Label("Water", systemImage: "drop.fill")
-                .font(Typography.micro)
-                .foregroundStyle(theme.canvasSecondaryText)
-            Text(model.waterMillilitres.map { VolumeFormat.short($0, unit) } ?? "–")
-                .font(Typography.hero(32))
-                .foregroundStyle(theme.canvasText)
-                .minimumScaleFactor(0.5)
-                .lineLimit(1)
-            TrackBar(fraction: model.waterProgress.fraction, tint: theme.hydration, track: theme.rule, segments: 10, height: 6)
+        VStack(spacing: 6) {
+            GoalRing(fraction: model.waterProgress.fraction, tint: theme.hydration, lineWidth: 10) {
+                VStack(spacing: 0) {
+                    Image(systemName: "drop.fill")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(theme.hydration)
+                    Text(model.waterMillilitres.map { VolumeFormat.short($0, unit) } ?? "–")
+                        .font(.system(size: 26, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(theme.primaryText)
+                        .minimumScaleFactor(0.5)
+                        .lineLimit(1)
+                    Text("of \(VolumeFormat.short(model.settings.waterGoal, unit))")
+                        .font(.system(.caption2, weight: .medium))
+                        .foregroundStyle(theme.secondaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+            }
+            .aspectRatio(1, contentMode: .fit)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Water")
+            .accessibilityValue(model.waterMillilitres.map { "\(VolumeFormat.spoken($0, unit)) of \(VolumeFormat.spoken(model.settings.waterGoal, unit))" } ?? "No data")
             HStack(spacing: 6) {
                 ForEach(servings, id: \.self) { amount in
                     Button {
                         Task { await model.logWater(amount) }
                     } label: {
                         Text("+\(VolumeFormat.short(amount, unit))")
-                            .font(.system(.footnote, weight: .bold).monospacedDigit())
+                            .font(.system(.footnote, design: .rounded, weight: .bold).monospacedDigit())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                             .frame(maxWidth: .infinity)
                     }
                     .tint(theme.hydration)
@@ -87,11 +192,56 @@ private struct WaterPage: View {
                 }
             }
             if let message = model.message {
-                Text(message).font(Typography.caption).foregroundStyle(theme.warning)
+                Text(message)
+                    .font(.system(.caption2))
+                    .foregroundStyle(theme.warning)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .padding(.horizontal, 4)
-        .containerBackground(theme.canvas.gradient, for: .tabView)
+        .pageBackground(theme.hydration)
+    }
+}
+
+/// A ring that fills towards a goal, with anything in the middle. Past the
+/// goal it stays full.
+private struct GoalRing<Center: View>: View {
+    let fraction: Double
+    let tint: Color
+    var lineWidth: CGFloat = 10
+    @ViewBuilder var center: Center
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown: Double = 0
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(tint.opacity(0.2), lineWidth: lineWidth)
+            RingArc(progress: shown, tint: tint, lineWidth: lineWidth)
+            center
+                .padding(lineWidth * 1.3)
+        }
+        .padding(lineWidth / 2)
+        .onAppear { update() }
+        .onChange(of: fraction) { _, _ in update() }
+    }
+
+    private func update() {
+        let target = min(max(fraction, 0), 1)
+        if reduceMotion {
+            shown = target
+        } else {
+            withAnimation(.spring(response: 1.0, dampingFraction: 0.9)) { shown = target }
+        }
+    }
+}
+
+private extension View {
+    /// The page's colour as a glow from the top, the way watchOS tints
+    /// full-screen pages.
+    func pageBackground(_ tint: Color) -> some View {
+        containerBackground(
+            LinearGradient(colors: [tint.opacity(0.42), tint.opacity(0.08), .black], startPoint: .top, endPoint: .bottom),
+            for: .tabView
+        )
     }
 }

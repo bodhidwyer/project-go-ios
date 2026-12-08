@@ -18,6 +18,12 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
     var themeID: String
     var volumeUnit: VolumeUnit
     var updatedAt: Date
+    /// Today's scores and the one-line read of the day. Older snapshots
+    /// don't have them, so they decode as nil.
+    var sleepScore: Int? = nil
+    var recoveryScore: Int? = nil
+    var strainScore: Int? = nil
+    var brief: String? = nil
 
     static let placeholder = WidgetSnapshot(
         day: DayKey(.now), steps: nil, stepGoal: GoalLimits.defaultSteps,
@@ -43,6 +49,10 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
             copy.streakAtRisk = false
         }
         copy.planTarget = nil
+        copy.sleepScore = nil
+        copy.recoveryScore = nil
+        copy.strainScore = nil
+        copy.brief = nil
         return copy
     }
 }

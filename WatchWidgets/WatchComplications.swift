@@ -6,6 +6,7 @@ import ProjectGoKit
 @main
 struct ProjectGoComplications: WidgetBundle {
     var body: some Widget {
+        ScoresComplication()
         StepsComplication()
         WaterComplication()
     }
@@ -19,6 +20,13 @@ struct ComplicationEntry: TimelineEntry {
 
     var stepProgress: GoalProgress { GoalProgress(value: steps ?? 0, goal: Double(settings.stepGoal)) }
     var waterProgress: GoalProgress { GoalProgress(value: water ?? 0, goal: settings.waterGoal) }
+
+    /// Scores from the iPhone, only on the day they were worked out.
+    private var scoresAreCurrent: Bool { settings.scoresAreFor(DayKey(date)) }
+    var sleep: Int? { scoresAreCurrent ? settings.sleepScore : nil }
+    var recovery: Int? { scoresAreCurrent ? settings.recoveryScore : nil }
+    var strain: Int? { scoresAreCurrent ? settings.strainScore : nil }
+    var brief: String? { scoresAreCurrent ? settings.brief : nil }
 }
 
 struct ComplicationConfiguration: WidgetConfigurationIntent {
@@ -61,6 +69,18 @@ struct ComplicationProvider: AppIntentTimelineProvider {
         guard let data = UserDefaults(suiteName: AppConfiguration.appGroup)?.data(forKey: "watch.settings.v1"),
               let decoded = try? JSONDecoder().decode(WatchSettings.self, from: data) else { return WatchSettings() }
         return decoded
+    }
+}
+
+struct ScoresComplication: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "dev.projectgo.watch.scores", intent: ComplicationConfiguration.self, provider: ComplicationProvider(label: "Recovery")) { entry in
+            ScoresComplicationView(entry: entry)
+                .containerBackground(.black, for: .widget)
+        }
+        .configurationDisplayName("Recovery")
+        .description("This morning's recovery, with sleep and strain.")
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .accessoryCorner])
     }
 }
 
@@ -146,6 +166,70 @@ private struct WaterComplicationView: View {
             .gaugeStyle(.accessoryCircularCapacity)
             .widgetAccentable()
         }
+    }
+}
+
+private struct ScoresComplicationView: View {
+    let entry: ComplicationEntry
+    @Environment(\.widgetFamily) private var family
+    private let theme = Theme.dark
+
+    private var recoveryText: String { entry.recovery.map(String.init) ?? "–" }
+
+    var body: some View {
+        switch family {
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.brief ?? "Today")
+                    .font(.headline)
+                    .lineLimit(1)
+                    .widgetAccentable()
+                HStack(spacing: 8) {
+                    score("moon.fill", entry.sleep, tint: theme.sleep, name: "Sleep")
+                    score("bolt.heart.fill", entry.recovery, tint: theme.recovery, name: "Recovery")
+                    score("flame.fill", entry.strain, tint: theme.strain, name: "Strain")
+                }
+                .privacySensitive()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        case .accessoryInline:
+            Label(entry.recovery.map { "Recovery \($0)%" } ?? "No recovery yet", systemImage: "bolt.heart.fill")
+        case .accessoryCorner:
+            Text(recoveryText)
+                .font(.system(.title3, design: .rounded, weight: .semibold))
+                .foregroundStyle(theme.recovery)
+                .privacySensitive()
+                .widgetLabel {
+                    Gauge(value: Double(entry.recovery ?? 0), in: 0...100) { Text("Recovery") }
+                        .tint(theme.recovery)
+                }
+        default:
+            Gauge(value: Double(entry.recovery ?? 0), in: 0...100) {
+                Image(systemName: "bolt.heart.fill")
+            } currentValueLabel: {
+                Text(recoveryText)
+                    .privacySensitive()
+            }
+            .gaugeStyle(.accessoryCircular)
+            .tint(Gradient(colors: [theme.recovery.opacity(0.55), theme.recovery]))
+            .widgetAccentable()
+            .accessibilityLabel("Recovery")
+            .accessibilityValue(entry.recovery.map { "\($0) percent" } ?? "No score yet")
+        }
+    }
+
+    private func score(_ symbol: String, _ value: Int?, tint: Color, name: String) -> some View {
+        HStack(spacing: 2) {
+            Image(systemName: symbol)
+                .font(.caption2)
+                .foregroundStyle(tint)
+            Text(value.map(String.init) ?? "–")
+                .font(.system(.body, design: .rounded, weight: .semibold))
+                .monospacedDigit()
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(name)
+        .accessibilityValue(value.map { "\($0) percent" } ?? "No score yet")
     }
 }
 

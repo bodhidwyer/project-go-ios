@@ -26,7 +26,14 @@ final class WatchModel {
         link.activate()
     }
 
-    var theme: Theme { Theme.resolve(Theme.ID(rawValue: settings.themeID) ?? .system) }
+    /// watchOS is always dark, whatever the iPhone app is set to.
+    var theme: Theme { .dark }
+    /// Scores only count on the day the iPhone worked them out.
+    var hasScoresToday: Bool { settings.scoresAreFor(DayKey(.now)) }
+    var sleepScore: Int? { hasScoresToday ? settings.sleepScore : nil }
+    var recoveryScore: Int? { hasScoresToday ? settings.recoveryScore : nil }
+    var strainScore: Int? { hasScoresToday ? settings.strainScore : nil }
+    var brief: String? { hasScoresToday ? settings.brief : nil }
     var stepProgress: GoalProgress { GoalProgress(value: steps ?? 0, goal: Double(settings.stepGoal)) }
     var waterProgress: GoalProgress { GoalProgress(value: waterMillilitres ?? 0, goal: settings.waterGoal) }
 
@@ -36,6 +43,11 @@ final class WatchModel {
         if ProcessInfo.processInfo.arguments.contains("-PGFixtures") {
             steps = 6_482
             waterMillilitres = 1_300
+            settings.scoresDay = DayKey(.now)
+            settings.sleepScore = 84
+            settings.recoveryScore = 72
+            settings.strainScore = 31
+            settings.brief = "Well recovered"
             return
         }
         #endif

@@ -1,8 +1,10 @@
 import Foundation
 import WatchConnectivity
 
-/// Sends goals and display settings to the Watch app. Nothing health-related
-/// travels this way: both devices read steps and water from Apple Health.
+/// Sends goals, display settings and today's three scores to the Watch
+/// app. Both devices read steps and water from Apple Health themselves; the
+/// scores are worked out on the iPhone, so they come across ready-made,
+/// straight between the paired devices.
 final class PhoneWatchLink: NSObject, WCSessionDelegate, @unchecked Sendable {
     static let shared = PhoneWatchLink()
 

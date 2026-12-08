@@ -20,6 +20,10 @@ final class TabRouter {
         case .plan: tab = .today; todayPath = [.plan]
         case .insights: tab = .trends
         case .settings: tab = .you
+        case .coach: tab = .coach
+        case .sleep: tab = .today; todayPath = [.score(.sleep)]
+        case .recovery: tab = .today; todayPath = [.score(.recovery)]
+        case .strain: tab = .today; todayPath = [.score(.strain)]
         }
     }
 }

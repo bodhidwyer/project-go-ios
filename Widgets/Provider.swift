@@ -8,8 +8,10 @@ struct GoEntry: TimelineEntry {
     /// Steps for today: live from Health when readable, else the app's last
     /// figure for today, else nil (shown as a dash).
     let steps: Double?
+    /// False when the app hasn't run yet today, so the scores it last
+    /// worked out belong to an earlier day and have been cleared.
+    var scoresAreCurrent = true
 
-    var theme: Theme { Theme.resolve(Theme.ID(rawValue: snapshot.themeID) ?? .system) }
     var stepProgress: GoalProgress { GoalProgress(value: steps ?? 0, goal: Double(snapshot.stepGoal)) }
     var waterProgress: GoalProgress { GoalProgress(value: snapshot.waterMillilitres, goal: snapshot.waterGoal) }
 }
@@ -23,7 +25,7 @@ struct GoWidgetConfiguration: WidgetConfigurationIntent {
 
 struct GoProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> GoEntry {
-        GoEntry(date: .now, snapshot: .placeholder, steps: nil)
+        GoEntry(date: .now, snapshot: .placeholder, steps: nil, scoresAreCurrent: false)
     }
 
     func snapshot(for configuration: GoWidgetConfiguration, in context: Context) async -> GoEntry {
@@ -41,8 +43,10 @@ struct GoProvider: AppIntentTimelineProvider {
 
     private func entry() async -> GoEntry {
         let now = Date.now
-        let snapshot = (SharedStore.loadSnapshot() ?? .placeholder).rolled(to: DayKey(now))
+        let today = DayKey(now)
+        let stored = SharedStore.loadSnapshot()
+        let snapshot = (stored ?? .placeholder).rolled(to: today)
         let live = await TodayStepsReader.read(now: now)
-        return GoEntry(date: now, snapshot: snapshot, steps: live ?? snapshot.steps)
+        return GoEntry(date: now, snapshot: snapshot, steps: live ?? snapshot.steps, scoresAreCurrent: stored?.day == today)
     }
 }
