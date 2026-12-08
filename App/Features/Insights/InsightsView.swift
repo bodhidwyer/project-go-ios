@@ -2,19 +2,59 @@ import SwiftUI
 import Charts
 import ProjectGoKit
 
-/// History for steps and water by week, month or year. Every figure on this
-/// screen comes from recorded days only; when a period is too thin to say
+/// History by week, month or year for everything the app tracks. Every
+/// figure comes from recorded days only; when a period is too thin to say
 /// anything useful, the screen says that instead of guessing.
 struct InsightsView: View {
     enum Measure: String, CaseIterable, Identifiable {
-        case steps, water
+        case steps, water, sleep, recovery, strain, hrv, resting
         var id: Self { self }
-        var title: String { self == .steps ? "Steps" : "Water" }
+
+        var title: String {
+            switch self {
+            case .steps: "Steps"
+            case .water: "Water"
+            case .sleep: "Sleep"
+            case .recovery: "Recovery"
+            case .strain: "Strain"
+            case .hrv: "HRV"
+            case .resting: "Resting HR"
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .steps: "figure.walk"
+            case .water: "drop.fill"
+            case .sleep: "moon.fill"
+            case .recovery: "bolt.heart.fill"
+            case .strain: "flame.fill"
+            case .hrv: "waveform.path.ecg"
+            case .resting: "heart.fill"
+            }
+        }
+
+        func tint(_ theme: Theme) -> Color {
+            switch self {
+            case .steps: theme.activity
+            case .water: theme.hydration
+            case .sleep: theme.sleep
+            case .recovery, .hrv: theme.recovery
+            case .strain, .resting: theme.strain
+            }
+        }
+
+        /// Steps and water have goals; the rest are compared with themselves.
+        var hasGoal: Bool { self == .steps || self == .water }
+        /// Vitals move a little around a level, so they read better as a line.
+        var drawsLine: Bool { self == .hrv || self == .resting }
+        var isScore: Bool { self == .sleep || self == .recovery || self == .strain }
     }
 
     @Environment(Preferences.self) private var preferences
     @Environment(ActivityStore.self) private var activity
     @Environment(HydrationStore.self) private var hydration
+    @Environment(ScoresStore.self) private var scores
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -29,31 +69,47 @@ struct InsightsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Space.l) {
-                    controls
-                    periodHeader
-                    InsightsChart(
-                        bars: bars,
-                        domain: chartDomain,
-                        unit: kind == .year ? .month : .day,
-                        goal: goalLine,
-                        tint: metric == .steps ? theme.activity : theme.hydration,
-                        valueLabel: format,
-                        selection: $selection
-                    )
-                    .frame(height: 220)
-                    .id(period)
-                    .transition(.opacity)
-                    selectionDetail
-                    statsSheet
+                VStack(alignment: .leading, spacing: Space.m) {
+                    MeasurePicker(selection: $metric)
+                    Picker("Range", selection: $kind) {
+                        Text("Week").tag(PeriodKind.week)
+                        Text("Month").tag(PeriodKind.month)
+                        Text("Year").tag(PeriodKind.year)
+                    }
+                    .pickerStyle(.segmented)
+                    Card {
+                        VStack(alignment: .leading, spacing: Space.m) {
+                            periodHeader
+                            InsightsChart(
+                                bars: bars,
+                                domain: chartDomain,
+                                unit: kind == .year ? .month : .day,
+                                goal: metric.hasGoal ? goalLine : nil,
+                                tint: metric.tint(theme),
+                                drawsLine: metric.drawsLine,
+                                isPercent: metric.isScore,
+                                valueLabel: format,
+                                selection: $selection
+                            )
+                            .frame(height: 220)
+                            .id(period)
+                            .transition(.opacity)
+                            selectionDetail
+                            if let note = coverageNote {
+                                Text(note)
+                                    .font(Typography.caption)
+                                    .foregroundStyle(theme.tertiaryText)
+                            }
+                        }
+                    }
+                    statsCard
                 }
-                .padding(.horizontal, Space.page)
+                .padding(.horizontal, Space.m)
                 .padding(.bottom, Space.xxl)
             }
             .scrollIndicators(.hidden)
-            .background { AmbientBackdrop(tints: [theme.activity, theme.recovery, theme.sleep]) }
+            .background { AmbientBackdrop(tints: [metric.tint(theme), theme.recovery, theme.sleep]) }
             .navigationTitle("Trends")
-            .toolbarBackground(theme.canvas, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink {
@@ -70,6 +126,10 @@ struct InsightsView: View {
                     selection = nil
                 }
             }
+            .onChange(of: metric) { _, _ in
+                Haptics.tick()
+                selection = nil
+            }
         }
     }
 
@@ -82,11 +142,20 @@ struct InsightsView: View {
         case .water:
             let start = today.adding(days: -activity.historyDays, calendar: calendar)
             return hydration.dailyTotals(in: start...today)
+        case .sleep: return scores.series(.sleep)
+        case .recovery: return scores.series(.recovery)
+        case .strain: return scores.series(.strain)
+        case .hrv: return scores.hrvByDay
+        case .resting: return scores.restingByDay
         }
     }
 
     private var goals: GoalHistory {
-        metric == .steps ? preferences.snapshot.stepGoals : preferences.snapshot.waterGoals
+        switch metric {
+        case .steps: preferences.snapshot.stepGoals
+        case .water: preferences.snapshot.waterGoals
+        default: GoalHistory(fallback: 0)
+        }
     }
 
     private var summary: PeriodSummary {
@@ -117,7 +186,7 @@ struct InsightsView: View {
         }
         return period.days.days(calendar: calendar).compactMap { day in
             guard day <= today, let value = values[day] else { return nil }
-            let met = GoalProgress(value: value, goal: goals.goal(on: day)).isComplete
+            let met = metric.hasGoal && GoalProgress(value: value, goal: goals.goal(on: day)).isComplete
             return .init(date: day.startDate(in: calendar), value: value, metGoal: met)
         }
     }
@@ -138,25 +207,23 @@ struct InsightsView: View {
         switch metric {
         case .steps: value.formatted(.number.precision(.fractionLength(0)))
         case .water: VolumeFormat.short(value, preferences.snapshot.volumeUnit)
+        case .sleep, .recovery, .strain: "\(Int(value.rounded()))%"
+        case .hrv: "\(Int(value.rounded())) ms"
+        case .resting: "\(Int(value.rounded())) bpm"
         }
     }
 
-    // MARK: Controls
-
-    private var controls: some View {
-        VStack(spacing: Space.s) {
-            Picker("Metric", selection: $metric) {
-                ForEach(Measure.allCases) { Text($0.title).tag($0) }
-            }
-            Picker("Range", selection: $kind) {
-                Text("Week").tag(PeriodKind.week)
-                Text("Month").tag(PeriodKind.month)
-                Text("Year").tag(PeriodKind.year)
-            }
+    /// Scores are worked out from detailed Health data, so they cover a
+    /// shorter stretch than steps and water.
+    private var coverageNote: String? {
+        switch metric {
+        case .strain: "Strain covers the last \(scores.historyDays) days."
+        case .sleep, .recovery: kind == .year ? "Sleep and recovery cover the last \(scores.trendDays) days." : nil
+        default: nil
         }
-        .pickerStyle(.segmented)
-        .padding(.top, Space.xs)
     }
+
+    // MARK: Header
 
     private var periodHeader: some View {
         let canGoForward = period.days.upperBound < today
@@ -164,29 +231,39 @@ struct InsightsView: View {
             Button {
                 move(to: period.previous(calendar: calendar))
             } label: {
-                Image(systemName: "chevron.left").frame(width: 44, height: 44)
+                Image(systemName: "chevron.left")
+                    .font(.system(.subheadline, weight: .bold))
+                    .frame(width: 36, height: 36)
+                    .glassSurface(in: Circle(), interactive: true, fallback: theme.cardRaised)
+                    .frame(width: 44, height: 44)
             }
             .accessibilityLabel("Previous \(kind.rawValue)")
             Spacer()
             VStack(spacing: 2) {
                 Text(periodTitle)
                     .font(Typography.sectionTitle)
-                    .foregroundStyle(theme.canvasText)
+                    .foregroundStyle(theme.primaryText)
                 Text(periodRange)
                     .font(Typography.caption)
-                    .foregroundStyle(theme.canvasSecondaryText)
+                    .foregroundStyle(theme.secondaryText)
             }
             .accessibilityElement(children: .combine)
             Spacer()
             Button {
                 move(to: period.next(calendar: calendar))
             } label: {
-                Image(systemName: "chevron.right").frame(width: 44, height: 44)
+                Image(systemName: "chevron.right")
+                    .font(.system(.subheadline, weight: .bold))
+                    .frame(width: 36, height: 36)
+                    .glassSurface(in: Circle(), interactive: true, fallback: theme.cardRaised)
+                    .frame(width: 44, height: 44)
             }
             .disabled(!canGoForward)
+            .opacity(canGoForward ? 1 : 0.35)
             .accessibilityLabel("Next \(kind.rawValue)")
         }
-        .foregroundStyle(theme.canvasText)
+        .foregroundStyle(theme.primaryText)
+        .buttonStyle(CardButtonStyle())
     }
 
     private func move(to newPeriod: Period) {
@@ -239,61 +316,90 @@ struct InsightsView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(bar.date, format: kind == .year ? .dateTime.month(.wide) : .dateTime.weekday(.wide).day().month())
                     .font(Typography.label)
-                    .foregroundStyle(theme.canvasSecondaryText)
+                    .foregroundStyle(theme.secondaryText)
                 Spacer()
                 Text(kind == .year ? "\(format(bar.value)) a day" : format(bar.value))
                     .font(Typography.metric)
-                    .foregroundStyle(theme.canvasText)
+                    .foregroundStyle(theme.primaryText)
             }
             .accessibilityElement(children: .combine)
         }
     }
 
-    private var statsSheet: some View {
+    private var statsCard: some View {
         let summary = self.summary
-        let change = summary.change(comparedTo: previousSummary)
-        return VStack(alignment: .leading, spacing: Space.l) {
-            Grid(alignment: .leading, horizontalSpacing: Space.m, verticalSpacing: Space.l) {
-                GridRow {
-                    Metric(value: summary.recordedDays > 0 ? format(summary.total) : nil, unit: nil, label: "Total")
-                    Metric(value: summary.average.map(format), unit: nil, label: "Daily average")
+        return Card(padding: Space.l) {
+            VStack(alignment: .leading, spacing: Space.l) {
+                Grid(alignment: .leading, horizontalSpacing: Space.m, verticalSpacing: Space.l) {
+                    GridRow {
+                        if metric.hasGoal {
+                            Metric(value: summary.recordedDays > 0 ? format(summary.total) : nil, unit: nil, label: "Total")
+                        } else {
+                            Metric(value: summary.lowest.map { format($0.value) }, unit: nil, label: metric == .resting ? "Best (lowest)" : "Lowest")
+                        }
+                        Metric(value: summary.average.map(format), unit: nil, label: "Daily average")
+                    }
+                    GridRow {
+                        if metric == .resting {
+                            Metric(value: summary.best.map { format($0.value) }, unit: nil, label: "Highest")
+                        } else {
+                            Metric(value: summary.best.map { format($0.value) }, unit: nil,
+                                   label: summary.best.map { "Best, \($0.day.startDate(in: calendar).formatted(.dateTime.day().month(.abbreviated)))" } ?? "Best day")
+                        }
+                        if metric.hasGoal {
+                            Metric(value: summary.recordedDays > 0 ? "\(summary.goalDays) of \(summary.recordedDays)" : nil, unit: nil, label: "Goal days")
+                        } else {
+                            Metric(value: summary.recordedDays > 0 ? "\(summary.recordedDays)" : nil, unit: nil, label: "Days recorded")
+                        }
+                    }
                 }
-                GridRow {
-                    Metric(value: summary.best.map { format($0.value) }, unit: nil,
-                           label: summary.best.map { "Best, \($0.day.startDate(in: calendar).formatted(.dateTime.day().month(.abbreviated)))" } ?? "Best day")
-                    Metric(value: summary.recordedDays > 0 ? "\(summary.goalDays) of \(summary.recordedDays)" : nil, unit: nil, label: "Goal days")
+                Divider().overlay(theme.rule)
+                comparison(summary: summary)
+                if metric == .steps {
+                    Divider().overlay(theme.rule)
+                    records
                 }
-            }
-            Divider().overlay(theme.sheetRule)
-            comparison(change: change, summary: summary)
-            if metric == .steps {
-                Divider().overlay(theme.sheetRule)
-                records
             }
         }
-        .padding(Space.page)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.sheet, in: RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous))
     }
 
     @ViewBuilder
-    private func comparison(change: Double?, summary: PeriodSummary) -> some View {
-        if let change {
-            let up = change >= 0
+    private func comparison(summary: PeriodSummary) -> some View {
+        let previous = previousSummary
+        let span = kind == .week ? "week" : kind == .month ? "month" : "year"
+        if summary.hasEnoughData, previous.hasEnoughData, let mine = summary.average, let theirs = previous.average {
+            let up = mine >= theirs
+            let good = metric == .resting ? !up : up
             HStack(spacing: Space.xs) {
                 Image(systemName: up ? "arrow.up.right" : "arrow.down.right")
-                    .foregroundStyle(up ? theme.success : theme.warning)
-                Text("\(abs(change).formatted(.percent.precision(.fractionLength(0)))) \(up ? "more" : "less") per day than the \(kind == .week ? "week" : kind == .month ? "month" : "year") before")
+                    .font(.system(.subheadline, weight: .bold))
+                    .foregroundStyle(good ? theme.success : theme.warning)
+                Text(changeText(mine: mine, theirs: theirs, span: span))
                     .font(Typography.label)
                     .foregroundStyle(theme.primaryText)
             }
             .accessibilityElement(children: .combine)
         } else {
             Text(summary.hasEnoughData
-                 ? "Not enough data in the \(kind == .week ? "previous week" : kind == .month ? "previous month" : "previous year") to compare."
+                 ? "Not enough data in the previous \(span) to compare."
                  : "Comparisons appear once \(PeriodSummary.minimumDays(for: kind)) days in this \(kind.rawValue) have data.")
                 .font(Typography.label)
                 .foregroundStyle(theme.secondaryText)
+        }
+    }
+
+    private func changeText(mine: Double, theirs: Double, span: String) -> String {
+        switch metric {
+        case .steps, .water:
+            let change = theirs > 0 ? (mine - theirs) / theirs : 0
+            return "\(abs(change).formatted(.percent.precision(.fractionLength(0)))) \(mine >= theirs ? "more" : "less") per day than the \(span) before"
+        case .sleep, .recovery, .strain:
+            let points = Int((mine - theirs).rounded())
+            return points == 0 ? "Level with the \(span) before" : "\(abs(points)) points \(points > 0 ? "higher" : "lower") on average than the \(span) before"
+        case .hrv, .resting:
+            let delta = Int((mine - theirs).rounded())
+            let unit = metric == .hrv ? "ms" : "bpm"
+            return delta == 0 ? "Level with the \(span) before" : "\(abs(delta)) \(unit) \(delta > 0 ? "higher" : "lower") on average than the \(span) before"
         }
     }
 
@@ -313,8 +419,48 @@ struct InsightsView: View {
     }
 }
 
-/// Bars with a dashed goal line. Bars that met the goal use the full accent;
-/// the rest are dimmed, so good days stand out without a legend.
+/// A row of glass chips, one per measure.
+private struct MeasurePicker: View {
+    @Binding var selection: InsightsView.Measure
+    @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            GlassGroup(spacing: Space.xs) {
+                HStack(spacing: Space.xs) {
+                    ForEach(InsightsView.Measure.allCases) { measure in
+                        let isSelected = measure == selection
+                        Button {
+                            withAnimation(Motion.resolve(Motion.press, reduceMotion)) { selection = measure }
+                        } label: {
+                            Label(measure.title, systemImage: measure.symbol)
+                                .font(.system(.subheadline, weight: .semibold))
+                                .foregroundStyle(isSelected ? theme.primaryText : theme.secondaryText)
+                                .padding(.horizontal, Space.s)
+                                .frame(minHeight: 40)
+                                .glassSurface(
+                                    in: Capsule(),
+                                    tint: isSelected ? measure.tint(theme).opacity(0.35) : nil,
+                                    interactive: true,
+                                    fallback: isSelected ? measure.tint(theme).opacity(0.25) : theme.card
+                                )
+                        }
+                        .buttonStyle(CardButtonStyle())
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+        }
+        .scrollIndicators(.hidden)
+        .padding(.top, Space.xs)
+    }
+}
+
+/// Bars (or a line for vitals) with an optional dashed goal line. Bars that
+/// met the goal use the measure's colour; the rest stay neutral, so good
+/// days stand out without a legend.
 struct InsightsChart: View {
     struct Bar: Identifiable, Equatable {
         var id: Date { date }
@@ -326,8 +472,10 @@ struct InsightsChart: View {
     let bars: [Bar]
     let domain: ClosedRange<Date>
     let unit: Calendar.Component
-    let goal: Double
+    let goal: Double?
     let tint: Color
+    var drawsLine = false
+    var isPercent = false
     let valueLabel: (Double) -> String
     @Binding var selection: Date?
 
@@ -335,36 +483,51 @@ struct InsightsChart: View {
 
     var body: some View {
         Chart {
-            ForEach(bars) { bar in
-                BarMark(x: .value("Date", bar.date, unit: unit), y: .value("Value", bar.value))
-                    .foregroundStyle(barColor(bar))
-                    .cornerRadius(4)
-                    .accessibilityLabel(bar.date.formatted(unit == .month ? .dateTime.month(.wide) : .dateTime.weekday(.wide).day().month()))
-                    .accessibilityValue(valueLabel(bar.value))
+            if drawsLine {
+                ForEach(bars) { bar in
+                    LineMark(x: .value("Date", bar.date, unit: unit), y: .value("Value", bar.value))
+                        .foregroundStyle(tint)
+                        .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                        .interpolationMethod(.monotone)
+                    PointMark(x: .value("Date", bar.date, unit: unit), y: .value("Value", bar.value))
+                        .foregroundStyle(isSelected(bar) ? tint : theme.card)
+                        .symbolSize(isSelected(bar) ? 80 : 24)
+                        .accessibilityLabel(bar.date.formatted(unit == .month ? .dateTime.month(.wide) : .dateTime.weekday(.wide).day().month()))
+                        .accessibilityValue(valueLabel(bar.value))
+                }
+            } else {
+                ForEach(bars) { bar in
+                    BarMark(x: .value("Date", bar.date, unit: unit), y: .value("Value", bar.value), width: .ratio(0.62))
+                        .foregroundStyle(barStyle(bar))
+                        .cornerRadius(5)
+                        .accessibilityLabel(bar.date.formatted(unit == .month ? .dateTime.month(.wide) : .dateTime.weekday(.wide).day().month()))
+                        .accessibilityValue(valueLabel(bar.value))
+                }
             }
-            if unit == .day, !bars.isEmpty {
+            if let goal, unit == .day, !bars.isEmpty {
                 RuleMark(y: .value("Goal", goal))
-                    .foregroundStyle(theme.canvasSecondaryText)
+                    .foregroundStyle(theme.secondaryText)
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                     .annotation(position: .top, alignment: .trailing) {
-                        Text("Goal").font(Typography.micro).foregroundStyle(theme.canvasSecondaryText)
+                        Text("Goal").font(Typography.micro).foregroundStyle(theme.secondaryText)
                     }
             }
         }
         .chartXSelection(value: $selection)
         .chartXScale(domain: domain)
+        .chartYScale(domain: yDomain)
         .chartXAxis {
             AxisMarks(values: axisValues) { _ in
                 AxisValueLabel(format: axisFormat, centered: true)
-                    .foregroundStyle(theme.canvasSecondaryText)
+                    .foregroundStyle(theme.secondaryText)
             }
         }
         .chartYAxis {
             AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { value in
-                AxisGridLine().foregroundStyle(theme.rule)
+                AxisGridLine().foregroundStyle(theme.rule.opacity(0.7))
                 AxisValueLabel {
                     if let number = value.as(Double.self) {
-                        Text(valueLabel(number)).foregroundStyle(theme.canvasSecondaryText)
+                        Text(valueLabel(number)).foregroundStyle(theme.secondaryText)
                     }
                 }
             }
@@ -373,9 +536,20 @@ struct InsightsChart: View {
             if bars.isEmpty {
                 Text("No data for this period.")
                     .font(Typography.label)
-                    .foregroundStyle(theme.canvasSecondaryText)
+                    .foregroundStyle(theme.secondaryText)
             }
         }
+    }
+
+    private var yDomain: ClosedRange<Double> {
+        if isPercent { return 0...100 }
+        let values = bars.map(\.value) + [goal].compactMap { $0 }
+        guard let high = values.max() else { return 0...1 }
+        if drawsLine, let low = values.min() {
+            let pad = max((high - low) * 0.25, 2)
+            return max(0, low - pad)...(high + pad)
+        }
+        return 0...(high * 1.1)
     }
 
     private var dayCount: Int {
@@ -392,11 +566,21 @@ struct InsightsChart: View {
         return dayCount <= 7 ? .dateTime.weekday(.narrow) : .dateTime.day()
     }
 
-    private func barColor(_ bar: Bar) -> Color {
-        if let selection, Calendar.current.isDate(bar.date, equalTo: selection, toGranularity: unit) {
-            return tint
+    private func isSelected(_ bar: Bar) -> Bool {
+        guard let selection else { return false }
+        return Calendar.current.isDate(bar.date, equalTo: selection, toGranularity: unit)
+    }
+
+    private func barStyle(_ bar: Bar) -> LinearGradient {
+        let strong = LinearGradient(colors: [tint, tint.opacity(0.7)], startPoint: .top, endPoint: .bottom)
+        if isSelected(bar) { return strong }
+        if goal != nil, unit == .day, !bar.metGoal {
+            let neutral = theme.primaryText.opacity(theme.colorScheme == .dark ? 0.22 : 0.16)
+            return LinearGradient(colors: [neutral, neutral], startPoint: .top, endPoint: .bottom)
         }
-        if unit == .month { return tint.opacity(0.8) }
-        return bar.metGoal ? tint : tint.opacity(0.4)
+        if goal == nil || unit == .month {
+            return LinearGradient(colors: [tint.opacity(0.9), tint.opacity(0.55)], startPoint: .top, endPoint: .bottom)
+        }
+        return strong
     }
 }

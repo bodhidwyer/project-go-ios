@@ -14,6 +14,11 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
+                    ProfileHeader()
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+                Section {
                     NavigationLink {
                         AchievementsView()
                     } label: {
@@ -143,6 +148,90 @@ struct SettingsView: View {
             get: { preferences.snapshot[keyPath: keyPath] },
             set: { newValue in preferences.update { $0[keyPath: keyPath] = newValue } }
         )
+    }
+}
+
+/// Your numbers at a glance at the top of You.
+private struct ProfileHeader: View {
+    @Environment(Preferences.self) private var preferences
+    @Environment(ActivityStore.self) private var activity
+    @Environment(ScoresStore.self) private var scores
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let today = activity.today
+        let streak = StreakCalculator.summarise(
+            completedDays: StreakCalculator.completedDays(values: activity.dailySteps, goals: preferences.snapshot.stepGoals),
+            today: today
+        )
+        let yearStart = Period.containing(today, kind: .year).days.lowerBound
+        let stepsThisYear = activity.dailySteps.filter { $0.key >= yearStart }.values.reduce(0, +)
+        let sleep = scores.historyKeys.compactMap { scores.days[$0]?.sleep?.value }
+        let recovery = scores.historyKeys.compactMap { scores.days[$0]?.recovery?.value }
+        VStack(spacing: Space.s) {
+            HStack(spacing: Space.s) {
+                ProfileStat(symbol: "flame.fill", tint: theme.strain, value: "\(streak.current)", label: "Day streak")
+                ProfileStat(symbol: "trophy.fill", tint: theme.activity, value: "\(streak.longest)", label: "Best streak")
+            }
+            HStack(spacing: Space.s) {
+                ProfileStat(symbol: "figure.walk", tint: theme.activity, value: compact(stepsThisYear), label: "Steps this year")
+                ProfileStat(symbol: "moon.fill", tint: theme.sleep, value: average(sleep), label: "Sleep, 2-week average")
+            }
+            HStack(spacing: Space.s) {
+                ProfileStat(symbol: "bolt.heart.fill", tint: theme.recovery, value: average(recovery), label: "Recovery, 2-week average")
+                ProfileStat(symbol: "calendar", tint: theme.hydration, value: "\(activity.dailySteps.count)", label: "Days of history")
+            }
+        }
+        .padding(.vertical, Space.xs)
+    }
+
+    private func average(_ values: [Int]) -> String {
+        guard !values.isEmpty else { return "–" }
+        return "\(values.reduce(0, +) / values.count)%"
+    }
+
+    private func compact(_ value: Double) -> String {
+        switch value {
+        case 1_000_000...: "\((value / 1_000_000).formatted(.number.precision(.fractionLength(1))))M"
+        case 10_000...: "\((value / 1_000).formatted(.number.precision(.fractionLength(0))))k"
+        default: value.formatted(.number.precision(.fractionLength(0)))
+        }
+    }
+}
+
+private struct ProfileStat: View {
+    let symbol: String
+    let tint: Color
+    let value: String
+    let label: String
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        HStack(spacing: Space.s) {
+            Image(systemName: symbol)
+                .font(.system(.subheadline, weight: .bold))
+                .foregroundStyle(tint)
+                .frame(width: 36, height: 36)
+                .background(tint.opacity(0.16), in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(value)
+                    .font(Typography.metricSmall)
+                    .foregroundStyle(theme.primaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Text(label)
+                    .font(Typography.caption)
+                    .foregroundStyle(theme.secondaryText)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(Space.s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassSurface(in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous), fallback: theme.card)
+        .accessibilityElement(children: .combine)
     }
 }
 
