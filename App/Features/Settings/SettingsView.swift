@@ -6,6 +6,7 @@ import ProjectGoKit
 struct SettingsView: View {
     @Environment(Preferences.self) private var preferences
     @Environment(ActivityStore.self) private var activity
+    @Environment(AppModel.self) private var model
     @Environment(\.theme) private var theme
     @Environment(\.openURL) private var openURL
 
@@ -106,15 +107,19 @@ struct SettingsView: View {
 
     private var health: some View {
         Section {
-            switch activity.access {
-            case .unavailable:
-                Text("Apple Health isn't available on this device. Water logging still works.")
-            case .notDetermined:
-                Button("Connect Apple Health") { Task { await activity.requestAccess() } }
-            case .requested:
-                Text("To change what \(AppConfiguration.productName) can read, open the Health app, tap your profile, then Apps.")
-                Button("Open Health") {
-                    if let url = URL(string: "x-apple-health://") { openURL(url) }
+            if model.isSampleData {
+                Text("Sample data is on, so Apple Health isn't used. Turn it off under Test build to go back to your real data.")
+            } else {
+                switch activity.access {
+                case .unavailable:
+                    Text("Apple Health isn't available on this device. Water logging still works.")
+                case .notDetermined:
+                    Button("Connect Apple Health") { Task { await activity.requestAccess() } }
+                case .requested:
+                    Text("To change what \(AppConfiguration.productName) can read, open the Health app, tap your profile, then Apps.")
+                    Button("Open Health") {
+                        if let url = URL(string: "x-apple-health://") { openURL(url) }
+                    }
                 }
             }
         } header: {
@@ -271,18 +276,21 @@ private struct WalkSuggestionsSection: View {
 /// Only in Debug builds. Lets a tester switch to sample data on a simulator
 /// that has no Health data and can't pass launch arguments.
 private struct TestBuildSection: View {
-    @State private var enabled = UserDefaults.standard.bool(forKey: LaunchFixtures.toggleKey)
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         Section {
-            Toggle("Use sample data", isOn: $enabled)
-                .onChange(of: enabled) { _, value in
-                    UserDefaults.standard.set(value, forKey: LaunchFixtures.toggleKey)
+            Toggle("Use sample data", isOn: Binding(
+                get: { model.isSampleData },
+                set: { value in
+                    Haptics.commit()
+                    model.setSampleData(value)
                 }
+            ))
         } header: {
             Text("Test build")
         } footer: {
-            Text("Close and reopen the app to apply. Sample data is made up and never written to Apple Health. This section doesn't exist in release builds.")
+            Text("Switches straight away. Sample data is made up, kept in memory and never written to Apple Health. This section doesn't exist in release builds.")
         }
     }
 }

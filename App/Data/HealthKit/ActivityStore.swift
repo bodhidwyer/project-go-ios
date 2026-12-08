@@ -23,9 +23,12 @@ final class ActivityStore {
     private let health: HealthDataProviding
     private let calendar: Calendar
 
-    init(health: HealthDataProviding, calendar: Calendar = .current) {
+    /// `access` lets sample data start in the "already asked" state, so the
+    /// Health prompt never flashes up while the first load runs.
+    init(health: HealthDataProviding, calendar: Calendar = .current, access: HealthAccess = .notDetermined) {
         self.health = health
         self.calendar = calendar
+        self.access = access
     }
 
     var today: DayKey { DayKey(.now, calendar: calendar) }
