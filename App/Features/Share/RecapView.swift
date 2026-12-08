@@ -79,7 +79,8 @@ struct RecapView: View {
             volumeUnit: preferences.snapshot.volumeUnit,
             distanceText: kind == .day ? distance : nil,
             stepGoal: preferences.stepGoal(),
-            scores: scoreSummary(for: period, today: today)
+            scores: scoreSummary(for: period, today: today),
+            currentStreak: activity.streak(goals: preferences.snapshot.stepGoals).current
         )
     }
 

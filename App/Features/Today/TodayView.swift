@@ -81,10 +81,7 @@ struct TodayView: View {
     }
 
     private var streak: StreakSummary {
-        StreakCalculator.summarise(
-            completedDays: StreakCalculator.completedDays(values: activity.dailySteps, goals: preferences.snapshot.stepGoals),
-            today: activity.today
-        )
+        activity.streak(goals: preferences.snapshot.stepGoals)
     }
 
     private var title: String {

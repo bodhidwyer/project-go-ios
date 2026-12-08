@@ -51,6 +51,19 @@ final class PlannerTests: XCTestCase {
         XCTAssertTrue(plan.weeks.allSatisfy { $0.dailyTarget >= 9_000 })
     }
 
+    func testTargetBelowCurrentLevelIsNotAPlan() {
+        let below = WalkingPlanRequest(targetDailySteps: 8_000, weeks: 6, availableMinutesPerDay: 30, pace: .steady)
+        XCTAssertFalse(WalkingPlanner.makePlan(below, history: history(9_000, days: 14), today: today, calendar: calendar).raisesTheBar)
+        let above = WalkingPlanRequest(targetDailySteps: 11_000, weeks: 6, availableMinutesPerDay: 30, pace: .steady)
+        XCTAssertTrue(WalkingPlanner.makePlan(above, history: history(9_000, days: 14), today: today, calendar: calendar).raisesTheBar)
+    }
+
+    func testSuggestedTargetIsAClearStepUp() {
+        XCTAssertEqual(WalkingPlanner.suggestedTarget(baseline: 4_000), 5_500) // +1,500 beats +20% here
+        XCTAssertEqual(WalkingPlanner.suggestedTarget(baseline: 12_024), 14_500) // +20%, rounded up to 500
+        XCTAssertEqual(WalkingPlanner.suggestedTarget(baseline: 49_000), GoalLimits.steps.upperBound)
+    }
+
     func testInputsAreClamped() {
         let request = WalkingPlanRequest(targetDailySteps: 10_000, weeks: 99, availableMinutesPerDay: 1, pace: .brisk)
         let plan = WalkingPlanner.makePlan(request, history: [:], today: today, calendar: calendar)

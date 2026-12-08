@@ -160,10 +160,7 @@ private struct ProfileHeader: View {
 
     var body: some View {
         let today = activity.today
-        let streak = StreakCalculator.summarise(
-            completedDays: StreakCalculator.completedDays(values: activity.dailySteps, goals: preferences.snapshot.stepGoals),
-            today: today
-        )
+        let streak = activity.streak(goals: preferences.snapshot.stepGoals)
         let yearStart = Period.containing(today, kind: .year).days.lowerBound
         let stepsThisYear = activity.dailySteps.filter { $0.key >= yearStart }.values.reduce(0, +)
         let sleep = scores.historyKeys.compactMap { scores.days[$0]?.sleep?.value }

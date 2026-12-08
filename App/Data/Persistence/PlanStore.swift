@@ -88,6 +88,17 @@ final class PlanStore {
         plans.first { $0.status != .ended }
     }
 
+    /// The plan that sets today's walking target: running, not paused.
+    var active: WalkingPlanRecord? {
+        current.flatMap { $0.status == .active ? $0 : nil }
+    }
+
+    /// Steps to aim for on a day: the running plan's target while it lasts,
+    /// otherwise the user's own goal.
+    func stepTarget(on day: DayKey, goal: Int) -> Int {
+        active?.schedule.target(on: day, calendar: calendar) ?? goal
+    }
+
     var past: [WalkingPlanRecord] {
         plans.filter { $0.status == .ended }
     }

@@ -62,11 +62,7 @@ struct StreaksView: View {
     }
 
     private var summary: StreakSummary {
-        StreakCalculator.summarise(
-            completedDays: StreakCalculator.completedDays(values: activity.dailySteps, goals: preferences.snapshot.stepGoals),
-            today: activity.today,
-            calendar: calendar
-        )
+        activity.streak(goals: preferences.snapshot.stepGoals)
     }
 
     private var todayProgress: GoalProgress {
@@ -247,7 +243,7 @@ private struct GridLegend: View {
             item(StreakGrid.shade(for: .missed(0.5), theme: theme), "Part way")
             HStack(spacing: 4) {
                 RoundedRectangle(cornerRadius: 3, style: .continuous)
-                    .strokeBorder(theme.rule, lineWidth: 1)
+                    .strokeBorder(StreakGrid.noDataOutline(theme), lineWidth: 1)
                     .frame(width: 10, height: 10)
                 Text("No data")
             }
@@ -313,6 +309,11 @@ struct StreakGrid: View {
         return progress.isComplete ? .met : .missed(progress.fraction)
     }
 
+    /// Faint, but still visible on dark glass, where the hairline colour isn't.
+    static func noDataOutline(_ theme: Theme) -> Color {
+        theme.tertiaryText.opacity(0.5)
+    }
+
     static func shade(for state: CellState, theme: Theme) -> Color {
         switch state {
         case .met: theme.activity
@@ -329,7 +330,7 @@ struct StreakGrid: View {
             case .met, .missed:
                 shape.fill(Self.shade(for: state, theme: theme))
             case .noData:
-                shape.strokeBorder(theme.rule, lineWidth: 1)
+                shape.strokeBorder(Self.noDataOutline(theme), lineWidth: 1)
             case .future:
                 Color.clear
             }

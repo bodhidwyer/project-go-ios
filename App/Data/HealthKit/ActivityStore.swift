@@ -114,3 +114,15 @@ final class ActivityStore {
         }
     }
 }
+
+extension ActivityStore {
+    /// The step streak as every screen shows it: recorded days against the
+    /// goal each day had at the time.
+    func streak(goals: GoalHistory) -> StreakSummary {
+        StreakCalculator.summarise(
+            completedDays: StreakCalculator.completedDays(values: dailySteps, goals: goals),
+            today: today,
+            calendar: calendar
+        )
+    }
+}

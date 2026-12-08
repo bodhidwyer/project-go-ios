@@ -57,6 +57,28 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertEqual(plan.start, DayKey(.now))
     }
 
+    func testStepTargetFollowsOnlyARunningPlan() throws {
+        let store = try makeStore()
+        let today = DayKey(.now)
+        XCTAssertEqual(store.stepTarget(on: today, goal: 8_000), 8_000)
+
+        let (draft, request) = draft()
+        store.start(draft, request: request)
+        let plan = try XCTUnwrap(store.current)
+        XCTAssertEqual(store.stepTarget(on: today, goal: 8_000), draft.weeks[0].dailyTarget)
+
+        // A paused plan sets no target; the user's own goal applies again.
+        store.pause(plan)
+        XCTAssertNil(store.active)
+        XCTAssertEqual(store.stepTarget(on: today, goal: 8_000), 8_000)
+
+        store.resume(plan)
+        XCTAssertEqual(store.stepTarget(on: today, goal: 8_000), draft.weeks[0].dailyTarget)
+
+        store.end(plan)
+        XCTAssertEqual(store.stepTarget(on: today, goal: 8_000), 8_000)
+    }
+
     func testEndMovesPlanToPast() throws {
         let store = try makeStore()
         let (draft, request) = draft()

@@ -16,6 +16,9 @@ struct ShareCard: View {
     let stepGoal: Int
     /// The day's scores, or the period's averages. Empty leaves the row out.
     var scores: [ScoreKind: Int] = [:]
+    /// The streak as it stands today. Recaps always cover the period that
+    /// contains today, so this is the number people want to share.
+    var currentStreak: Int = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -193,6 +196,8 @@ struct ShareCard: View {
         result.append(Stat(value: isDay ? (summary.goalDays == 1 ? "Done" : "Not yet") : "\(summary.goalDays)", label: isDay ? "Step goal" : "Goal days"))
         if isYear, let best = recap.bestMonth {
             result.append(Stat(value: best.start.startDate().formatted(.dateTime.month(.abbreviated)), label: "Best month"))
+        } else if !isDay, currentStreak >= 2 {
+            result.append(Stat(value: "\(currentStreak) days", label: "Current streak"))
         } else if !isDay, recap.longestStreakInPeriod >= 2 {
             result.append(Stat(value: "\(recap.longestStreakInPeriod) days", label: "Best streak"))
         } else {

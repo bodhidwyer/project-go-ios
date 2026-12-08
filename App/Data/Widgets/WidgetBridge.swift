@@ -20,11 +20,8 @@ enum WidgetBridge {
     /// snapshots with the same numbers compare equal.
     static func snapshot(preferences: Preferences, activity: ActivityStore, hydration: HydrationStore, plans: PlanStore, scores: ScoresStore) -> WidgetSnapshot {
         let today = activity.today
-        let streak = StreakCalculator.summarise(
-            completedDays: StreakCalculator.completedDays(values: activity.dailySteps, goals: preferences.snapshot.stepGoals),
-            today: today
-        )
-        let planTarget = plans.current.flatMap { $0.status == .active ? $0.schedule.target(on: today) : nil }
+        let streak = activity.streak(goals: preferences.snapshot.stepGoals)
+        let planTarget = plans.active?.schedule.target(on: today)
         let day = scores.days[today]
         let recovery: Int? = day?.recovery?.value
         let learning: Int = if case .learning(let days) = scores.recoveryState { days } else { 0 }

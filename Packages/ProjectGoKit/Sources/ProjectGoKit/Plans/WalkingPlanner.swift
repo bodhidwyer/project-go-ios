@@ -75,12 +75,24 @@ public struct WalkingPlanDraft: Equatable, Sendable {
     public let weeks: [WalkingPlanWeek]
 
     public var wasTargetReduced: Bool { achievableTarget < requestedTarget }
+    /// False when the target is no higher than what the user already walks.
+    /// Every week would then ask for the same thing, which isn't a plan.
+    public var raisesTheBar: Bool { requestedTarget > baseline }
 }
 
 public enum WalkingPlanner {
     public static let maxWeeklyIncreaseRatio = 0.10
     public static let minWeeklyIncrease = 500
     static let defaultBaseline = 4_000
+
+    /// A first target to offer: a clear step up from what the user already
+    /// walks (a fifth more, and at least 1,500 steps), on the goal grid.
+    public static func suggestedTarget(baseline: Int) -> Int {
+        let raised = max(Double(baseline) * 1.2, Double(baseline + 1_500))
+        let increment = Double(GoalLimits.stepIncrement)
+        let snapped = Int((raised / increment).rounded(.up) * increment)
+        return min(max(snapped, GoalLimits.steps.lowerBound), GoalLimits.steps.upperBound)
+    }
 
     public static func baseline(from history: [DayKey: Double], today: DayKey, calendar: Calendar = .current) -> (Int, WalkingPlanDraft.BaselineSource)? {
         let window = today.adding(days: -14, calendar: calendar)...today.adding(days: -1, calendar: calendar)

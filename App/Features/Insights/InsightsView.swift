@@ -49,6 +49,8 @@ struct InsightsView: View {
         /// Vitals move a little around a level, so they read better as a line.
         var drawsLine: Bool { self == .hrv || self == .resting }
         var isScore: Bool { self == .sleep || self == .recovery || self == .strain }
+        /// Steps, water and strain keep adding up until midnight.
+        var buildsThroughTheDay: Bool { self == .steps || self == .water || self == .strain }
     }
 
     @Environment(Preferences.self) private var preferences
@@ -165,6 +167,13 @@ struct InsightsView: View {
 
     private var previousSummary: PeriodSummary {
         PeriodSummary(period: period.previous(calendar: calendar), values: values, goals: goals, today: today, calendar: calendar)
+    }
+
+    /// What the comparison line uses. A total that's still adding up would
+    /// make every morning look like a slump, so it leaves today out.
+    private var finishedDaysSummary: PeriodSummary {
+        guard metric.buildsThroughTheDay else { return summary }
+        return PeriodSummary(period: period, values: values, goals: goals, today: today.adding(days: -1, calendar: calendar), calendar: calendar)
     }
 
     /// Days in a week or month; monthly daily averages in a year. A year of
@@ -355,7 +364,7 @@ struct InsightsView: View {
                     }
                 }
                 Divider().overlay(theme.rule)
-                comparison(summary: summary)
+                comparison(summary: finishedDaysSummary)
                 if metric == .steps {
                     Divider().overlay(theme.rule)
                     records
@@ -364,6 +373,7 @@ struct InsightsView: View {
         }
     }
 
+    /// Compares finished days only for totals that build through the day.
     @ViewBuilder
     private func comparison(summary: PeriodSummary) -> some View {
         let previous = previousSummary
@@ -383,7 +393,9 @@ struct InsightsView: View {
         } else {
             Text(summary.hasEnoughData
                  ? "Not enough data in the previous \(span) to compare."
-                 : "Comparisons appear once \(PeriodSummary.minimumDays(for: kind)) days in this \(kind.rawValue) have data.")
+                 : metric.buildsThroughTheDay
+                 ? "Comparisons start after \(PeriodSummary.minimumDays(for: kind)) full days this \(span)."
+                 : "Comparisons appear once \(PeriodSummary.minimumDays(for: kind)) days in this \(span) have data.")
                 .font(Typography.label)
                 .foregroundStyle(theme.secondaryText)
         }

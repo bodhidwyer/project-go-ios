@@ -466,27 +466,30 @@ struct WalkCard: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        let progress = GoalProgress(value: activity.todaySteps ?? 0, goal: Double(preferences.stepGoal()))
-        let remaining = Int(progress.remaining)
+        // Same target and pace as the Plan screen, so the two never disagree.
+        let plan = plans.active
+        let target = plans.stepTarget(on: activity.today, goal: preferences.stepGoal())
+        let remaining = max(0, target - Int(activity.todaySteps ?? 0))
+        let pace = plan?.pace ?? .steady
         let next = WalkWindowRecommender.recommend(
-            conditions.request(remainingSteps: remaining, preferredHours: preferences.snapshot.preferredWalkingHours)
+            conditions.request(remainingSteps: remaining, pace: pace, preferredHours: preferences.snapshot.preferredWalkingHours)
         ).first
         NavigationLink(value: TodayRoute.plan) {
             Card {
                 VStack(alignment: .leading, spacing: Space.s) {
-                    CardTitle(title: plans.current == nil ? "Next walk" : "Walking plan", symbol: "map.fill", tint: theme.activity) { DisclosureMark() }
+                    CardTitle(title: plan == nil ? "Next walk" : "Walking plan", symbol: "map.fill", tint: theme.activity) { DisclosureMark() }
                     if let next {
                         Text("\(next.start.formatted(date: .omitted, time: .shortened)), about \(next.minutes) min")
                             .font(Typography.metricSmall)
                             .foregroundStyle(theme.primaryText)
-                        Text(next.reason == .fitsGoal
-                             ? "Covers the \(remaining.formatted()) steps left at a steady pace."
-                             : "\(next.reason.explanation(temperature: next.temperatureCelsius)). Covers the \(remaining.formatted()) steps left.")
+                        Text(detail(for: next, remaining: remaining, pace: pace, inPlan: plan != nil))
                             .font(Typography.label)
                             .foregroundStyle(theme.secondaryText)
                             .multilineTextAlignment(.leading)
                     } else {
-                        Text(remaining == 0 ? "Step goal done for today." : "No time left in your walking hours today.")
+                        Text(remaining == 0
+                             ? (plan == nil ? "Step goal done for today." : "Today's plan target is done.")
+                             : "No time left in your walking hours today.")
                             .font(Typography.label)
                             .foregroundStyle(theme.secondaryText)
                     }
@@ -496,6 +499,15 @@ struct WalkCard: View {
         .buttonStyle(CardButtonStyle())
         .accessibilityElement(children: .combine)
         .accessibilityHint("Opens your walking plan")
+    }
+
+    /// Says plainly when one walk won't be enough, rather than implying it is.
+    private func detail(for walk: WalkWindow, remaining: Int, pace: WalkingPace, inPlan: Bool) -> String {
+        let scope = inPlan ? " in today's plan" : ""
+        let amount = walk.coversRemaining
+            ? "Covers the \(remaining.formatted()) steps left\(scope)"
+            : "Adds about \(walk.steps.formatted()) of the \(remaining.formatted()) steps left\(scope)"
+        return walk.reason == .fitsGoal ? "\(amount) at a \(pace.rawValue) pace." : "\(walk.explanation). \(amount)."
     }
 }
 

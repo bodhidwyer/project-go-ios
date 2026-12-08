@@ -44,11 +44,9 @@ struct PlanView: View {
 
     /// Sized to today's plan target when a plan is running, otherwise the goal.
     private var walkRequest: WalkWindowRequest {
-        let today = activity.today
-        let plan = plans.current.flatMap { $0.status == .active ? $0 : nil }
-        let target = plan?.schedule.target(on: today) ?? preferences.stepGoal()
+        let target = plans.stepTarget(on: activity.today, goal: preferences.stepGoal())
         let remaining = max(0, target - Int(activity.todaySteps ?? 0))
-        return conditions.request(remainingSteps: remaining, pace: plan?.pace ?? .steady, preferredHours: preferences.snapshot.preferredWalkingHours)
+        return conditions.request(remainingSteps: remaining, pace: plans.active?.pace ?? .steady, preferredHours: preferences.snapshot.preferredWalkingHours)
     }
 }
 
@@ -298,7 +296,11 @@ struct PlanBuilder: View {
                     Text(baselineExplanation(draft))
                         .font(Typography.caption)
                         .foregroundStyle(.secondary)
-                    if draft.wasTargetReduced {
+                    if !draft.raisesTheBar {
+                        Label("You already walk about \(draft.baseline.formatted()) steps a day. Pick a higher daily target to build on that.", systemImage: "arrow.up.right.circle")
+                            .font(Typography.caption)
+                            .foregroundStyle(theme.warning)
+                    } else if draft.wasTargetReduced {
                         Label("\(draft.requestedTarget.formatted()) isn't reachable in \(weeks) weeks without ramping faster than 10% a week or walking longer than \(minutes) minutes. This plan gets you to \(draft.achievableTarget.formatted()).", systemImage: "exclamationmark.triangle")
                             .font(Typography.caption)
                             .foregroundStyle(theme.warning)
@@ -327,11 +329,16 @@ struct PlanBuilder: View {
                         dismiss()
                     }
                     .bold()
+                    .disabled(!draft.raisesTheBar)
                 }
             }
         }
         .onAppear {
             target = max(target, preferences.stepGoal())
+            // Open on a target that's a real step up from what they walk now.
+            if let found = WalkingPlanner.baseline(from: activity.dailySteps, today: activity.today), target <= found.0 {
+                target = WalkingPlanner.suggestedTarget(baseline: found.0)
+            }
         }
     }
 

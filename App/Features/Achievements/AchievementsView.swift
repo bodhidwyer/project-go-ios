@@ -12,7 +12,6 @@ struct AchievementsView: View {
 
     @State private var selected: AchievementDefinition?
 
-    private let columns = [GridItem(.flexible(), spacing: Space.s), GridItem(.flexible(), spacing: Space.s), GridItem(.flexible(), spacing: Space.s)]
     private let categories: [AchievementDefinition.Category] = [.steps, .streak, .water, .plan]
 
     var body: some View {
@@ -35,7 +34,7 @@ struct AchievementsView: View {
                                         .font(Typography.caption)
                                         .foregroundStyle(theme.secondaryText)
                                 }
-                                LazyVGrid(columns: columns, spacing: Space.m) {
+                                BadgeGrid(columns: 3, spacing: Space.s, rowSpacing: Space.m) {
                                     ForEach(badges) { badge in
                                         Button {
                                             selected = badge
@@ -92,6 +91,52 @@ struct AchievementsView: View {
             }
         }
         .padding(.top, Space.xs)
+    }
+}
+
+/// Badges in equal columns. A short last row sits in the middle instead of
+/// hanging off the left edge, so four badges read as three plus one.
+private struct BadgeGrid: Layout {
+    var columns: Int
+    var spacing: CGFloat
+    var rowSpacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions(by: CGSize(width: 320, height: 0)).width
+        let heights = rowHeights(width: width, subviews: subviews)
+        let total = heights.reduce(0, +) + rowSpacing * CGFloat(max(heights.count - 1, 0))
+        return CGSize(width: width, height: total)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let column = columnWidth(bounds.width)
+        let heights = rowHeights(width: bounds.width, subviews: subviews)
+        var y = bounds.minY
+        for (row, indices) in rows(subviews.count).enumerated() {
+            let rowWidth = CGFloat(indices.count) * column + CGFloat(indices.count - 1) * spacing
+            var x = bounds.minX + (bounds.width - rowWidth) / 2
+            for index in indices {
+                // Centred in its column, as a grid cell would be.
+                subviews[index].place(at: CGPoint(x: x + column / 2, y: y), anchor: .top, proposal: ProposedViewSize(width: column, height: heights[row]))
+                x += column + spacing
+            }
+            y += heights[row] + rowSpacing
+        }
+    }
+
+    private func columnWidth(_ width: CGFloat) -> CGFloat {
+        max(0, (width - spacing * CGFloat(columns - 1)) / CGFloat(columns))
+    }
+
+    private func rows(_ count: Int) -> [[Int]] {
+        stride(from: 0, to: count, by: columns).map { Array($0..<min($0 + columns, count)) }
+    }
+
+    private func rowHeights(width: CGFloat, subviews: Subviews) -> [CGFloat] {
+        let proposal = ProposedViewSize(width: columnWidth(width), height: nil)
+        return rows(subviews.count).map { indices in
+            indices.map { subviews[$0].sizeThatFits(proposal).height }.max() ?? 0
+        }
     }
 }
 

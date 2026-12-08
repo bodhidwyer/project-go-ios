@@ -64,8 +64,11 @@ enum LaunchFixtures {
             }
         }
 
-        let request = WalkingPlanRequest(targetDailySteps: 10_000, weeks: 6, availableMinutesPerDay: 30, pace: .steady)
-        let draft = WalkingPlanner.makePlan(request, history: FixtureHealth.steps(calendar: calendar), today: today, calendar: calendar)
+        // Aim above the sample history so the plan visibly ramps up.
+        let history = FixtureHealth.steps(calendar: calendar)
+        let base = WalkingPlanner.baseline(from: history, today: today, calendar: calendar)?.0 ?? GoalLimits.defaultSteps
+        let request = WalkingPlanRequest(targetDailySteps: WalkingPlanner.suggestedTarget(baseline: base) + 1_500, weeks: 6, availableMinutesPerDay: 45, pace: .steady)
+        let draft = WalkingPlanner.makePlan(request, history: history, today: today, calendar: calendar)
         plans.start(draft, request: request)
         plans.current?.start = today.adding(days: -10, calendar: calendar)
     }

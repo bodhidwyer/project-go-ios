@@ -125,10 +125,14 @@ private struct SleepSection: View {
         Card {
             VStack(alignment: .leading, spacing: Space.m) {
                 CardTitle(title: isToday ? "Last night" : "That night", symbol: "moon.stars.fill", tint: theme.sleep) {
+                    // Asleep, not in bed: the chart below can run a few
+                    // minutes past this when you lay awake before getting up.
                     if let night, let bed = night.bedtime, let wake = night.wakeTime {
-                        Text("\(bed.formatted(date: .omitted, time: .shortened)) to \(wake.formatted(date: .omitted, time: .shortened))")
+                        Text("Asleep \(bed.formatted(date: .omitted, time: .shortened)) to \(wake.formatted(date: .omitted, time: .shortened))")
                             .font(Typography.caption)
                             .foregroundStyle(theme.secondaryText)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                     }
                 }
                 if let night {

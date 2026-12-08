@@ -1,22 +1,25 @@
 import SwiftUI
 import ProjectGoKit
 
-extension WalkWindow.Reason {
-    /// Plain-language reason. Only shown when the data behind it exists,
-    /// which the recommender already guarantees.
-    func explanation(temperature: Double?) -> String {
-        switch self {
+extension WalkWindow {
+    /// Why this time, in plain words. Weather reasons only appear when the
+    /// forecast behind them exists, which the recommender already guarantees.
+    var explanation: String {
+        switch reason {
         case .goldenHour: return "Golden hour, soft light"
         case .cooler:
-            if let temperature {
-                return "Cooler, around \(Measurement(value: temperature, unit: UnitTemperature.celsius).formatted(.measurement(width: .narrow, numberFormatStyle: .number.precision(.fractionLength(0)))))"
+            if let temperatureCelsius {
+                return "Cooler, around \(Measurement(value: temperatureCelsius, unit: UnitTemperature.celsius).formatted(.measurement(width: .narrow, numberFormatStyle: .number.precision(.fractionLength(0)))))"
             }
             return "Cooler than midday"
         case .beforeRain: return "Dry now, rain likely after"
-        case .fitsGoal: return "Fits what's left of your goal"
+        case .fitsGoal:
+            return coversRemaining ? "Covers the rest of today's target" : "Adds about \(steps.formatted()) steps"
         }
     }
+}
 
+extension WalkWindow.Reason {
     var symbol: String {
         switch self {
         case .goldenHour: "sun.horizon"
@@ -66,7 +69,7 @@ struct WalkWindowsList: View {
                         Text("\(window.start.formatted(date: .omitted, time: .shortened)) · \(window.minutes) min")
                             .font(Typography.label.weight(.semibold))
                             .foregroundStyle(theme.primaryText)
-                        Text(window.reason.explanation(temperature: window.temperatureCelsius))
+                        Text(window.explanation)
                             .font(Typography.caption)
                             .foregroundStyle(theme.secondaryText)
                     }

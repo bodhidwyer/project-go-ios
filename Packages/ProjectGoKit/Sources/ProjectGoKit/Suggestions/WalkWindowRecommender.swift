@@ -31,6 +31,11 @@ public struct WalkWindow: Equatable, Sendable, Identifiable {
     public let minutes: Int
     public let reason: Reason
     public let temperatureCelsius: Double?
+    /// Roughly how many steps the walk adds at the requested pace.
+    public let steps: Int
+    /// False when the rest of the target needs more than one walk. Walks are
+    /// capped at an hour, so a big target can be out of reach in one go.
+    public let coversRemaining: Bool
     let score: Double
 }
 
@@ -131,7 +136,16 @@ public enum WalkWindowRecommender {
         // Mild preference for sooner, so a tie doesn't push everything to evening.
         score -= start.timeIntervalSince(request.now) / 3_600 * 0.05
 
-        return WalkWindow(start: start, minutes: minutes, reason: reason, temperatureCelsius: temperature, score: score)
+        let steps = Int((Double(minutes) * request.pace.cadence).rounded())
+        return WalkWindow(
+            start: start,
+            minutes: minutes,
+            reason: reason,
+            temperatureCelsius: temperature,
+            steps: steps,
+            coversRemaining: steps >= request.remainingSteps,
+            score: score
+        )
     }
 
     static func isGoldenHour(_ date: Date, sunrise: Date?, sunset: Date?) -> Bool {

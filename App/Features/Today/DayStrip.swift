@@ -6,6 +6,9 @@ import ProjectGoKit
 struct DayStrip: View {
     /// `nil` means today.
     @Binding var selection: DayKey?
+    /// The side padding of the page around the strip. The strip scrolls out
+    /// to the screen edges, with today's cell still lined up with the cards.
+    var pageInset: CGFloat = Space.m
     @Environment(Preferences.self) private var preferences
     @Environment(ActivityStore.self) private var activity
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -32,7 +35,9 @@ struct DayStrip: View {
             .padding(.vertical, 2)
         }
         .scrollIndicators(.hidden)
+        .contentMargins(.horizontal, pageInset, for: .scrollContent)
         .defaultScrollAnchor(.trailing)
+        .padding(.horizontal, -pageInset)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Last two weeks")
     }

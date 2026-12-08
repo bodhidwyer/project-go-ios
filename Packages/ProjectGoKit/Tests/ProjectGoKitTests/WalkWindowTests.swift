@@ -41,6 +41,30 @@ final class WalkWindowTests: XCTestCase {
         XCTAssertTrue(WalkWindowRecommender.recommend(request, calendar: calendar).isEmpty)
     }
 
+    func testOneWalkCoversASmallRemainder() {
+        let request = WalkWindowRequest(now: date(2026, 6, 1, 10, 7), remainingSteps: 3_000)
+        let first = WalkWindowRecommender.recommend(request, calendar: calendar).first
+        XCTAssertEqual(first?.steps, 3_045) // 29 minutes at 105 steps a minute
+        XCTAssertEqual(first?.coversRemaining, true)
+    }
+
+    func testLongRemainderSaysOneWalkIsNotEnough() {
+        // 9,000 steps would take 86 minutes; a single walk stops at an hour.
+        let request = WalkWindowRequest(now: date(2026, 6, 1, 10, 7), remainingSteps: 9_000)
+        let first = WalkWindowRecommender.recommend(request, calendar: calendar).first
+        XCTAssertEqual(first?.minutes, 60)
+        XCTAssertEqual(first?.steps, 6_300)
+        XCTAssertEqual(first?.coversRemaining, false)
+    }
+
+    func testStepsFollowThePace() {
+        let request = WalkWindowRequest(now: date(2026, 6, 1, 10, 7), remainingSteps: 1_800, pace: .brisk)
+        let first = WalkWindowRecommender.recommend(request, calendar: calendar).first
+        XCTAssertEqual(first?.minutes, 15)
+        XCTAssertEqual(first?.steps, 1_800)
+        XCTAssertEqual(first?.coversRemaining, true)
+    }
+
     func testSuggestionsAreSpreadOut() {
         let request = WalkWindowRequest(now: date(2026, 6, 1, 8), remainingSteps: 1_000)
         let windows = WalkWindowRecommender.recommend(request, calendar: calendar)
