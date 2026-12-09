@@ -1,7 +1,7 @@
 ---
 type: design
 status: active
-updated: 2026-12-08
+updated: 2026-12-09
 tags: [design, motion]
 code: App/DesignSystem/Tokens.swift, App/DesignSystem/MotionEffects.swift
 ---
@@ -10,8 +10,8 @@ code: App/DesignSystem/Tokens.swift, App/DesignSystem/MotionEffects.swift
 
 Motion tells you what just happened and where things came from. A screen arrives in reading order, a number counts to its value, a card opens into the screen it leads to. If an animation doesn't explain a change or answer a touch, it goes.
 
-> [!warning] Not built yet
-> The motion pass (branch `feature/motion`, commit `dd67381`) hasn't compiled or been filmed. GitHub Actions stopped starting macOS jobs on 2026-12-08. Treat everything below as the design until `ios.yml` and `motion.yml` have run on it.
+> [!note] Built and filmed
+> Everything below has compiled and been filmed on the iPhone 18 Pro simulator (iOS 27.2). The clips were reviewed frame by frame, and [[Lead - motion review fixes]] lists what that turned up. Nothing has run on a device yet.
 
 ## Curves
 
@@ -48,12 +48,22 @@ Shared components that widgets also compile (`ScoreRing`, `ProgressCapsule`, `Tr
 - **Score detail.** The big ring fills as the zoom settles, then cards rise in. The sleep stage timeline, the HRV and resting heart rate lines and the zoned heart rate chart draw on. The bedtime bars start as slivers at bedtime and grow down to wake time. History bars grow, and stage, zone and contributor capsules fill one after another.
 - **Water.** The globe runs on one clock (`TimelineView`). On each drink a drop falls into the globe, a ripple spreads from where it lands, the level rises on a spring with a slight overshoot, and the surface sloshes and settles over about three seconds. At rest it drops to 30 fps. The serving pill glides between sizes, and new log rows rise in.
 - **Goal reached.** The steps card shows a checkmark that pops in. The water card and the globe send out a pulse, and the success haptic plays when the drop lands.
-- **Trends.** The measure pill glides. Bars grow from the baseline against a fixed scale, lines draw on, and changing period slides the chart left for earlier and right for later.
+- **Trends.** The measure pill glides and the chart cross-fades to the new measure, whose bars grow in. (Morphing bars between measures kept the old colour until the end and then snapped, because Swift Charts doesn't blend gradient fills.) Bars grow from the baseline against a fixed scale, lines draw on, and changing period slides the chart left for earlier and right for later.
 - **Streak.** The ring fills and the count runs up with it. The 12-week grid pops in cell by cell, diagonally. Past runs fill in order.
 - **Achievements.** The earned count runs up, medals pop in group by group, and earned medals catch the light once. In the detail sheet the medal turns to face you.
 - **Coach.** Your messages rise from the bottom right and the coach's from the bottom left. The typing dots hop in a wave.
 - **Plan and onboarding.** Plan bars rise like a staircase and the day's track fills. Onboarding's three rings fill in turn, the text follows, and goal values roll as you step them.
 - **Numbers** use `.contentTransition(.numericText())`, widgets included, so digits roll in the direction of change.
+
+## When data lands late
+
+Health data often arrives a second or two after a screen appears, more on a cold launch. Motion has to cope with that, not just with the first frame.
+
+- **Loading isn't "no data".** Until the first load lands, nothing says there's no data. Two flags decide it: `ScoresStore.isFirstLoadPending(access:)` for scores and `ActivityStore.isFirstLoadPending` for steps. Meanwhile the rings show an empty track with no caption, the brief card and the past-streaks list hold grey placeholders, a score screen keeps its cards back, and the streak pill and stat tiles show a dash. Trends leaves out "No data for this period", and Today's steps, energy and vital cards leave their note lines blank. "No data" only appears once a load has finished and found nothing.
+- **Rings keep their stagger.** `ScoreRing` only counts a fill as done once it has a real value, so scores that arrive late still fill one after another.
+- **Numbers roll.** A count that changes after the screen is up (streak, badges, steps, distance, energy, vital tiles) animates on the change, with `.animation(_:value:)` next to its `CountingText` or numeric content transition.
+- **Charts grow when their data arrives**, not when they appear empty. Trends bars wait for data before growing.
+- **Heavy work stays off the main thread.** Scoring runs in a detached task, so arrivals and zooms keep animating while it works.
 
 ## Reduce Motion
 
@@ -61,9 +71,15 @@ Everything checks it. Movement becomes a short fade (0.2 s) or snaps. Rings and 
 
 ## Checking it
 
-`motion.yml` builds a Debug app and films simulator clips to the `qa-motion` branch: launch on night and paper, zoom in and out, day switching, the water script, Trends, both score screens, Streak, Achievements and onboarding. Debug builds take `-PGDemo zoom|days|water|trends|medal`, which plays scripted taps (only with fixture data on). Fetch the clips with `git fetch origin qa-motion && git archive origin/qa-motion | tar -x`.
+`motion.yml` builds a Debug app and films simulator clips to the `qa-motion` branch: launch on night and paper, zoom in and out, day switching, the water script, Trends, both score screens, Streak, Achievements and onboarding. Debug builds take `-PGDemo zoom|days|water|trends|medal`, which plays scripted taps (only with fixture data on). The Today scripts wait for the scores first. Fetch the clips with `git fetch origin qa-motion && git archive origin/qa-motion | tar -x`.
+
+Cold launches on the CI runners take anywhere from 4 to 60 seconds, so the workflow doesn't guess. Debug builds write `tmp/pg-first-frame` in the app's container once the first screen is up, and each clip starts timing from that file. `screenshots.yml` waits for it the same way. The file is written on appear, and the simulator shows that frame two or three seconds later, so the clips allow for it. The first launch after install is worse (once 11 seconds of white after the marker), so both workflows launch the app once before they start.
+
+The recordings have a variable frame rate: a frame is written only when the screen changes. A long gap between frame times in the middle of an animation means the main thread stalled. List them with `ffprobe -show_entries frame=pts_time`, and pull stills with `ffmpeg -vf fps=4`.
 
 ## Known issues
 
 - On iOS 26.0 to 26.2 an interactive swipe back from a zoom can leave the source card blank (Apple FB21078443). Not seen yet, because nothing has run on a device.
+- Picking another day on Today can hitch for up to half a second in the Debug build on the CI simulator. It did before the motion pass as well. It hasn't been profiled, and a Release build on a phone may not show it.
+- A vertical scroll view can end up as narrow as its content. A score screen opened before the scores land holds only its ring, and its backdrop shrank to a stripe until the content column was given `.frame(maxWidth: .infinity)`. Keep that on any screen whose content can be narrower than the screen.
 - The plot mask in `.plotDrawsOn()` goes through `chartPlotStyle`. If a chart sets its own `chartPlotStyle` closer to the `Chart`, that one wins and the chart won't draw on. None do today.

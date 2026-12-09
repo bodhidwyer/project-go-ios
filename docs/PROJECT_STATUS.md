@@ -1,28 +1,30 @@
 ---
 type: status
-updated: 2026-12-08
+updated: 2026-12-09
 tags: [status]
 ---
 
 # Project status
 
-**Milestones:** 0 to 3 done. Milestone 4, the rebuild in Bevel's style (scores, new look, coach), is done on simulator, and the polish pass on top of it is merged. Remaining: the polish fixes and the motion pass, both waiting for a build, then real-device testing, App Store prep and a film refresh.
+**Milestones:** 0 to 3 done. Milestone 4, the rebuild in Bevel's style (scores, new look, coach), is done on simulator, with the polish and motion passes on top. Remaining: real-device testing, App Store prep and a film refresh.
 
 ## Latest verified build
 
-Commit `931784a`, merged to `main` on 2026-12-08.
+Commit `a909372`, the motion pass ([PR 1](https://github.com/bodhidwyer/project-go-ios/pull/1)), merged to `main` on 2026-12-09.
 
-- Test run [48031285135](https://github.com/bodhidwyer/project-go-ios/actions/runs/48031285135) on the `xcode-27` runner (macOS 27, Xcode 27.1, Swift 6.4): 85 of 85 kit tests and 31 of 31 app tests passed, and the Watch app built.
-- Screenshot run [48031289436](https://github.com/bodhidwyer/project-go-ios/actions/runs/48031289436): iPhone 18 Pro simulator on iOS 27.2 and Apple Watch Ultra 4 (49 mm), Debug build with fixture data. Reviewed in [[QA polish 2026-12-08]].
-- Simulator app [48031293998](https://github.com/bodhidwyer/project-go-ios/actions/runs/48031293998), pushed to the `sim-build` branch.
+- Test run [48238448761](https://github.com/bodhidwyer/project-go-ios/actions/runs/48238448761) on the `xcode-27` runner (macOS 27, Xcode 27.1, Swift 6.4): 90 of 90 kit tests and 35 of 35 app tests passed, the Watch app built, no compiler warnings.
+- Motion clips [48238451723](https://github.com/bodhidwyer/project-go-ios/actions/runs/48238451723) and screenshots [48243856330](https://github.com/bodhidwyer/project-go-ios/actions/runs/48243856330) (taken on `1b26bf5`, the same app code): iPhone 18 Pro simulator on iOS 27.2 and Apple Watch Ultra 4, Debug build with fixture data. Reviewed in [[Lead - motion review fixes]].
+- Simulator app [48238517922](https://github.com/bodhidwyer/project-go-ios/actions/runs/48238517922), pushed to the `sim-build` branch.
 
-## Waiting for a build
+The last build before the motion pass was `931784a` (test run [48031285135](https://github.com/bodhidwyer/project-go-ios/actions/runs/48031285135), screenshots reviewed in [[QA polish 2026-12-08]]).
 
-Two branches haven't compiled. `feature/motion` (commit `dd67381`, draft [PR 1](https://github.com/bodhidwyer/project-go-ios/pull/1)) is the motion pass, built on top of `feature/polish` (`b9dbfbb`), so building `feature/motion` covers both.
+## How builds run
 
-On 2026-12-08 at 10:00 UTC GitHub refused to start the test and screenshot runs with "recent account payments have failed or your spending limit needs to be increased". Later runs (16:18, 16:35 and 20:16 UTC) were accepted but cancelled after 15 minutes with "The job was not acquired by Runner of type hosted". The owner needs to sort out billing or the spending limit under Billing and plans in their GitHub settings. Then: `ios.yml`, `motion.yml` and `screenshots.yml` on `feature/motion`, review the clips and shots, `sim-build.yml`, fast-forward `main`.
+The repo has been public since 2026-12-09, the owner's choice, so GitHub's standard Mac runners cost nothing. Before that, the account's $12 of monthly compute ran out on 2026-12-08 and GitHub stopped starting Mac jobs. Being public means nothing private can go in the repo: no keys, health data or personal details.
 
-What's in the polish fixes (`b9dbfbb`):
+Cold launches on the runners take anywhere from 4 to 60 seconds. `motion.yml` and `screenshots.yml` launch the app once to warm it up, then wait for a first-frame marker that Debug builds write instead of sleeping a fixed time. See [[motion-system]].
+
+## Polish fixes (`b9dbfbb`, built with the motion pass)
 
 - The Today walk card used the base step goal while the Plan screen used the plan's target, so the two suggested different walks for the same time. Both now ask `PlanStore.stepTarget(on:goal:)`.
 - A single walk is capped at an hour. Walk windows now carry the steps they add and say so when one walk isn't enough, instead of claiming it covers the rest.
@@ -34,9 +36,9 @@ What's in the polish fixes (`b9dbfbb`):
 - A short last row of badges is centred, and empty days in the streak grid show up on dark glass.
 - Six new tests: three for walk windows, two for the planner, one for `PlanStore`.
 
-## Motion pass (2026-12-08)
+## Motion pass (2026-12-08 and 09)
 
-The owner asked to "improve animation a bunch". Unbuilt, see above. Details in [[motion-system]].
+The owner asked to "improve animation a bunch". Built, filmed and reviewed frame by frame over three rounds on 2026-12-09, then merged. The review fixes are in [[Lead - motion review fixes]]. Details in [[motion-system]].
 
 - Screens arrive in reading order, and Today's three rings fill one after another.
 - Today's rings, water card, walk card and streak pill zoom into their screens and shrink back on the way out.
@@ -46,6 +48,7 @@ The owner asked to "improve animation a bunch". Unbuilt, see above. Details in [
 - Goals reached get a checkmark pop, a pulse and the success haptic.
 - Streak count and grid, medal shine and turn, coach bubbles and typing dots, onboarding rings.
 - Everything respects Reduce Motion. Debug builds take `-PGDemo` scripts, and `motion.yml` films them to the `qa-motion` branch.
+- After the first films: scoring moved off the main thread (it froze launch for about a second), late data now rolls and fills in rather than jumping, Trends cross-fades between measures, and loading shows as loading everywhere instead of "No data".
 
 ## Polish pass (2026-12-08)
 
@@ -79,13 +82,14 @@ The owner found the first build generic and asked for Bevel's level.
 
 ## Found and fixed by visual QA
 
-- Polish pass, three rounds: a badge with no symbol (SF Symbols number circles stop at 50), a streak list that ran on, labels cut off ("Resting heart r...", "Longest stre..."), Watch rings touching the edge of the 49 mm screen, axis labels like "N 25", and "8h 0m". The third round's fixes are the commit waiting for a build.
+- Motion pass, three rounds of clips: a one-second main-thread stall at launch, rings filling together, counts jumping, a colour snap when Trends changed measure, "No data" lines on six screens while data loaded, a score screen's backdrop shrunk to a stripe, and the Health card flashing up for connected users.
+- Polish pass, three rounds: a badge with no symbol (SF Symbols number circles stop at 50), a streak list that ran on, labels cut off ("Resting heart r...", "Longest stre..."), Watch rings touching the edge of the 49 mm screen, axis labels like "N 25", and "8h 0m".
 - Rebuild: the sleep stage timeline drew thin lines instead of blocks.
 - Earlier: launch crash from main-actor callbacks, theme contrast, Insights axis (see git history and [[QA 2026-12-08]]).
 
 ## Not verified
 
-- Commits `b9dbfbb` and `dd67381` (the motion pass), until GitHub runs builds again. The motion pass also needs its clips watched.
+- Picking another day on Today can hitch for up to half a second in the Debug build on the CI simulator, as it did before the motion pass. Not profiled; a Release build on a phone may not show it.
 - The zoom transitions on iOS 26.0 to 26.2, where an interactive swipe back can leave the source card blank (Apple FB21078443).
 - Anything on a real iPhone or Watch: HealthKit permissions, real step data, widgets on a Home Screen, Siri phrases, complications. Needs a device and an Apple Developer team.
 - WeatherKit: needs the capability on a paid Apple Developer team. Without it the app falls back to sun times only, which is by design.
@@ -95,10 +99,9 @@ The owner found the first build generic and asked for Bevel's level.
 
 ## Next
 
-1. Owner: fix GitHub billing so Actions can run. Then build `feature/motion` (it includes the polish fixes), film it, check the clips and screenshots, and merge.
-2. Run on the owner's iPhone (needs Apple Developer membership, $99/year, owner's call).
-3. Background refresh, so widgets and the Watch get the morning's scores without opening the app.
-4. Product film: first cut done (`video/`, 60 s, 1080 × 1920). Refresh it after device testing.
+1. Run on the owner's iPhone (needs Apple Developer membership, $99/year, owner's call).
+2. Background refresh, so widgets and the Watch get the morning's scores without opening the app.
+3. Product film: first cut done (`video/`, 60 s, 1080 × 1920). Refresh it after device testing.
 
 ## Decisions
 
