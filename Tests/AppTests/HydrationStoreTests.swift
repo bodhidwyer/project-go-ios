@@ -1,5 +1,4 @@
 import XCTest
-import SwiftData
 import ProjectGoKit
 @testable import ProjectGo
 
@@ -40,15 +39,8 @@ actor FakeHealth: HealthDataProviding {
 
 @MainActor
 final class HydrationStoreTests: XCTestCase {
-    /// Held for the whole test (XCTest makes a fresh instance per test). A
-    /// ModelContext doesn't retain its container, so letting the container go
-    /// out of scope crashes the next fetch.
-    private var container: ModelContainer?
-
-    private func makeStore(_ health: FakeHealth) throws -> (HydrationStore, ModelContainer) {
-        let container = try ModelContainer(for: WaterRecord.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
-        self.container = container
-        return (HydrationStore(context: container.mainContext, health: health), container)
+    private func makeStore(_ health: FakeHealth, file: RecordFile<WaterRecord> = .inMemory) -> HydrationStore {
+        HydrationStore(file: file, health: health)
     }
 
     /// Lets the fire-and-forget Health mirroring tasks finish.
@@ -59,20 +51,19 @@ final class HydrationStoreTests: XCTestCase {
 
     func testLoggingPersistsAndMirrorsOnce() async throws {
         let health = FakeHealth()
-        let (store, container) = try makeStore(health)
+        let store = makeStore(health)
         store.log(millilitres: 250)
         await drain()
         XCTAssertEqual(store.total(on: DayKey(.now)), 250)
         let saved = await health.saved
         XCTAssertEqual(Array(saved.values), [250])
-        let records = try container.mainContext.fetch(FetchDescriptor<WaterRecord>())
-        XCTAssertEqual(records.count, 1)
-        XCTAssertTrue(records[0].isSyncedToHealth)
+        XCTAssertEqual(store.records.count, 1)
+        XCTAssertTrue(store.records[0].isSyncedToHealth)
     }
 
     func testEditReplacesInsteadOfDuplicating() async throws {
         let health = FakeHealth()
-        let (store, _) = try makeStore(health)
+        let store = makeStore(health)
         store.log(millilitres: 250)
         let id = try XCTUnwrap(store.entries(on: DayKey(.now)).first?.id)
         store.edit(id, millilitres: 500)
@@ -84,7 +75,7 @@ final class HydrationStoreTests: XCTestCase {
 
     func testDeleteRemovesFromHealthAndUndoRestores() async throws {
         let health = FakeHealth()
-        let (store, _) = try makeStore(health)
+        let store = makeStore(health)
         store.log(millilitres: 300)
         let id = try XCTUnwrap(store.entries(on: DayKey(.now)).first?.id)
         store.delete(id)
@@ -98,19 +89,19 @@ final class HydrationStoreTests: XCTestCase {
     func testFailedHealthWriteKeepsLocalEntryAndRetries() async throws {
         let health = FakeHealth()
         await health.setFailSaves(true)
-        let (store, container) = try makeStore(health)
+        let store = makeStore(health)
         store.log(millilitres: 200)
         await drain()
         XCTAssertEqual(store.total(on: DayKey(.now)), 200)
-        XCTAssertFalse(try container.mainContext.fetch(FetchDescriptor<WaterRecord>())[0].isSyncedToHealth)
+        XCTAssertFalse(store.records[0].isSyncedToHealth)
 
         await health.setFailSaves(false)
         await store.syncPendingToHealth()
-        XCTAssertTrue(try container.mainContext.fetch(FetchDescriptor<WaterRecord>())[0].isSyncedToHealth)
+        XCTAssertTrue(store.records[0].isSyncedToHealth)
     }
 
-    func testRejectsInvalidAmountWithMessage() throws {
-        let (store, _) = try makeStore(FakeHealth())
+    func testRejectsInvalidAmountWithMessage() {
+        let store = makeStore(FakeHealth())
         store.log(millilitres: 9_000)
         XCTAssertEqual(store.total(on: DayKey(.now)), 0)
         XCTAssertNotNil(store.lastError)
@@ -120,10 +111,26 @@ final class HydrationStoreTests: XCTestCase {
         let health = FakeHealth()
         let sample = UUID()
         await health.setExternal([HydrationEntry(id: sample, date: .now, millilitres: 330, source: .health, healthSampleID: sample)])
-        let (store, _) = try makeStore(health)
+        let store = makeStore(health)
         await store.importFromHealth()
         await store.importFromHealth()
         XCTAssertEqual(store.total(on: DayKey(.now)), 330)
+    }
+
+    func testEntriesAndSyncStateSurviveARelaunch() async throws {
+        let file = RecordFile<WaterRecord>(url: try temporaryFile("water.json"))
+        let health = FakeHealth()
+        let first = makeStore(health, file: file)
+        first.log(millilitres: 250)
+        first.log(millilitres: 400)
+        let removed = try XCTUnwrap(first.entries(on: DayKey(.now)).first { $0.millilitres == 400 }?.id)
+        first.delete(removed)
+        await drain()
+
+        let relaunched = makeStore(health, file: file)
+        XCTAssertEqual(relaunched.total(on: DayKey(.now)), 250)
+        XCTAssertEqual(relaunched.records.count, 1)
+        XCTAssertTrue(relaunched.records[0].isSyncedToHealth)
     }
 }
 

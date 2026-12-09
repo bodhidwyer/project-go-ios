@@ -1,0 +1,9 @@
+# Read by xtool when you run `xtool dev` in this folder.
+# Keys: https://github.com/xtool-org/xtool/blob/main/Documentation/xtool.docc/Control.md
+version: 1
+bundleID: dev.projectgo.app
+product: ProjectGo
+# Partial Info.plist: only the keys xtool doesn't fill in itself.
+infoPath: Info.plist
+entitlementsPath: ProjectGo.entitlements
+iconPath: Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png

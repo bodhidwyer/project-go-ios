@@ -1,0 +1,408 @@
+#!/usr/bin/env bash
+#
+# PROJECT GO: build the app and install it on your iPhone from Ubuntu (WSL).
+#
+# EVERY TIME
+#   1. Plug the iPhone in with a cable and unlock it.
+#   2. In Ubuntu, run:   ~/run.sh
+#
+#   That's it. The script shares the iPhone with WSL (usbipd), starts
+#   usbmuxd, pulls the latest code, then runs `xtool dev`, which builds the
+#   app, installs it and opens it. If Windows can't be reached from WSL, it
+#   prints the two PowerShell commands to attach the phone by hand.
+#
+# THE FIRST RUN ALSO SETS UP (each step is checked and skipped once done)
+#   - The Ubuntu libraries Swift needs, and usbmuxd. sudo asks for your
+#     Ubuntu password for this.
+#   - The iOS SDK. Download Xcode 27.1 as a .xip from
+#     https://developer.apple.com/download/all/?q=Xcode into your Windows
+#     Downloads folder first; the script finds it there.
+#   - Sharing the iPhone with WSL. Windows asks for admin rights once.
+#   - Your Apple ID in xtool. Choose "Password"; a free Apple ID works.
+#   - On the iPhone: tap Trust, turn on Developer Mode (Settings > Privacy &
+#     Security, then restart), and after the first install trust your Apple
+#     ID in Settings > General > VPN & Device Management.
+#
+# OPTIONS
+#   --release   build in Release mode (faster, no sample-data switch)
+#   --check     run the checks, then stop before building
+#   --no-pull   build the code as it is, without updating it first
+#   --help      show this text
+#
+# Full notes: README.md next to this script.
+
+set -euo pipefail
+
+SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
+PROJECT_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
+APPLE_VENDOR_ID="05ac"
+MIN_SWIFT="6.4"
+MIN_XTOOL="1.20.1"
+MIN_SDK_MAJOR=27
+
+configuration="debug"
+check_only=false
+pull=true
+
+for arg in "$@"; do
+    case "$arg" in
+        --release) configuration="release" ;;
+        --check) check_only=true ;;
+        --no-pull) pull=false ;;
+        -h|--help) sed -n '3,/^$/p' "$SCRIPT_PATH" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "Unknown option: $arg (try --help)" >&2; exit 2 ;;
+    esac
+done
+
+# ---------------------------------------------------------------- output ---
+
+if [[ -t 1 ]]; then
+    bold=$'\e[1m'; green=$'\e[32m'; yellow=$'\e[33m'; red=$'\e[31m'; reset=$'\e[0m'
+else
+    bold=""; green=""; yellow=""; red=""; reset=""
+fi
+
+step() { printf '\n%s==> %s%s\n' "$bold" "$*" "$reset"; }
+ok()   { printf '%s  ok%s  %s\n' "$green" "$reset" "$*"; }
+note() { printf '%s  !%s   %s\n' "$yellow" "$reset" "$*"; }
+fail() { printf '\n%sStopped:%s %s\n' "$red" "$reset" "$*" >&2; exit 1; }
+
+# True when $1 >= $2 for dotted versions like 6.4.3 and 6.4.
+version_at_least() {
+    [[ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -n1)" == "$2" ]]
+}
+
+is_wsl() {
+    [[ -n "${WSL_DISTRO_NAME:-}" ]] || grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null
+}
+
+# Windows programs print warnings when started from a Linux folder, so run
+# them from C:\.
+windows() { (cd /mnt/c 2>/dev/null || true; "$@"); }
+
+# --------------------------------------------------------------- swift ----
+
+swift_libraries() {
+    local version_id=""
+    # shellcheck disable=SC1091
+    [[ -r /etc/os-release ]] && version_id="$(. /etc/os-release && echo "${VERSION_ID:-}")"
+    # From https://swift.org/install/linux/tarball/
+    case "$version_id" in
+        22.04) echo "binutils git gnupg2 libc6-dev libcurl4-openssl-dev libedit2 libgcc-11-dev libpython3-dev libsqlite3-0 libstdc++-11-dev libxml2-dev libz3-dev pkg-config python3-lldb-13 tzdata zip unzip zlib1g-dev" ;;
+        26.04) echo "binutils binutils-gold git gnupg2 libc6-dev libcurl4-openssl-dev libedit2 libgcc-15-dev libpython3-dev libsqlite3-0 libstdc++-15-dev libxml2-dev libncurses-dev libz3-dev pkg-config tzdata unzip zip zlib1g-dev" ;;
+        *) echo "binutils git gnupg2 libc6-dev libcurl4-openssl-dev libedit2 libgcc-13-dev libncurses-dev libpython3-dev libsqlite3-0 libstdc++-13-dev libxml2-dev libz3-dev pkg-config tzdata zip unzip zlib1g-dev" ;;
+    esac
+}
+
+check_swift() {
+    step "Swift"
+    if ! command -v swift >/dev/null 2>&1; then
+        local env_file="${SWIFTLY_HOME_DIR:-$HOME/.local/share/swiftly}/env.sh"
+        if [[ -r "$env_file" ]]; then
+            set +u
+            # shellcheck disable=SC1090
+            . "$env_file"
+            set -u
+        fi
+    fi
+    if ! command -v swift >/dev/null 2>&1; then
+        fail "Swift isn't installed. Install it with swiftly, then run this again:
+    curl -O https://download.swift.org/swiftly/linux/swiftly-\$(uname -m).tar.gz
+    tar zxf swiftly-\$(uname -m).tar.gz && ./swiftly init --quiet-shell-followup
+    . ~/.local/share/swiftly/env.sh && swiftly install $MIN_SWIFT"
+    fi
+
+    local output
+    if ! output="$(swift --version 2>&1)"; then
+        note "Swift won't start yet. It needs some Ubuntu libraries."
+        note "Installing them with apt (sudo asks for your Ubuntu password):"
+        local libraries
+        read -r -a libraries <<<"$(swift_libraries)"
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq "${libraries[@]}"
+        output="$(swift --version 2>&1)" || fail "Swift still won't start:
+$output"
+    fi
+    local version
+    version="$(grep -oE 'Swift version [0-9]+(\.[0-9]+)+' <<<"$output" | head -n1 | awk '{print $3}')"
+    if [[ -n "$version" ]] && ! version_at_least "$version" "$MIN_SWIFT"; then
+        note "Swift $version is older than $MIN_SWIFT, which Xcode 27's SDK expects."
+        note "Update with: swiftly install $MIN_SWIFT && swiftly use $MIN_SWIFT"
+    fi
+    ok "Swift ${version:-(version unknown)}"
+}
+
+# --------------------------------------------------------------- xtool ----
+
+check_xtool() {
+    step "xtool"
+    command -v xtool >/dev/null 2>&1 || fail "xtool isn't on your PATH. Install it with:
+    curl -fL \"https://github.com/xtool-org/xtool/releases/latest/download/xtool-\$(uname -m).AppImage\" -o /tmp/xtool
+    chmod +x /tmp/xtool && sudo mv /tmp/xtool /usr/local/bin/xtool"
+
+    local output version
+    if ! output="$(xtool --version 2>&1)"; then
+        fail "xtool won't start:
+$output
+If that mentions FUSE, install it: sudo apt-get install -y libfuse2t64   (Ubuntu 22.04: libfuse2)"
+    fi
+    version="$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' <<<"$output" | head -n1)"
+    if [[ -n "$version" ]] && ! version_at_least "$version" "$MIN_XTOOL"; then
+        note "xtool $version predates Xcode 27 support ($MIN_XTOOL). Update it with the curl command in README.md."
+    fi
+    ok "xtool ${version:-(version unknown)}"
+}
+
+windows_downloads() {
+    is_wsl || return 1
+    local profile
+    profile="$(windows cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')" || return 1
+    [[ -n "$profile" && "$profile" != *%* ]] || return 1
+    wslpath -u "$profile\\Downloads" 2>/dev/null
+}
+
+find_xcode_xip() {
+    local folders=("$HOME/Downloads" "$HOME")
+    local downloads
+    if downloads="$(windows_downloads)"; then folders+=("$downloads"); fi
+    local folder newest=""
+    for folder in "${folders[@]}"; do
+        [[ -d "$folder" ]] || continue
+        local xip
+        for xip in "$folder"/Xcode*.xip; do
+            [[ -f "$xip" ]] || continue
+            if [[ -z "$newest" || "$xip" -nt "$newest" ]]; then newest="$xip"; fi
+        done
+    done
+    [[ -n "$newest" ]] && printf '%s\n' "$newest"
+}
+
+installed_sdk_version() {
+    # xtool keeps the SDK as .../iPhoneOS<version>.sdk inside its Swift SDK bundle.
+    local sdk
+    sdk="$(find "$HOME/.swiftpm" "$HOME/.config" "${XDG_DATA_HOME:-$HOME/.local/share}" -maxdepth 9 \
+        -type d -name 'iPhoneOS[0-9]*.sdk' -print -quit 2>/dev/null)"
+    [[ -n "$sdk" ]] || return 1
+    sdk="${sdk##*/iPhoneOS}"
+    printf '%s\n' "${sdk%.sdk}"
+}
+
+check_sdk() {
+    step "iOS SDK"
+    if ! swift sdk list 2>/dev/null | grep -qx 'darwin'; then
+        note "The iOS SDK isn't installed yet. It comes from Xcode 27.1's .xip."
+        local xip
+        xip="${XCODE_XIP:-$(find_xcode_xip || true)}"
+        [[ -n "$xip" && -f "$xip" ]] || fail "Couldn't find Xcode's .xip. Download Xcode 27.1 from
+    https://developer.apple.com/download/all/?q=Xcode
+(it needs your Apple ID) into your Windows Downloads folder, then run this again.
+Or point at it: XCODE_XIP=/path/to/Xcode_27.1.xip ~/run.sh"
+        local free_gb
+        free_gb="$(df -Pk "$HOME" | awk 'NR==2 {print int($4/1048576)}')"
+        if (( free_gb < 30 )); then
+            note "Only ${free_gb} GB free in your Linux home. Installing the SDK can need about 30 GB."
+        fi
+        note "Installing from $xip. This takes a while."
+        xtool sdk install "$xip"
+    fi
+    local version
+    if version="$(installed_sdk_version)"; then
+        if (( ${version%%.*} < MIN_SDK_MAJOR )); then
+            fail "The installed SDK is iOS $version, but PROJECT GO needs Xcode 27's (iOS $MIN_SDK_MAJOR).
+Download Xcode 27.1's .xip, then run: xtool sdk install /path/to/Xcode_27.1.xip"
+        fi
+        ok "iOS $version SDK"
+    else
+        ok "Installed (couldn't read its version)"
+    fi
+}
+
+# -------------------------------------------------------------- iPhone ----
+
+iphone_on_usb() {
+    local file
+    for file in /sys/bus/usb/devices/*/idVendor; do
+        [[ -r "$file" && "$(<"$file")" == "$APPLE_VENDOR_ID" ]] && return 0
+    done
+    return 1
+}
+
+usbipd_command() {
+    if command -v usbipd.exe >/dev/null 2>&1; then echo "usbipd.exe"; return 0; fi
+    local fallback="/mnt/c/Program Files/usbipd-win/usbipd.exe"
+    [[ -x "$fallback" ]] && echo "$fallback"
+}
+
+manual_attach_help() {
+    cat >&2 <<'EOF'
+Attach the iPhone by hand, then run this again:
+  1. PowerShell (as administrator):  usbipd list
+     Find "Apple Mobile Device USB Composite Device" and note its BUSID.
+     First time only, share it:        usbipd bind --busid <BUSID>
+  2. PowerShell (normal):            usbipd attach --wsl --busid <BUSID>
+EOF
+}
+
+attach_iphone() {
+    step "iPhone"
+    if iphone_on_usb; then
+        ok "Attached to WSL"
+        return 0
+    fi
+    if ! is_wsl; then
+        fail "No iPhone found on USB. Plug it in, unlock it and run this again."
+    fi
+    local usbipd
+    if ! usbipd="$(usbipd_command)"; then
+        manual_attach_help
+        fail "Couldn't reach usbipd from WSL."
+    fi
+
+    local line busid
+    line="$(windows "$usbipd" list 2>/dev/null | tr -d '\r' | grep -E "^[0-9]+-[0-9]+[[:space:]]+${APPLE_VENDOR_ID}:" | head -n1 || true)"
+    [[ -n "$line" ]] || fail "Windows doesn't see an iPhone. Plug it in with a data cable, unlock it and run this again."
+    busid="$(awk '{print $1}' <<<"$line")"
+    [[ "$busid" =~ ^[0-9]+-[0-9]+$ ]] || fail "Couldn't read the iPhone's BUSID from: $line"
+
+    if [[ "$line" == *"Not shared"* ]]; then
+        note "Sharing the iPhone (BUSID $busid) with WSL. Windows asks for admin rights once; click Yes."
+        windows powershell.exe -NoProfile -Command \
+            "Start-Process -FilePath usbipd -ArgumentList 'bind','--busid','$busid' -Verb RunAs -Wait" \
+            || { manual_attach_help; fail "Sharing the iPhone didn't work."; }
+    fi
+
+    note "Attaching the iPhone (BUSID $busid) to WSL"
+    if ! windows "$usbipd" attach --wsl --busid "$busid"; then
+        manual_attach_help
+        fail "usbipd couldn't attach the iPhone."
+    fi
+    local waited=0
+    until iphone_on_usb; do
+        (( waited >= 20 )) && fail "The iPhone was attached but hasn't shown up in WSL. Unplug it, plug it back in and run this again."
+        sleep 1
+        waited=$(( waited + 1 ))
+    done
+    ok "Attached to WSL"
+}
+
+start_usbmuxd() {
+    step "usbmuxd"
+    if ! command -v usbmuxd >/dev/null 2>&1; then
+        note "Installing usbmuxd, which lets Linux talk to the iPhone (sudo asks for your password)."
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq usbmuxd
+    fi
+    if ! pgrep -x usbmuxd >/dev/null 2>&1; then
+        note "Starting usbmuxd (sudo may ask for your password)."
+        sudo systemctl start usbmuxd 2>/dev/null || sudo usbmuxd
+        sleep 1
+    fi
+    pgrep -x usbmuxd >/dev/null 2>&1 || fail "usbmuxd didn't start. Try: sudo usbmuxd -f -v   and read what it says."
+    ok "Running"
+}
+
+# Waits until xtool can see the phone through usbmuxd.
+find_device() {
+    local listing
+    listing="$(timeout 30 xtool devices 2>/dev/null || true)"
+    grep -E '\]: [0-9A-Fa-f-]{20,}$' <<<"$listing" | head -n1
+}
+
+check_device_visible() {
+    note "If the iPhone asks \"Trust This Computer?\", tap Trust and enter your passcode."
+    local device
+    device="$(find_device)"
+    if [[ -z "$device" ]]; then
+        note "xtool can't see the iPhone yet. Restarting usbmuxd once."
+        sudo usbmuxd -X >/dev/null 2>&1 || true
+        sleep 1
+        sudo systemctl restart usbmuxd 2>/dev/null || sudo usbmuxd
+        sleep 2
+        device="$(find_device)"
+    fi
+    [[ -n "$device" ]] || fail "xtool still can't see the iPhone. Unlock it, tap Trust if it asks, try another cable or USB port, then run this again."
+    ok "$device"
+}
+
+# ---------------------------------------------------------------- code ----
+
+update_code() {
+    step "Code"
+    if ! $pull || [[ ! -d "$PROJECT_DIR/.git" ]]; then
+        ok "Building what's in $PROJECT_DIR"
+        return 0
+    fi
+    if [[ -n "$(git -C "$PROJECT_DIR" status --porcelain --untracked-files=no)" ]]; then
+        note "You have local changes, so I'm not pulling. Building what's here."
+        return 0
+    fi
+    if git -C "$PROJECT_DIR" pull --ff-only --quiet; then
+        ok "Up to date at $(git -C "$PROJECT_DIR" log -1 --format='%h %s')"
+    else
+        note "Couldn't update (offline?). Building what's here."
+    fi
+}
+
+build_and_install() {
+    step "Building and installing PROJECT GO ($configuration)"
+    note "Keep the iPhone unlocked. If it asks \"Trust This Computer?\", tap Trust."
+    local dev=(xtool dev)
+    [[ "$configuration" == "release" ]] && dev+=(--configuration release)
+    local log
+    log="$(mktemp -t projectgo-xtool.XXXXXX)"
+    cd "$PROJECT_DIR"
+    if "${dev[@]}" 2>&1 | tee "$log"; then
+        rm -f "$log"
+        return 0
+    fi
+    if grep -qiE 'xtool auth|log ?in|logged in|sign ?in' "$log"; then
+        note "xtool needs your Apple ID. Choose \"Password\" (a free Apple ID works), then enter your Apple ID, password and the 2FA code."
+        xtool auth login
+        if "${dev[@]}" 2>&1 | tee "$log"; then
+            rm -f "$log"
+            return 0
+        fi
+    fi
+    explain_failure "$log"
+    rm -f "$log"
+    exit 1
+}
+
+explain_failure() {
+    local log="$1"
+    printf '\n%sThe build or install failed.%s Common fixes:\n' "$red" "$reset" >&2
+    if grep -qi 'developer mode' "$log"; then
+        echo "  - Turn on Developer Mode: Settings > Privacy & Security > Developer Mode, then restart the iPhone." >&2
+    fi
+    if grep -qiE 'untrusted|not trusted|verify' "$log"; then
+        echo "  - Trust your Apple ID: Settings > General > VPN & Device Management." >&2
+    fi
+    if grep -qiE 'maximum|limit|3 apps|app ids' "$log"; then
+        echo "  - Free Apple IDs can run 3 sideloaded apps and register 10 app IDs a week. Delete an old one from the iPhone." >&2
+    fi
+    if grep -qiE 'healthkit|entitlement|provisioning' "$log"; then
+        echo "  - Signing rejected an entitlement. The message above names it; HealthKit should work with a free Apple ID." >&2
+    fi
+    echo "  - Keep the phone unlocked and plugged in, then run ~/run.sh again." >&2
+    echo "  - Still stuck? Send the error above to Claude." >&2
+}
+
+# ---------------------------------------------------------------- main ----
+
+printf '%sPROJECT GO -> iPhone%s  (%s)\n' "$bold" "$reset" "$PROJECT_DIR"
+check_swift
+check_xtool
+check_sdk
+attach_iphone
+start_usbmuxd
+check_device_visible
+update_code
+
+if $check_only; then
+    printf '\n%sAll checks passed.%s Run ~/run.sh without --check to build and install.\n' "$green" "$reset"
+    exit 0
+fi
+
+build_and_install
+printf '\n%sDone.%s PROJECT GO is on your iPhone.\n' "$green" "$reset"
+echo "With a free Apple ID the app stops opening after 7 days. Run ~/run.sh again to renew it."

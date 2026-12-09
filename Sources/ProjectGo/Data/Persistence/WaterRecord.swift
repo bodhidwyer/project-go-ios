@@ -1,12 +1,10 @@
 import Foundation
-import SwiftData
 import ProjectGoKit
 
-/// SwiftData row for one drink. Mirrors `HydrationEntry`; the ledger in
-/// ProjectGoKit owns the rules, this type only stores.
-@Model
-final class WaterRecord {
-    @Attribute(.unique) var id: UUID
+/// One saved drink. Mirrors `HydrationEntry`; the ledger in ProjectGoKit owns
+/// the rules, and this type stores the entry with its Apple Health sync state.
+struct WaterRecord: Codable, Equatable, Identifiable {
+    let id: UUID
     var date: Date
     var millilitres: Double
     var sourceRaw: String
@@ -33,7 +31,7 @@ final class WaterRecord {
         )
     }
 
-    func apply(_ entry: HydrationEntry) {
+    mutating func apply(_ entry: HydrationEntry) {
         date = entry.date
         millilitres = entry.millilitres
         healthSampleID = entry.healthSampleID

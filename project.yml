@@ -27,9 +27,7 @@ targets:
     type: application
     platform: iOS
     sources:
-      - path: App
-      - path: Shared
-      - path: WatchShared
+      - path: Sources/ProjectGo
       - path: Resources
     dependencies:
       - package: ProjectGoKit
@@ -37,7 +35,7 @@ targets:
       - target: ProjectGoWidgets
       - target: ProjectGoWatch
     info:
-      path: App/Info.plist
+      path: Xcode/ProjectGo-Info.plist
       properties:
         CFBundleDisplayName: $(PG_DISPLAY_NAME)
         UILaunchScreen: {}
@@ -51,7 +49,7 @@ targets:
         NSHealthUpdateUsageDescription: "PROJECT GO saves the water you log to Apple Health so your other health apps see it too."
         NSLocationWhenInUseUsageDescription: "Your approximate location is used only to find sunset times and the local forecast for walk suggestions. You can turn this off in Settings."
     entitlements:
-      path: App/ProjectGo.entitlements
+      path: Xcode/ProjectGo.entitlements
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
@@ -70,15 +68,15 @@ targets:
     platform: iOS
     sources:
       - path: Widgets
-      - path: Shared
+      - path: Sources/ProjectGo/Shared
       # Design system pieces shared with the app. Listed file by file so the
       # extension never pulls in UIKit-only code such as Haptics.
-      - path: App/DesignSystem/Theme.swift
-      - path: App/DesignSystem/Tokens.swift
-      - path: App/Components/TrackBar.swift
-      - path: App/Components/ScoreRing.swift
-      - path: App/Components/VolumeFormat.swift
-      - path: App/Configuration/AppConfiguration.swift
+      - path: Sources/ProjectGo/DesignSystem/Theme.swift
+      - path: Sources/ProjectGo/DesignSystem/Tokens.swift
+      - path: Sources/ProjectGo/Components/TrackBar.swift
+      - path: Sources/ProjectGo/Components/ScoreRing.swift
+      - path: Sources/ProjectGo/Components/VolumeFormat.swift
+      - path: Sources/ProjectGo/Configuration/AppConfiguration.swift
     dependencies:
       - package: ProjectGoKit
       - sdk: HealthKit.framework
@@ -109,14 +107,14 @@ targets:
     platform: watchOS
     sources:
       - path: Watch
-      - path: WatchShared
+      - path: Sources/ProjectGo/WatchShared
       - path: WatchResources
-      - path: App/DesignSystem/Theme.swift
-      - path: App/DesignSystem/Tokens.swift
-      - path: App/Components/TrackBar.swift
-      - path: App/Components/ScoreRing.swift
-      - path: App/Components/VolumeFormat.swift
-      - path: App/Configuration/AppConfiguration.swift
+      - path: Sources/ProjectGo/DesignSystem/Theme.swift
+      - path: Sources/ProjectGo/DesignSystem/Tokens.swift
+      - path: Sources/ProjectGo/Components/TrackBar.swift
+      - path: Sources/ProjectGo/Components/ScoreRing.swift
+      - path: Sources/ProjectGo/Components/VolumeFormat.swift
+      - path: Sources/ProjectGo/Configuration/AppConfiguration.swift
     dependencies:
       - package: ProjectGoKit
       - sdk: HealthKit.framework
@@ -147,10 +145,10 @@ targets:
     platform: watchOS
     sources:
       - path: WatchWidgets
-      - path: WatchShared
-      - path: Shared/TodayStepsReader.swift
-      - path: App/DesignSystem/Theme.swift
-      - path: App/Configuration/AppConfiguration.swift
+      - path: Sources/ProjectGo/WatchShared
+      - path: Sources/ProjectGo/Shared/TodayStepsReader.swift
+      - path: Sources/ProjectGo/DesignSystem/Theme.swift
+      - path: Sources/ProjectGo/Configuration/AppConfiguration.swift
     dependencies:
       - package: ProjectGoKit
       - sdk: HealthKit.framework

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>PROJECT GO</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>UIDeviceFamily</key>
+	<array>
+		<integer>1</integer>
+	</array>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>dev.projectgo.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>projectgo</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSHealthShareUsageDescription</key>
+	<string>PROJECT GO reads your steps, distance, energy, floors, water, sleep, heart rate, resting heart rate, heart rate variability and date of birth from Apple Health to work out your activity, sleep, recovery and strain on this iPhone. Health data only leaves your device if you choose to share a summary with the coach.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>PROJECT GO saves the water you log to Apple Health so your other health apps see it too.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Your approximate location is used only to find sunset times and the local forecast for walk suggestions. You can turn this off in Settings.</string>
+</dict>
+</plist>

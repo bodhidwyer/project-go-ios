@@ -1,28 +1,28 @@
 import Foundation
 import Observation
-import SwiftData
 import ProjectGoKit
 
-/// Bridges the pure `HydrationLedger` to SwiftData and Apple Health.
+/// Bridges the pure `HydrationLedger` to the saved water log and Apple Health.
 ///
 /// Order of operations for every change: update the ledger (validation),
-/// persist locally (source of truth, works offline), then mirror to Health
-/// in the background. A failed Health write leaves `isSyncedToHealth` false
-/// and is retried by `syncPendingToHealth()`; it never blocks logging.
+/// save locally (source of truth, works offline), then mirror to Health in
+/// the background. A failed Health write leaves `isSyncedToHealth` false and
+/// is retried by `syncPendingToHealth()`; it never blocks logging.
 @MainActor
 @Observable
 final class HydrationStore {
     private(set) var ledger = HydrationLedger()
     private(set) var lastError: String?
 
-    /// The caller must keep the owning ModelContainer alive for the store's
-    /// lifetime; the app does this by holding it in `ProjectGoApp`.
-    private let context: ModelContext
+    /// Saved rows, one per drink, with their Health sync state. Screens read
+    /// the ledger; this is what goes to disk.
+    @ObservationIgnored private(set) var records: [WaterRecord] = []
+    @ObservationIgnored private var file: RecordFile<WaterRecord>
     private let health: HealthDataProviding
     private let calendar: Calendar
 
-    init(context: ModelContext, health: HealthDataProviding, calendar: Calendar = .current) {
-        self.context = context
+    init(file: RecordFile<WaterRecord>, health: HealthDataProviding, calendar: Calendar = .current) {
+        self.file = file
         self.health = health
         self.calendar = calendar
         reload()
@@ -61,16 +61,15 @@ final class HydrationStore {
         let start = today.adding(days: -days, calendar: calendar).startDate(in: calendar)
         let interval = DateInterval(start: start, end: today.interval(in: calendar).end)
         guard let external = try? await health.externalWater(in: interval) else { return }
-        for entry in ledger.merge(healthEntries: external) {
-            context.insert(WaterRecord(entry, isSyncedToHealth: true))
-        }
+        let imported = ledger.merge(healthEntries: external)
+        guard !imported.isEmpty else { return }
+        records += imported.map { WaterRecord($0, isSyncedToHealth: true) }
         save()
     }
 
     func syncPendingToHealth() async {
-        let descriptor = FetchDescriptor<WaterRecord>(predicate: #Predicate { !$0.isSyncedToHealth })
-        guard let pending = try? context.fetch(descriptor) else { return }
-        for record in pending where record.sourceRaw == HydrationEntry.Source.app.rawValue {
+        let pending = records.filter { !$0.isSyncedToHealth && $0.sourceRaw == HydrationEntry.Source.app.rawValue }
+        for record in pending {
             await mirror(record.entry)
         }
     }
@@ -92,18 +91,18 @@ final class HydrationStore {
     private func persist(_ change: HydrationLedger.Change) {
         switch change {
         case .added(let entry):
-            context.insert(WaterRecord(entry))
+            records.append(WaterRecord(entry))
             save()
             Task { await mirror(entry) }
         case .updated(_, let new):
-            if let record = record(id: new.id) {
-                record.apply(new)
-                record.isSyncedToHealth = false
+            if let index = index(of: new.id) {
+                records[index].apply(new)
+                records[index].isSyncedToHealth = false
             }
             save()
             Task { await mirror(new) }
         case .removed(let entry):
-            if let record = record(id: entry.id) { context.delete(record) }
+            records.removeAll { $0.id == entry.id }
             save()
             guard entry.source == .app else { return }
             Task { try? await health.deleteWater(entryID: entry.id) }
@@ -115,9 +114,11 @@ final class HydrationStore {
         do {
             let sampleID = try await health.saveWater(entry)
             ledger.attach(healthSampleID: sampleID, to: entry.id)
-            if let record = record(id: entry.id) {
-                record.healthSampleID = sampleID
-                record.isSyncedToHealth = true
+            // Looked up again after the await: the drink may have been edited
+            // or deleted while Health was saving.
+            if let index = index(of: entry.id) {
+                records[index].healthSampleID = sampleID
+                records[index].isSyncedToHealth = true
                 save()
             }
         } catch {
@@ -125,18 +126,24 @@ final class HydrationStore {
         }
     }
 
-    private func record(id: UUID) -> WaterRecord? {
-        var descriptor = FetchDescriptor<WaterRecord>(predicate: #Predicate { $0.id == id })
-        descriptor.fetchLimit = 1
-        return try? context.fetch(descriptor).first
+    private func index(of id: UUID) -> Int? {
+        records.firstIndex { $0.id == id }
     }
 
     private func reload() {
-        let records = (try? context.fetch(FetchDescriptor<WaterRecord>())) ?? []
+        do {
+            records = try file.load()
+        } catch {
+            // The file is there but can't be read right now. Leave it alone
+            // and work in memory, so nothing on disk gets overwritten.
+            records = []
+            file = .inMemory
+            lastError = "Couldn't open your saved water log, so new drinks won't be kept this time."
+        }
         ledger = HydrationLedger(entries: records.map(\.entry))
     }
 
     private func save() {
-        do { try context.save() } catch { lastError = "Couldn't save your water log." }
+        do { try file.save(records) } catch { lastError = "Couldn't save your water log." }
     }
 }

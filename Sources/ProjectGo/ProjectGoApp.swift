@@ -1,5 +1,4 @@
 import SwiftUI
-import SwiftData
 
 @main
 struct ProjectGoApp: App {
@@ -19,7 +18,6 @@ struct ProjectGoApp: App {
                 .environment(model.conditions)
                 .environment(model.coach)
                 .environment(model.router)
-                .modelContainer(stores.container)
         }
     }
 }

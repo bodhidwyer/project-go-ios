@@ -1,16 +1,11 @@
 import XCTest
-import SwiftData
 import ProjectGoKit
 @testable import ProjectGo
 
 @MainActor
 final class PlanStoreTests: XCTestCase {
-    private var container: ModelContainer?
-
-    private func makeStore() throws -> PlanStore {
-        let container = try ModelContainer(for: WalkingPlanRecord.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
-        self.container = container
-        return PlanStore(context: container.mainContext)
+    private func makeStore(file: RecordFile<WalkingPlanRecord> = .inMemory) -> PlanStore {
+        PlanStore(file: file)
     }
 
     private func draft() -> (WalkingPlanDraft, WalkingPlanRequest) {
@@ -19,7 +14,7 @@ final class PlanStoreTests: XCTestCase {
     }
 
     func testStartingStoresTheDraftUnchanged() throws {
-        let store = try makeStore()
+        let store = makeStore()
         let (draft, request) = draft()
         store.start(draft, request: request)
 
@@ -30,8 +25,16 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertEqual(plan.status, .active)
     }
 
+    func testStartingOnAnEarlierDayKeepsThatDay() throws {
+        let store = makeStore()
+        let (draft, request) = draft()
+        let tenDaysAgo = DayKey(.now).adding(days: -10)
+        store.start(draft, request: request, on: tenDaysAgo)
+        XCTAssertEqual(try XCTUnwrap(store.current).start, tenDaysAgo)
+    }
+
     func testStartingAgainEndsThePreviousPlan() throws {
-        let store = try makeStore()
+        let store = makeStore()
         let (draft, request) = draft()
         store.start(draft, request: request)
         store.start(draft, request: request)
@@ -42,28 +45,30 @@ final class PlanStoreTests: XCTestCase {
     }
 
     func testPauseAndResumeSameDayKeepsStart() throws {
-        let store = try makeStore()
+        let store = makeStore()
         let (draft, request) = draft()
         store.start(draft, request: request)
-        let plan = try XCTUnwrap(store.current)
 
-        store.pause(plan)
-        XCTAssertEqual(plan.status, .paused)
-        XCTAssertNotNil(plan.pausedOn)
+        store.pause(try XCTUnwrap(store.current))
+        let paused = try XCTUnwrap(store.current)
+        XCTAssertEqual(paused.status, .paused)
+        XCTAssertNotNil(paused.pausedOn)
 
-        store.resume(plan)
-        XCTAssertEqual(plan.status, .active)
-        XCTAssertNil(plan.pausedOn)
-        XCTAssertEqual(plan.start, DayKey(.now))
+        store.resume(paused)
+        let resumed = try XCTUnwrap(store.current)
+        XCTAssertEqual(resumed.status, .active)
+        XCTAssertNil(resumed.pausedOn)
+        XCTAssertEqual(resumed.start, DayKey(.now))
     }
 
     func testStepTargetFollowsOnlyARunningPlan() throws {
-        let store = try makeStore()
+        let store = makeStore()
         let today = DayKey(.now)
         XCTAssertEqual(store.stepTarget(on: today, goal: 8_000), 8_000)
 
         let (draft, request) = draft()
         store.start(draft, request: request)
+        // Screens keep this copy while the store changes underneath it.
         let plan = try XCTUnwrap(store.current)
         XCTAssertEqual(store.stepTarget(on: today, goal: 8_000), draft.weeks[0].dailyTarget)
 
@@ -80,7 +85,7 @@ final class PlanStoreTests: XCTestCase {
     }
 
     func testEndMovesPlanToPast() throws {
-        let store = try makeStore()
+        let store = makeStore()
         let (draft, request) = draft()
         store.start(draft, request: request)
         store.end(try XCTUnwrap(store.current))
@@ -88,5 +93,19 @@ final class PlanStoreTests: XCTestCase {
         XCTAssertNil(store.current)
         XCTAssertEqual(store.past.count, 1)
         XCTAssertNotNil(store.past.first?.endedAt)
+    }
+
+    func testPlansSurviveARelaunchNewestFirst() throws {
+        let file = RecordFile<WalkingPlanRecord>(url: try temporaryFile("walking-plans.json"))
+        let (draft, request) = draft()
+        let first = makeStore(file: file)
+        first.start(draft, request: request)
+        first.start(draft, request: request)
+        first.pause(try XCTUnwrap(first.current))
+
+        let relaunched = makeStore(file: file)
+        XCTAssertEqual(relaunched.plans.map(\.id), first.plans.map(\.id))
+        XCTAssertEqual(relaunched.plans.map(\.status), [.paused, .ended])
+        XCTAssertEqual(relaunched.current?.weeks, draft.weeks)
     }
 }

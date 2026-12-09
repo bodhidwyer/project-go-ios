@@ -1,6 +1,5 @@
 #if DEBUG
 import Foundation
-import SwiftData
 import ProjectGoKit
 
 /// FIXTURE DATA FOR SCREENSHOTS, UI CHECKS AND THE TEST-BUILD SAMPLE MODE.
@@ -69,8 +68,7 @@ enum LaunchFixtures {
         let base = WalkingPlanner.baseline(from: history, today: today, calendar: calendar)?.0 ?? GoalLimits.defaultSteps
         let request = WalkingPlanRequest(targetDailySteps: WalkingPlanner.suggestedTarget(baseline: base) + 1_500, weeks: 6, availableMinutesPerDay: 45, pace: .steady)
         let draft = WalkingPlanner.makePlan(request, history: history, today: today, calendar: calendar)
-        plans.start(draft, request: request)
-        plans.current?.start = today.adding(days: -10, calendar: calendar)
+        plans.start(draft, request: request, on: today.adding(days: -10, calendar: calendar))
     }
 }
 
