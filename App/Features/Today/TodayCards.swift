@@ -6,34 +6,24 @@ import ProjectGoKit
 /// into the coach.
 struct BriefCard: View {
     @Environment(ScoresStore.self) private var scores
+    @Environment(ActivityStore.self) private var activity
     @Environment(TabRouter.self) private var router
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let recovery: Int? = scores.todayScores.recovery?.value
-        let learning: Int = if case .learning(let days) = scores.recoveryState { days } else { 0 }
-        let copy = ScoreCopy.brief(scores.brief, recovery: recovery, learningDays: learning)
-        let tint = ScoreCopy.briefTint(scores.brief, theme: theme)
+        let pending = scores.isFirstLoadPending(access: activity.access)
         Card {
             VStack(alignment: .leading, spacing: Space.s) {
-                HStack(spacing: Space.xs) {
-                    Image(systemName: ScoreCopy.briefSymbol(scores.brief))
-                        .font(.system(.subheadline, weight: .bold))
-                        .foregroundStyle(tint)
-                        .frame(width: 30, height: 30)
-                        .background(tint.opacity(0.16), in: Circle())
-                        .accessibilityHidden(true)
-                    Text(copy.title)
-                        .font(.system(.headline, weight: .semibold))
-                        .foregroundStyle(theme.primaryText)
-                }
-                Text(copy.body)
-                    .font(Typography.label)
-                    .foregroundStyle(theme.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let recovery {
-                    StrainTargetBar(target: DailyBrief.targetStrain(recovery: recovery), current: scores.todayScores.strain?.value)
-                        .padding(.vertical, Space.xxs)
+                // Until the first scores land, a placeholder holds the
+                // card's shape. Showing the no-Watch copy for that second
+                // would tell Watch wearers something untrue.
+                if pending {
+                    placeholder
+                        .transition(.opacity)
+                } else {
+                    brief
+                        .transition(.opacity)
                 }
                 Button {
                     router.tab = .coach
@@ -54,6 +44,55 @@ struct BriefCard: View {
                 .padding(.top, Space.xxs)
             }
         }
+        .animation(Motion.resolve(Motion.settle, reduceMotion), value: pending)
+    }
+
+    private var brief: some View {
+        let recovery: Int? = scores.todayScores.recovery?.value
+        let learning: Int = if case .learning(let days) = scores.recoveryState { days } else { 0 }
+        let copy = ScoreCopy.brief(scores.brief, recovery: recovery, learningDays: learning)
+        let tint = ScoreCopy.briefTint(scores.brief, theme: theme)
+        return VStack(alignment: .leading, spacing: Space.s) {
+            HStack(spacing: Space.xs) {
+                Image(systemName: ScoreCopy.briefSymbol(scores.brief))
+                    .font(.system(.subheadline, weight: .bold))
+                    .foregroundStyle(tint)
+                    .frame(width: 30, height: 30)
+                    .background(tint.opacity(0.16), in: Circle())
+                    .accessibilityHidden(true)
+                Text(copy.title)
+                    .font(.system(.headline, weight: .semibold))
+                    .foregroundStyle(theme.primaryText)
+            }
+            Text(copy.body)
+                .font(Typography.label)
+                .foregroundStyle(theme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            if let recovery {
+                StrainTargetBar(target: DailyBrief.targetStrain(recovery: recovery), current: scores.todayScores.strain?.value)
+                    .padding(.vertical, Space.xxs)
+            }
+        }
+    }
+
+    /// Grey bars in the shape of a brief, for the moment before scores load.
+    private var placeholder: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            HStack(spacing: Space.xs) {
+                Circle()
+                    .fill(theme.secondaryText.opacity(0.16))
+                    .frame(width: 30, height: 30)
+                Text("Reading last night")
+                    .font(.system(.headline, weight: .semibold))
+            }
+            Text("Sleep, recovery and strain are being worked out from Apple Health on this iPhone.")
+                .font(Typography.label)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(theme.secondaryText)
+        .redacted(reason: .placeholder)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Working out today's scores")
     }
 }
 

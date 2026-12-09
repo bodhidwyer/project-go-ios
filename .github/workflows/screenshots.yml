@@ -71,39 +71,42 @@ jobs:
           if [ "$OFFSET" -ge 0 ]; then TZNAME="Etc/GMT+$OFFSET"; else TZNAME="Etc/GMT$OFFSET"; fi
           echo "App time zone: $TZNAME"
           export SIMCTL_CHILD_TZ="$TZNAME"
+
+          # Debug builds leave this file in the app's tmp folder once the
+          # first screen is up (DemoScript.markFirstFrame). Cold launches on
+          # these runners take anything from 4 to 60 seconds, so each shot
+          # waits for it, then gives the data and arrivals time to settle.
+          CONTAINER=$(xcrun simctl get_app_container "$UDID" dev.projectgo.app data || echo /tmp/no-container)
+          MARKER="$CONTAINER/tmp/pg-first-frame"
+          shot() {
+            OUT=$1; shift
+            xcrun simctl terminate "$UDID" dev.projectgo.app 2>/dev/null || true
+            rm -f "$MARKER"
+            xcrun simctl launch "$UDID" dev.projectgo.app -PGFixtures "$@"
+            WAITED=0
+            until [ -f "$MARKER" ] || [ "$WAITED" -ge 180 ]; do sleep 0.5; WAITED=$((WAITED + 1)); done
+            sleep 6
+            xcrun simctl io "$UDID" screenshot "shots/$OUT.png"
+          }
+
           for theme in night paper; do
             for tab in today sleep recovery strain water plan trends coach settings; do
-              xcrun simctl terminate "$UDID" dev.projectgo.app 2>/dev/null || true
-              xcrun simctl launch "$UDID" dev.projectgo.app -PGFixtures -PGTheme "$theme" -PGTab "$tab"
-              sleep 6
-              xcrun simctl io "$UDID" screenshot "shots/${theme}-${tab}.png"
+              shot "${theme}-${tab}" -PGTheme "$theme" -PGTab "$tab"
             done
           done
           for theme in night paper; do
             for screen in streak achievements recap; do
-              xcrun simctl terminate "$UDID" dev.projectgo.app 2>/dev/null || true
-              xcrun simctl launch "$UDID" dev.projectgo.app -PGFixtures -PGTheme "$theme" -PGScreen "$screen"
-              sleep 6
-              xcrun simctl io "$UDID" screenshot "shots/${theme}-${screen}.png"
+              shot "${theme}-${screen}" -PGTheme "$theme" -PGScreen "$screen"
             done
             for page in 0 1 2; do
-              xcrun simctl terminate "$UDID" dev.projectgo.app 2>/dev/null || true
-              xcrun simctl launch "$UDID" dev.projectgo.app -PGFixtures -PGTheme "$theme" -PGScreen onboarding -PGPage "$page"
-              sleep 5
-              xcrun simctl io "$UDID" screenshot "shots/${theme}-onboarding-${page}.png"
+              shot "${theme}-onboarding-${page}" -PGTheme "$theme" -PGScreen onboarding -PGPage "$page"
             done
           done
           # The lower half of the long screens, dark only.
           for tab in today sleep recovery strain trends water; do
-            xcrun simctl terminate "$UDID" dev.projectgo.app 2>/dev/null || true
-            xcrun simctl launch "$UDID" dev.projectgo.app -PGFixtures -PGTheme night -PGTab "$tab" -PGScroll bottom
-            sleep 6
-            xcrun simctl io "$UDID" screenshot "shots/night-${tab}-bottom.png"
+            shot "night-${tab}-bottom" -PGTheme night -PGTab "$tab" -PGScroll bottom
           done
-          xcrun simctl terminate "$UDID" dev.projectgo.app 2>/dev/null || true
-          xcrun simctl launch "$UDID" dev.projectgo.app -PGFixtures -PGTheme night -PGScreen streak -PGScroll bottom
-          sleep 6
-          xcrun simctl io "$UDID" screenshot "shots/night-streak-bottom.png"
+          shot night-streak-bottom -PGTheme night -PGScreen streak -PGScroll bottom
           ls -la shots
 
       - name: Capture Watch screenshots

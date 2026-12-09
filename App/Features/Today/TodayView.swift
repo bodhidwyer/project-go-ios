@@ -103,7 +103,15 @@ struct TodayView: View {
     /// Motion recordings only (`-PGDemo zoom` or `days` in a Debug build).
     private func playDemo() async {
         #if DEBUG
-        switch DemoScript.name {
+        guard let script = DemoScript.name, ["zoom", "days"].contains(script) else { return }
+        // Wait for the scores (up to ten seconds), so the zooms and day
+        // changes are filmed with the rings full rather than empty.
+        var waited = 0.0
+        while !scores.hasLoaded, waited < 10 {
+            guard await DemoScript.wait(0.25) else { return }
+            waited += 0.25
+        }
+        switch script {
         case "zoom":
             for route in [TodayRoute.score(.recovery), .water, .streak] {
                 guard await DemoScript.wait(2.6) else { return }
@@ -202,13 +210,16 @@ struct TodayView: View {
 
     private var rings: some View {
         let scoresForDay = scores.days[day] ?? ScoresStore.Day()
+        // While the first load runs the captions stay empty, so the rings
+        // don't say "No data" a moment before they fill.
+        let pending = scores.isFirstLoadPending(access: activity.access)
         let recoveryCaption = isToday
             ? ScoreCopy.recoveryCaption(scores.recoveryState)
             : ScoreCopy.recoveryCaption(value: scoresForDay.recovery?.value)
         return HStack(spacing: Space.xs) {
-            ringLink(.sleep, value: scoresForDay.sleep?.value, caption: ScoreCopy.sleepCaption(scoresForDay.sleep?.value))
-            ringLink(.recovery, value: scoresForDay.recovery?.value, caption: recoveryCaption)
-            ringLink(.strain, value: scoresForDay.strain?.value, caption: ScoreCopy.strainCaption(scoresForDay.strain?.value))
+            ringLink(.sleep, value: scoresForDay.sleep?.value, caption: pending ? "" : ScoreCopy.sleepCaption(scoresForDay.sleep?.value))
+            ringLink(.recovery, value: scoresForDay.recovery?.value, caption: pending ? "" : recoveryCaption)
+            ringLink(.strain, value: scoresForDay.strain?.value, caption: pending ? "" : ScoreCopy.strainCaption(scoresForDay.strain?.value))
         }
     }
 

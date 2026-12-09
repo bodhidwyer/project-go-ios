@@ -10,6 +10,7 @@ struct ScoreDetailView: View {
     /// `nil` means today.
     var day: DayKey?
     @Environment(ScoresStore.self) private var scores
+    @Environment(ActivityStore.self) private var activity
     @Environment(\.theme) private var theme
     @ScaledMetric(relativeTo: .largeTitle) private var ringSize: CGFloat = 196
 
@@ -18,6 +19,10 @@ struct ScoreDetailView: View {
 
     var body: some View {
         let entry = scores.days[shownDay] ?? ScoresStore.Day()
+        // Opened before the first scores land (from a widget, say), the
+        // screen holds just the empty ring. The cards rise in once there's
+        // something true to put in them, rather than "no readings" first.
+        let pending = scores.isFirstLoadPending(access: activity.access)
         ScrollView {
             // The ring fills as the zoom from Today settles, then the cards
             // below rise in one after another.
@@ -27,9 +32,9 @@ struct ScoreDetailView: View {
                     .padding(.top, Space.m)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(kind.title) score")
-                    .accessibilityValue(value(for: entry).map { "\($0) percent" } ?? "No data")
+                    .accessibilityValue(pending ? "Loading" : value(for: entry).map { "\($0) percent" } ?? "No data")
                 VStack(spacing: 2) {
-                    Text(caption(for: entry))
+                    Text(pending ? " " : caption(for: entry))
                         .font(.system(.headline, weight: .semibold))
                         .foregroundStyle(kind.tint(theme))
                     if !isToday {
@@ -41,40 +46,42 @@ struct ScoreDetailView: View {
                 .padding(.bottom, Space.s)
                 .entrance(1)
 
-                switch kind {
-                case .sleep:
-                    SleepSection(night: entry.night, score: entry.sleep, isToday: isToday)
-                        .entrance(2)
-                    BedtimeCard(highlight: shownDay)
-                        .entrance(3)
-                case .recovery:
-                    RecoverySection(day: shownDay, entry: entry)
-                        .entrance(2)
-                case .strain:
-                    StrainSection(day: shownDay, entry: entry)
-                        .entrance(2)
-                }
-
-                HistoryCard(kind: kind, highlight: shownDay)
-                    .entrance(4)
-
-                if let contributors = contributors(for: entry), !contributors.isEmpty {
-                    ContributorsCard(contributors: contributors, tint: kind.tint(theme))
-                        .entrance(5)
-                }
-
-                Card {
-                    VStack(alignment: .leading, spacing: Space.xs) {
-                        Text("How it's worked out")
-                            .font(Typography.cardTitle)
-                            .foregroundStyle(theme.primaryText)
-                        Text(method)
-                            .font(Typography.label)
-                            .foregroundStyle(theme.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
+                if !pending {
+                    switch kind {
+                    case .sleep:
+                        SleepSection(night: entry.night, score: entry.sleep, isToday: isToday)
+                            .entrance(2)
+                        BedtimeCard(highlight: shownDay)
+                            .entrance(3)
+                    case .recovery:
+                        RecoverySection(day: shownDay, entry: entry)
+                            .entrance(2)
+                    case .strain:
+                        StrainSection(day: shownDay, entry: entry)
+                            .entrance(2)
                     }
+
+                    HistoryCard(kind: kind, highlight: shownDay)
+                        .entrance(4)
+
+                    if let contributors = contributors(for: entry), !contributors.isEmpty {
+                        ContributorsCard(contributors: contributors, tint: kind.tint(theme))
+                            .entrance(5)
+                    }
+
+                    Card {
+                        VStack(alignment: .leading, spacing: Space.xs) {
+                            Text("How it's worked out")
+                                .font(Typography.cardTitle)
+                                .foregroundStyle(theme.primaryText)
+                            Text(method)
+                                .font(Typography.label)
+                                .foregroundStyle(theme.secondaryText)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .entrance(6)
                 }
-                .entrance(6)
             }
             .padding(.horizontal, Space.m)
             .padding(.bottom, Space.xl)

@@ -19,5 +19,17 @@ enum DemoScript {
         try? await Task.sleep(for: .seconds(seconds))
         return !Task.isCancelled
     }
+
+    /// Where the first-frame marker goes: the app's own temporary folder,
+    /// which the recording script finds with `simctl get_app_container`.
+    static let firstFrameMarker = FileManager.default.temporaryDirectory.appending(path: "pg-first-frame")
+
+    /// Leaves an empty marker file once the first screen is up. A cold
+    /// launch on the CI simulator takes anything from 4 to 60 seconds, so the
+    /// recording script waits for this file before it starts timing a clip.
+    static func markFirstFrame() {
+        guard LaunchFixtures.isActive else { return }
+        try? Data().write(to: firstFrameMarker)
+    }
 }
 #endif

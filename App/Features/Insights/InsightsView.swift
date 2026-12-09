@@ -75,7 +75,7 @@ struct InsightsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.m) {
-                    MeasurePicker(selection: $metric)
+                    MeasurePicker(selection: Binding(get: { metric }, set: { show($0) }))
                     Picker("Range", selection: $kind) {
                         Text("Week").tag(PeriodKind.week)
                         Text("Month").tag(PeriodKind.month)
@@ -96,7 +96,7 @@ struct InsightsView: View {
                                 valueLabel: format,
                                 selection: $selection
                             )
-                            .id(period)
+                            .id(ChartKey(period: period, metric: metric))
                             .transition(reduceMotion ? AnyTransition.opacity : travel.map { AnyTransition.push(from: $0) } ?? AnyTransition.opacity)
                             .frame(height: 220)
                             .clipped()
@@ -287,14 +287,45 @@ struct InsightsView: View {
         #if DEBUG
         guard DemoScript.name == "trends" else { return }
         guard await DemoScript.wait(2.6) else { return }
-        withAnimation(Motion.resolve(Motion.glide, reduceMotion)) { metric = .sleep }
+        show(.sleep)
         guard await DemoScript.wait(2.2) else { return }
         move(to: period.previous(calendar: calendar))
         guard await DemoScript.wait(2.2) else { return }
         move(to: period.next(calendar: calendar))
         guard await DemoScript.wait(2.2) else { return }
-        withAnimation(Motion.resolve(Motion.glide, reduceMotion)) { metric = .hrv }
+        show(.hrv)
         #endif
+    }
+
+    /// The chart is rebuilt for each period and each measure.
+    private struct ChartKey: Hashable {
+        let period: Period
+        let metric: Measure
+    }
+
+    /// Switches measure. The old chart fades out while the new one fades in
+    /// and grows, because Swift Charts can't blend one measure's colours
+    /// into another's: morphing the bars left the old colour on screen
+    /// until the heights had settled, then snapped.
+    private func show(_ measure: Measure) {
+        guard measure != metric else { return }
+        guard travel != nil else {
+            withAnimation(Motion.resolve(Motion.glide, reduceMotion)) {
+                metric = measure
+                selection = nil
+            }
+            return
+        }
+        // After a slide, clear the direction a frame ahead, as `move(to:)`
+        // sets it, so the outgoing chart fades instead of sliding off the
+        // way the last period came in.
+        travel = nil
+        Task {
+            withAnimation(Motion.resolve(Motion.glide, reduceMotion)) {
+                metric = measure
+                selection = nil
+            }
+        }
     }
 
     /// Earlier periods slide in from the left and later ones from the
@@ -590,10 +621,15 @@ struct InsightsChart: View {
             }
         }
         .modifier(LineDrawOn(enabled: drawsLine))
-        .onAppear {
-            guard !grown else { return }
-            withAnimation(Motion.resolve(Motion.rise.delay(0.12), reduceMotion)) { grown = true }
-        }
+        .onAppear { grow() }
+        // Data can land after the chart is up (Trends opened straight after
+        // launch). Grow then, instead of the bars popping in at full height.
+        .onChange(of: bars.isEmpty) { _, _ in grow() }
+    }
+
+    private func grow() {
+        guard !grown, !bars.isEmpty else { return }
+        withAnimation(Motion.resolve(Motion.rise.delay(0.12), reduceMotion)) { grown = true }
     }
 
     private var yDomain: ClosedRange<Double> {

@@ -67,34 +67,43 @@ jobs:
           if [ "$OFFSET" -ge 0 ]; then TZNAME="Etc/GMT+$OFFSET"; else TZNAME="Etc/GMT$OFFSET"; fi
           export SIMCTL_CHILD_TZ="$TZNAME"
 
-          # name, seconds to film, then the launch arguments.
+          # Debug builds leave this file in the app's tmp folder once the
+          # first screen is up (DemoScript.markFirstFrame).
+          CONTAINER=$(xcrun simctl get_app_container "$UDID" dev.projectgo.app data || echo /tmp/no-container)
+          MARKER="$CONTAINER/tmp/pg-first-frame"
+
+          # name, seconds to film after the first frame, then the launch
+          # arguments. Cold launches here take anything from 4 to 60 seconds,
+          # so each clip waits for the app to draw before it starts timing.
           clip() {
             NAME=$1; SECONDS_LONG=$2; shift 2
             xcrun simctl terminate "$UDID" dev.projectgo.app 2>/dev/null || true
+            rm -f "$MARKER"
             sleep 1
             xcrun simctl io "$UDID" recordVideo --codec=h264 --force "clips/$NAME.mp4" &
             REC=$!
             sleep 1.5
             xcrun simctl launch "$UDID" dev.projectgo.app -PGFixtures "$@"
+            WAITED=0
+            until [ -f "$MARKER" ] || [ "$WAITED" -ge 180 ]; do sleep 0.5; WAITED=$((WAITED + 1)); done
+            echo "$NAME: first frame after about $((WAITED / 2)) s"
             sleep "$SECONDS_LONG"
             kill -INT "$REC"
             wait "$REC" || true
             ls -la "clips/$NAME.mp4"
           }
 
-          # A cold launch takes 5 to 6 seconds on these runners before the
-          # first frame, so every clip allows for that plus the script.
-          clip today-launch 12 -PGTheme night -PGTab today
-          clip today-zoom 25 -PGTheme night -PGTab today -PGDemo zoom
-          clip today-days 16 -PGTheme night -PGTab today -PGDemo days
-          clip water 19 -PGTheme night -PGTab water -PGDemo water
-          clip trends 18 -PGTheme night -PGTab trends -PGDemo trends
-          clip score-recovery 10 -PGTheme night -PGTab recovery
-          clip score-sleep 10 -PGTheme paper -PGTab sleep
-          clip streak 10 -PGTheme night -PGScreen streak
-          clip achievements 14 -PGTheme night -PGScreen achievements -PGDemo medal
-          clip onboarding 10 -PGTheme paper -PGScreen onboarding
-          clip today-launch-paper 12 -PGTheme paper -PGTab today
+          clip today-launch 8 -PGTheme night -PGTab today
+          clip today-zoom 24 -PGTheme night -PGTab today -PGDemo zoom
+          clip today-days 15 -PGTheme night -PGTab today -PGDemo days
+          clip water 14 -PGTheme night -PGTab water -PGDemo water
+          clip trends 13 -PGTheme night -PGTab trends -PGDemo trends
+          clip score-recovery 7 -PGTheme night -PGTab recovery
+          clip score-sleep 7 -PGTheme paper -PGTab sleep
+          clip streak 7 -PGTheme night -PGScreen streak
+          clip achievements 10 -PGTheme night -PGScreen achievements -PGDemo medal
+          clip onboarding 7 -PGTheme paper -PGScreen onboarding
+          clip today-launch-paper 8 -PGTheme paper -PGTab today
 
       - name: Crash reports
         if: always()

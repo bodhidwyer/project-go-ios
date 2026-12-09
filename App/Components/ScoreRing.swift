@@ -165,11 +165,13 @@ struct CountingText: View, Animatable {
 struct LabelledScoreRing: View {
     let kind: ScoreKind
     let value: Int?
-    /// Short status under the label, e.g. "Learning" or "Optimal".
+    /// Short status under the label, e.g. "Learning" or "Optimal". Empty
+    /// while the score is still loading; the line keeps its height.
     let caption: String
     /// Passed to the ring, so a row can fill in turn.
     var delay: Double = 0
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .title) private var size: CGFloat = 100
 
     var body: some View {
@@ -185,17 +187,19 @@ struct LabelledScoreRing: View {
                         .font(Typography.cardTitle)
                         .foregroundStyle(theme.primaryText)
                 }
-                Text(caption)
+                Text(caption.isEmpty ? " " : caption)
                     .font(Typography.caption)
                     .foregroundStyle(theme.secondaryText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+                    .contentTransition(.opacity)
+                    .animation(reduceMotion ? nil : Motion.settle, value: caption)
             }
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(kind.title)
-        .accessibilityValue(value.map { "\($0) percent, \(caption)" } ?? caption)
+        .accessibilityValue(caption.isEmpty ? "Loading" : value.map { "\($0) percent, \(caption)" } ?? caption)
         .accessibilityHint("Opens \(kind.title.lowercased()) details")
     }
 }

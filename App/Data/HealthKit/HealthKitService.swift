@@ -5,7 +5,16 @@ import ProjectGoKit
 /// The only file in the app that imports HealthKit queries.
 actor HealthKitService: HealthDataProviding {
     private let store = HKHealthStore()
-    private let requestedKey = "health.accessRequested"
+    private static let requestedKey = "health.accessRequested"
+
+    /// The answer from last time, read without waiting on HealthKit. The
+    /// app starts from it so someone who already connected Health doesn't
+    /// see the "Connect Apple Health" card flash up at every launch while
+    /// `access()` asks again.
+    static var lastKnownAccess: HealthAccess {
+        guard HKHealthStore.isHealthDataAvailable() else { return .unavailable }
+        return UserDefaults.standard.bool(forKey: requestedKey) ? .requested : .notDetermined
+    }
 
     // Computed rather than stored: HealthKit types aren't Sendable, so
     // static stored constants would trip Swift 6 isolation checking.
@@ -30,14 +39,14 @@ actor HealthKitService: HealthDataProviding {
             let status = try await store.statusForAuthorizationRequest(toShare: Self.shareTypes, read: Self.readTypes)
             return status == .shouldRequest ? .notDetermined : .requested
         } catch {
-            return UserDefaults.standard.bool(forKey: requestedKey) ? .requested : .notDetermined
+            return UserDefaults.standard.bool(forKey: Self.requestedKey) ? .requested : .notDetermined
         }
     }
 
     func requestAccess() async throws {
         guard HKHealthStore.isHealthDataAvailable() else { return }
         try await store.requestAuthorization(toShare: Self.shareTypes, read: Self.readTypes)
-        UserDefaults.standard.set(true, forKey: requestedKey)
+        UserDefaults.standard.set(true, forKey: Self.requestedKey)
     }
 
     func dailyTotals(_ metric: ActivityMetric, in days: ClosedRange<DayKey>, calendar: Calendar) async throws -> [DayKey: Double] {

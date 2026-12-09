@@ -102,7 +102,7 @@ final class AppModel {
         return Stores(
             container: container,
             preferences: Preferences(),
-            activity: ActivityStore(health: health),
+            activity: ActivityStore(health: health, access: HealthKitService.lastKnownAccess),
             hydration: HydrationStore(context: container.mainContext, health: health),
             plans: PlanStore(context: container.mainContext),
             scores: ScoresStore(health: health)

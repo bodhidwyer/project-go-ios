@@ -71,6 +71,13 @@ final class ScoresStore {
         return DailyBrief.make(recovery: recovery, strain: todayScores.strain?.value, hasRecoveryData: hasAnyData)
     }
 
+    /// True from launch until the first scores land, when Health is
+    /// connected. Screens show empty rings then instead of saying there's
+    /// no data, which would be untrue for a second or two.
+    func isFirstLoadPending(access: HealthAccess) -> Bool {
+        !hasLoaded && access == .requested
+    }
+
     /// Resting heart rate used for a day's zones: that morning's reading, or
     /// the usual one when the morning has none.
     func restingHeartRate(on day: DayKey) -> Double {

@@ -37,6 +37,7 @@ struct RootView: View {
         .preferredColorScheme(preferences.snapshot.themeID.preferredScheme)
         .onAppear {
             #if DEBUG
+            DemoScript.markFirstFrame()
             // Screenshot runs pick the screen with -PGTab, which avoids the
             // system "Open in app?" prompt that a URL launch shows.
             if LaunchFixtures.isActive, let name = UserDefaults.standard.string(forKey: "PGTab") {
