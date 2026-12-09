@@ -15,8 +15,10 @@ struct StepsTodayIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ReturnsValue<Int> {
         let snapshot = (SharedStore.loadSnapshot() ?? .placeholder).rolled(to: DayKey(.now))
+        // Unknown steps end the shortcut with a message rather than handing
+        // a made-up 0 to whatever comes next in it.
         guard let steps = await TodayStepsReader.read() ?? snapshot.steps else {
-            return .result(value: 0, dialog: "I can't read your steps right now. Open \(AppConfiguration.productName) and check Apple Health access.")
+            throw StepsUnavailable()
         }
         let progress = GoalProgress(value: steps, goal: Double(snapshot.stepGoal))
         let count = Int(steps)
@@ -24,6 +26,13 @@ struct StepsTodayIntent: AppIntent {
             return .result(value: count, dialog: "\(count.formatted()) steps. You've hit your goal of \(snapshot.stepGoal.formatted()).")
         }
         return .result(value: count, dialog: "\(count.formatted()) steps so far. \(Int(progress.remaining).formatted()) to go.")
+    }
+}
+
+/// Siri reads this out, and Shortcuts shows it, when steps can't be read.
+struct StepsUnavailable: Error, CustomLocalizedStringResourceConvertible {
+    var localizedStringResource: LocalizedStringResource {
+        "I can't read your steps right now. Open \(AppConfiguration.productName) and check Apple Health access."
     }
 }
 
