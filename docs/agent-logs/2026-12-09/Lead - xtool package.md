@@ -16,10 +16,11 @@ tags: [handoff, xtool, build]
 - `59d80b7`: a `package` job in `ios.yml`. It runs both scripts through their checks, builds the package for `arm64-apple-ios26.0` with SwiftPM, then installs xtool with Homebrew and runs `xtool dev build`. It lives in `ios.yml` because GitHub only dispatches workflows that already exist on `main`.
 - `087dbdd`: README with the Windows steps, CLAUDE.md, agent notes and vault paths.
 
-**Verified:** nothing compiled yet. Every dispatch of `ios.yml` on this branch sat in the queue for the `xcode-27` runner and GitHub gave up with "The job was not acquired by Runner of type hosted even after multiple attempts". The same label started jobs within a minute earlier the same day, so this looks like runner capacity rather than the workflow. Run IDs are in [[PROJECT_STATUS]].
+**Verified:** `378fa6e`, test run [48304063548](https://github.com/bodhidwyer/project-go-ios/actions/runs/48304063548) on `xcode-27` (macOS 27, Xcode 27.1, Swift 6.4). 90 of 90 kit tests and 42 of 42 app tests passed on the iPhone Duo simulator (iOS 27.2); `HydrationStoreTests`, `PlanStoreTests` and `RecordFileTests` all passed. The Watch app built, and there were no compiler warnings. The `package` job built the package with SwiftPM for `arm64-apple-ios26.0` with no warnings, then xtool 1.24.0 ran `xtool dev build` and wrote `xtool/ProjectGo.app` (13.6 MB arm64 binary, entitlements applied, both Health usage strings in its Info.plist). That is xtool on macOS with Xcode's toolchain. The Linux build on the owner's PC and a run on a real phone are still to come.
+
+The first four dispatches, 09:27 to 10:20 UTC, never got a Mac: GitHub ended three with "The job was not acquired by Runner of type hosted even after multiple attempts", and the first was cancelled after 15 minutes in the queue. The same label picked up jobs at once at 12:40.
 
 **Open:**
-- Get one green `ios.yml` run on this branch: 90 kit tests, the app tests (now with `RecordFileTests` and the rewritten store tests), the Watch build and the `package` job. Fix whatever it finds.
 - The owner runs `~/run.sh` on their PC. The first run needs their Ubuntu password, an Xcode 27.x `.xip` in Windows Downloads, their Apple ID in `xtool auth login`, Developer Mode, and trusting the profile on the phone.
 - The PC's own Claude made a `~/ProjectGo` and `~/run.sh` before this branch existed. Swap them for a clone of `feature/xtool` (see README) so the PC runs the code CI builds.
-- Merge PR 2 once it's green and the owner agrees.
+- Merge PR 2 into `main` once the owner agrees.
