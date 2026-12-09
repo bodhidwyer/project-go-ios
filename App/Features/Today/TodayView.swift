@@ -80,12 +80,14 @@ struct TodayView: View {
             .refreshable { await refreshAll() }
             .toolbar(.hidden, for: .navigationBar)
             .task(id: day) { await activity.loadDay(day) }
-            .task { await playDemo() }
             .navigationDestination(for: TodayRoute.self) { route in
                 destination(route)
                     .navigationTransition(.zoom(sourceID: route, in: zoom))
             }
         }
+        // On the stack, not the scroll view: the scroll view leaves the
+        // screen when the demo pushes, which would cancel the script.
+        .task { await playDemo() }
     }
 
     @ViewBuilder
@@ -139,7 +141,10 @@ struct TodayView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .bottom) {
+        // Read once: working out the streak walks the whole step history,
+        // and the badge below needs it half a dozen times.
+        let streak = self.streak
+        return HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(day.startDate(), format: .dateTime.weekday(.wide).day().month(.wide))
                     .font(Typography.caption)
@@ -177,6 +182,7 @@ struct TodayView: View {
                     Text("\(streak.current)")
                         .font(.system(.subheadline, design: .rounded, weight: .semibold).monospacedDigit())
                         .contentTransition(.numericText(value: Double(streak.current)))
+                        .animation(Motion.resolve(Motion.settle, reduceMotion), value: streak.current)
                 }
                 .foregroundStyle(streak.current > 0 ? theme.strain : theme.secondaryText)
                 .padding(.horizontal, Space.s)

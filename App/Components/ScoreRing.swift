@@ -43,7 +43,8 @@ struct ScoreRing: View {
     /// Off for widgets, which render once and can't animate.
     var animated = true
     /// Wait this long before the first fill, so a row of rings can fill one
-    /// after another. Later changes start straight away.
+    /// after another, even when the scores arrive after the screen has
+    /// appeared. Later changes start straight away.
     var delay: Double = 0
 
     @Environment(\.theme) private var theme
@@ -86,7 +87,9 @@ struct ScoreRing: View {
         guard animated else { return }
         let target = Double(value ?? 0) / 100
         let wait = hasFilled ? 0 : delay
-        hasFilled = true
+        // An empty ring on appear isn't a fill. Keep the stagger for the
+        // first real score, which on launch lands a moment later.
+        if value != nil { hasFilled = true }
         if reduceMotion {
             shown = target
         } else {

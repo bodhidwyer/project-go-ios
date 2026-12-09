@@ -96,6 +96,8 @@ struct AchievementsView: View {
                     CountingText(value: counted ? Double(unlocked.count) : 0)
                         .font(Typography.hero(44))
                         .foregroundStyle(theme.primaryText)
+                        // Steps can land after the screen opens; count on from there.
+                        .animation(Motion.resolve(Motion.fill, reduceMotion), value: unlocked.count)
                     Text("of \(total) earned")
                         .font(Typography.label)
                         .foregroundStyle(theme.secondaryText)

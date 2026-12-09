@@ -82,17 +82,19 @@ jobs:
             ls -la "clips/$NAME.mp4"
           }
 
-          clip today-launch 7 -PGTheme night -PGTab today
-          clip today-zoom 19 -PGTheme night -PGTab today -PGDemo zoom
-          clip today-days 11 -PGTheme night -PGTab today -PGDemo days
-          clip water 15 -PGTheme night -PGTab water -PGDemo water
-          clip trends 14 -PGTheme night -PGTab trends -PGDemo trends
-          clip score-recovery 6 -PGTheme night -PGTab recovery
-          clip score-sleep 6 -PGTheme paper -PGTab sleep
-          clip streak 6 -PGTheme night -PGScreen streak
-          clip achievements 9 -PGTheme night -PGScreen achievements -PGDemo medal
-          clip onboarding 6 -PGTheme paper -PGScreen onboarding
-          clip today-launch-paper 7 -PGTheme paper -PGTab today
+          # A cold launch takes 5 to 6 seconds on these runners before the
+          # first frame, so every clip allows for that plus the script.
+          clip today-launch 12 -PGTheme night -PGTab today
+          clip today-zoom 25 -PGTheme night -PGTab today -PGDemo zoom
+          clip today-days 16 -PGTheme night -PGTab today -PGDemo days
+          clip water 19 -PGTheme night -PGTab water -PGDemo water
+          clip trends 18 -PGTheme night -PGTab trends -PGDemo trends
+          clip score-recovery 10 -PGTheme night -PGTab recovery
+          clip score-sleep 10 -PGTheme paper -PGTab sleep
+          clip streak 10 -PGTheme night -PGScreen streak
+          clip achievements 14 -PGTheme night -PGScreen achievements -PGDemo medal
+          clip onboarding 10 -PGTheme paper -PGScreen onboarding
+          clip today-launch-paper 12 -PGTheme paper -PGTab today
 
       - name: Crash reports
         if: always()

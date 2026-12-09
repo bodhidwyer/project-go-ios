@@ -130,6 +130,7 @@ struct StepsCard: View {
                             .font(.system(.subheadline, design: .rounded, weight: .semibold).monospacedDigit())
                             .foregroundStyle(progress.isComplete ? theme.activity : theme.secondaryText)
                             .contentTransition(.numericText(value: Double(progress.percent)))
+                            .animation(Motion.resolve(Motion.settle, reduceMotion), value: progress.percent)
                     }
                     .animation(Motion.resolve(Motion.pop, reduceMotion), value: progress.isComplete)
                 }
@@ -138,6 +139,7 @@ struct StepsCard: View {
                         .font(.system(.largeTitle, design: .rounded, weight: .semibold).monospacedDigit())
                         .foregroundStyle(theme.primaryText)
                         .contentTransition(.numericText(value: steps ?? 0))
+                        .animation(Motion.resolve(Motion.settle, reduceMotion), value: steps)
                     Text("of \(Int(goal).formatted())")
                         .font(Typography.label)
                         .foregroundStyle(theme.secondaryText)
@@ -356,6 +358,7 @@ struct EnergyCard: View {
     @Environment(ActivityStore.self) private var activity
     @Environment(ScoresStore.self) private var scores
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let detail = activity.detail(on: day)
@@ -368,6 +371,7 @@ struct EnergyCard: View {
                             .font(Typography.metric)
                             .foregroundStyle(theme.primaryText)
                             .contentTransition(.numericText(value: detail?.energy ?? 0))
+                            .animation(Motion.resolve(Motion.settle, reduceMotion), value: detail?.energy)
                         if detail?.energy != nil {
                             Text("kcal").font(Typography.caption).foregroundStyle(theme.secondaryText)
                         }

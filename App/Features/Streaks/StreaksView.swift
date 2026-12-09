@@ -100,10 +100,12 @@ struct StreaksView: View {
                         .foregroundStyle(summary.current > 0 ? theme.highlight : theme.tertiaryText)
                         .symbolEffect(.bounce, value: summary.current)
                         .symbolEffect(.bounce, value: heroFilled)
-                    // Counts up with the ring on the way in.
+                    // Counts up with the ring on the way in, and again if
+                    // the step history lands after the screen has opened.
                     CountingText(value: heroFilled ? Double(summary.current) : 0)
                         .font(Typography.hero(ringSize * 0.3))
                         .foregroundStyle(theme.primaryText)
+                        .animation(Motion.resolve(Motion.fill, reduceMotion), value: summary.current)
                     Text("day streak")
                         .font(Typography.caption)
                         .foregroundStyle(theme.secondaryText)
@@ -215,6 +217,7 @@ private struct StreakStat: View {
     let symbol: String
     let tint: Color
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: Space.s) {
@@ -229,6 +232,8 @@ private struct StreakStat: View {
                     Text(value)
                         .font(Typography.metricSmall)
                         .foregroundStyle(theme.primaryText)
+                        .contentTransition(.numericText())
+                        .animation(Motion.resolve(Motion.settle, reduceMotion), value: value)
                     Text(unit)
                         .font(Typography.caption)
                         .foregroundStyle(theme.secondaryText)
@@ -311,12 +316,20 @@ struct StreakGrid: View {
                 VStack(spacing: 5) {
                     ForEach(0..<7, id: \.self) { weekday in
                         let day = start.adding(days: week * 7 + weekday, calendar: calendar)
-                        cell(for: state(day), isToday: day == today)
+                        let cellState = state(day)
+                        let cascade = Double(week) * 0.035 + Double(weekday) * 0.015
+                        cell(for: cellState, isToday: day == today)
                             .scaleEffect(revealed || reduceMotion ? 1 : 0.3)
                             .opacity(revealed ? 1 : 0)
                             .animation(
-                                reduceMotion ? .easeOut(duration: 0.2) : Motion.pop.delay(0.3 + Double(week) * 0.035 + Double(weekday) * 0.015),
+                                reduceMotion ? .easeOut(duration: 0.2) : Motion.pop.delay(0.3 + cascade),
                                 value: revealed
+                            )
+                            // Steps that load after the grid is up colour in
+                            // with the same sweep, oldest week first.
+                            .animation(
+                                reduceMotion ? .easeOut(duration: 0.2) : Motion.settle.delay(cascade),
+                                value: cellState
                             )
                     }
                 }

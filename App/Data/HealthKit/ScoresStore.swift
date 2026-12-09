@@ -6,7 +6,7 @@ import ProjectGoKit
 @MainActor
 @Observable
 final class ScoresStore {
-    struct Day: Equatable {
+    struct Day: Equatable, Sendable {
         var sleep: SleepScore?
         var night: SleepNight?
         var recovery: RecoveryScore?
@@ -34,6 +34,9 @@ final class ScoresStore {
     private(set) var maxHeartRateIsGuess = true
     private(set) var isLoading = false
     private(set) var hasLoaded = false
+    /// Counts refreshes, so one that finishes after a newer one has
+    /// started doesn't put older numbers back on screen.
+    private var generation = 0
 
     /// Days with full detail (heart rate, strain, sessions): the day strip
     /// and the detail screens.
@@ -93,8 +96,10 @@ final class ScoresStore {
 
     func refresh(sleepNeed: TimeInterval, birthYear: Int?) async {
         guard await health.access() == .requested else { return }
+        generation += 1
+        let run = generation
         isLoading = true
-        defer { isLoading = false; hasLoaded = true }
+        defer { if run == generation { isLoading = false } }
 
         let calendar = self.calendar
         let today = self.today
@@ -116,48 +121,113 @@ final class ScoresStore {
         async let heartRequest = health.minuteHeartRate(in: DateInterval(start: firstDetailDay.startDate(in: calendar), end: todayEnd), calendar: calendar)
         async let ageRequest = health.age()
 
-        let hrv = (try? await hrvRequest) ?? [:]
-        let resting = (try? await restingRequest) ?? [:]
-        let segments = (try? await sleepRequest) ?? []
-        let heart = (try? await heartRequest) ?? []
-        let age = await ageRequest ?? birthYear.map { calendar.component(.year, from: .now) - $0 }
+        let readings = Readings(
+            today: today,
+            firstDetailDay: firstDetailDay,
+            firstTrendDay: firstTrendDay,
+            firstNight: firstNight,
+            baselineDays: baselineDays,
+            sleepNeed: sleepNeed,
+            hrv: (try? await hrvRequest) ?? [:],
+            resting: (try? await restingRequest) ?? [:],
+            segments: (try? await sleepRequest) ?? [],
+            heart: (try? await heartRequest) ?? [],
+            age: await ageRequest ?? birthYear.map { calendar.component(.year, from: .now) - $0 },
+            calendar: calendar
+        )
 
-        if let age, (10...110).contains(age) {
-            maxHeartRate = StrainScore.estimatedMaxHeartRate(age: age)
-            maxHeartRateIsGuess = false
-        } else {
-            maxHeartRate = 190
-            maxHeartRateIsGuess = true
+        // Four months of nights and two weeks of minute heart rate take long
+        // enough to score that doing it here would freeze the screen while
+        // Today animates in. It runs off the main actor instead.
+        let scored = await Task.detached(priority: .userInitiated) {
+            ScoresStore.score(readings)
+        }.value
+        guard run == generation else { return }
+
+        days = scored.days
+        recoveryState = scored.recoveryState
+        heartByDay = scored.heartByDay
+        hrvByDay = readings.hrv
+        restingByDay = readings.resting
+        hrvBaseline = scored.hrvBaseline
+        restingBaseline = scored.restingBaseline
+        hrvUsualRange = scored.hrvUsualRange
+        restingUsualRange = scored.restingUsualRange
+        maxHeartRate = scored.maxHeartRate
+        maxHeartRateIsGuess = scored.maxHeartRateIsGuess
+        hasLoaded = true
+    }
+
+    /// What a refresh read from Health, plus the windows it asked for.
+    private struct Readings: Sendable {
+        let today: DayKey
+        let firstDetailDay: DayKey
+        let firstTrendDay: DayKey
+        let firstNight: DayKey
+        let baselineDays: Int
+        let sleepNeed: TimeInterval
+        let hrv: [DayKey: Double]
+        let resting: [DayKey: Double]
+        let segments: [SleepSegment]
+        let heart: [HeartRatePoint]
+        let age: Int?
+        let calendar: Calendar
+    }
+
+    /// Everything a refresh works out from its readings.
+    private struct Scored: Sendable {
+        var days: [DayKey: Day] = [:]
+        var recoveryState: RecoveryScore.Calibration = .noData
+        var heartByDay: [DayKey: [HeartRatePoint]] = [:]
+        var hrvBaseline: Double?
+        var restingBaseline: Double?
+        var hrvUsualRange: ClosedRange<Double>?
+        var restingUsualRange: ClosedRange<Double>?
+        var maxHeartRate: Double = 190
+        var maxHeartRateIsGuess = true
+    }
+
+    /// Pure work with no store state, so it can run on any thread.
+    nonisolated private static func score(_ readings: Readings) -> Scored {
+        let calendar = readings.calendar
+        let today = readings.today
+        let baselineDays = readings.baselineDays
+        let hrv = readings.hrv
+        let resting = readings.resting
+        var scored = Scored()
+
+        if let age = readings.age, (10...110).contains(age) {
+            scored.maxHeartRate = StrainScore.estimatedMaxHeartRate(age: age)
+            scored.maxHeartRateIsGuess = false
         }
         // A measured peak above the formula is better evidence than the formula.
-        if let peak = heart.map(\.bpm).max(), peak > maxHeartRate { maxHeartRate = peak }
+        if let peak = readings.heart.map(\.bpm).max(), peak > scored.maxHeartRate { scored.maxHeartRate = peak }
+        let maxHeartRate = scored.maxHeartRate
 
         // Bucket sleep by the day each segment would wake on, so building a
         // night only looks at its neighbours instead of every segment.
         var buckets: [DayKey: [SleepSegment]] = [:]
-        for segment in segments {
+        for segment in readings.segments {
             buckets[DayKey(segment.start.addingTimeInterval(12 * 3_600), calendar: calendar), default: []].append(segment)
         }
         var nights: [DayKey: SleepNight] = [:]
-        for day in (firstNight...today).days(calendar: calendar) {
+        for day in (readings.firstNight...today).days(calendar: calendar) {
             let nearby = (buckets[day.adding(days: -1, calendar: calendar)] ?? [])
                 + (buckets[day] ?? [])
                 + (buckets[day.adding(days: 1, calendar: calendar)] ?? [])
             nights[day] = SleepNight.build(from: nearby, wakingOn: day, calendar: calendar)
         }
 
-        var heartByDay: [DayKey: [HeartRatePoint]] = [:]
-        for point in heart {
-            heartByDay[DayKey(point.date, calendar: calendar), default: []].append(point)
+        for point in readings.heart {
+            scored.heartByDay[DayKey(point.date, calendar: calendar), default: []].append(point)
         }
 
-        var result: [DayKey: Day] = [:]
-        for day in (firstTrendDay...today).days(calendar: calendar) {
+        for day in (readings.firstTrendDay...today).days(calendar: calendar) {
             var entry = Day(hrv: hrv[day], restingHeartRate: resting[day])
             if let night = nights[day] {
                 let previous = (1...7).compactMap { nights[day.adding(days: -$0, calendar: calendar)] }
                 entry.night = night
-                entry.sleep = SleepScore(night: night, previousNights: previous, need: sleepNeed, calendar: calendar)
+                entry.sleep = SleepScore(night: night, previousNights: previous, need: readings.sleepNeed, calendar: calendar)
             }
             let window = day.adding(days: -baselineDays, calendar: calendar)...day.adding(days: -1, calendar: calendar)
             let state = RecoveryScore.evaluate(
@@ -167,29 +237,26 @@ final class ScoresStore {
                 sleepScore: entry.sleep?.value
             )
             if case .ready(let score) = state { entry.recovery = score }
-            if day == today { recoveryState = state }
+            if day == today { scored.recoveryState = state }
 
-            if day >= firstDetailDay {
-                let points = heartByDay[day] ?? []
-                let rest = resting[day] ?? Self.mean(of: resting, from: day.adding(days: -baselineDays, calendar: calendar), before: day) ?? 60
+            if day >= readings.firstDetailDay {
+                let points = scored.heartByDay[day] ?? []
+                let rest = resting[day] ?? mean(of: resting, from: day.adding(days: -baselineDays, calendar: calendar), before: day) ?? 60
                 entry.strain = StrainScore(points: points, restingHeartRate: rest, maxHeartRate: maxHeartRate, calendar: calendar)
                 entry.sessions = ActivitySessions.detect(points: points, restingHeartRate: rest, maxHeartRate: maxHeartRate)
             }
-            result[day] = entry
+            scored.days[day] = entry
         }
 
         let baselineStart = today.adding(days: -baselineDays, calendar: calendar)
-        days = result
-        self.heartByDay = heartByDay
-        hrvByDay = hrv
-        restingByDay = resting
-        hrvBaseline = Self.mean(of: hrv, from: baselineStart, before: today)
-        restingBaseline = Self.mean(of: resting, from: baselineStart, before: today)
-        hrvUsualRange = Self.usualRange(of: hrv, from: baselineStart, before: today)
-        restingUsualRange = Self.usualRange(of: resting, from: baselineStart, before: today)
+        scored.hrvBaseline = mean(of: hrv, from: baselineStart, before: today)
+        scored.restingBaseline = mean(of: resting, from: baselineStart, before: today)
+        scored.hrvUsualRange = usualRange(of: hrv, from: baselineStart, before: today)
+        scored.restingUsualRange = usualRange(of: resting, from: baselineStart, before: today)
+        return scored
     }
 
-    private static func mean(of values: [DayKey: Double], from start: DayKey, before day: DayKey) -> Double? {
+    nonisolated private static func mean(of values: [DayKey: Double], from start: DayKey, before day: DayKey) -> Double? {
         let window = values.filter { $0.key >= start && $0.key < day }.map(\.value)
         guard !window.isEmpty else { return nil }
         return window.reduce(0, +) / Double(window.count)
@@ -197,7 +264,7 @@ final class ScoresStore {
 
     /// Mean plus and minus one standard deviation, once there are enough
     /// days for the spread to mean something.
-    private static func usualRange(of values: [DayKey: Double], from start: DayKey, before day: DayKey) -> ClosedRange<Double>? {
+    nonisolated private static func usualRange(of values: [DayKey: Double], from start: DayKey, before day: DayKey) -> ClosedRange<Double>? {
         let window = values.filter { $0.key >= start && $0.key < day }.map(\.value)
         guard window.count >= RecoveryScore.minimumBaselineDays else { return nil }
         let mean = window.reduce(0, +) / Double(window.count)
