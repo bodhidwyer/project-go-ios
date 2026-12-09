@@ -18,6 +18,17 @@ Commit `a909372`, the motion pass ([PR 1](https://github.com/bodhidwyer/project-
 
 The last build before the motion pass was `931784a` (test run [48031285135](https://github.com/bodhidwyer/project-go-ios/actions/runs/48031285135), screenshots reviewed in [[QA polish 2026-12-08]]).
 
+## Stride (2026-12-09, branch `feature/stride`, [PR 4](https://github.com/bodhidwyer/project-go-ios/pull/4))
+
+The owner has a paid Apple Developer team now and asked for an App Store-ready app with most of the iPhone's system features. They named it Pulse, then renamed it **Stride** a few seconds later. PR 4 contains PR 2 and PR 3 and replaces both. Handoffs: [[Windows - Pulse upgrade]] (app code, written and built with xtool on the owner's PC) and [[Lead - Stride Mac build and release]] (Xcode build, icons, TestFlight).
+
+- New Tools and AR tabs, onboarding with permission pages, and a Face ID-locked section under You. Each system feature sits in `Sources/Stride/Features/<Name>/` behind a protocol. `Configuration/Capabilities.swift` lists every capability, and Tools > Capabilities shows it in the app.
+- Two app extensions that xtool builds as well as Xcode: `StrideWidgets` (small status widget and the walk Live Activity) and `StrideShare` (share extension). Shared code lives in `StrideShared`.
+- Bundle IDs `dev.projectgo.stride`, `.widgets` and `.share`; App Group `group.dev.projectgo.stride`; in-app purchase `dev.projectgo.stride.supporter`. The Xcode build adds `.healthwidgets`, `.watchkitapp` and `.watchkitapp.complications`.
+- App Store uploads go through the `testflight` input on `ios.yml` ([[App Store release]]). The team ID and the API key live in GitHub secrets only.
+- **Built so far:** the owner's PC ran `xtool dev build` (Debug) in WSL with Swift 6.4.3 and the iOS 27.1 SDK after the rename: `Stride.app` with both extensions. Nothing has been signed or installed yet.
+- **Not built yet on a Mac.** Two `ios.yml` runs on `a125717` (48320495295 at 14:09 UTC and 48325920903 at 14:36 UTC) were cancelled after 15 minutes each with "The job was not acquired by Runner of type hosted even after multiple attempts". No Xcode build, test run or xtool-on-macOS build exists for this branch yet.
+
 ## xtool package (2026-12-09, branch `feature/xtool`, [PR 2](https://github.com/bodhidwyer/project-go-ios/pull/2))
 
 The owner wants to install the app on their own iPhone from Windows 11, through WSL2 and [xtool](https://github.com/xtool-org/xtool), with a free Apple ID. See [[ADR-0006 A Swift package for xtool]].
@@ -111,7 +122,7 @@ The owner found the first build generic and asked for Bevel's level.
 
 ## Next
 
-1. Run on the owner's iPhone (needs Apple Developer membership, $99/year, owner's call).
+1. Get PR 4 green on GitHub's Macs, then install Stride on the owner's iPhone with `~/run.sh` (paid team now) and send a first TestFlight build once the secrets are set.
 2. Background refresh, so widgets and the Watch get the morning's scores without opening the app.
 3. Product film: first cut done (`video/`, 60 s, 1080 × 1920). Refresh it after device testing.
 

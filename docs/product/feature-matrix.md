@@ -48,8 +48,11 @@ Status key: **done** (built, tests passed, and checked on a simulator screenshot
 | Siri / Shortcuts | ✓ | system | Check steps, log water, check goal | AppIntents | none | built |
 | Share cards | ✓ | share sheet | ImageRenderer, with the day's scores or the week's averages | SwiftUI | none | done |
 | Weekly + annual recap | ✓ | Insights | Shorter recap when history is thin | none | none | done |
-| App icon | ✓ | all | One glowing ring in light, dark and tinted, plus the Watch (`tools/icon/`) | none | none | done |
-| Install from Windows with xtool | ✗ | iPhone | Swift package built by xtool in WSL, installed over USB with a free Apple ID; iPhone app only ([[ADR-0006 A Swift package for xtool]]) | xtool, usbipd | `package` job in `ios.yml` | built (not yet on a phone) |
+| App icon | ✓ | all | Stride "S" mark from the owner's vector, light, dark and tinted, plus the launch logo (`tools/icon/make-stride-icons.py`). The Watch keeps the ring icon for now | none | none | built |
+| Install from Windows with xtool | ✗ | iPhone | Swift package built by xtool in WSL, installed over USB with a free Apple ID; now with the widget and share extensions ([[ADR-0006 A Swift package for xtool]]) | xtool, usbipd | `package` job in `ios.yml` | built (not yet on a phone) |
+| System features (Tools and AR tabs) | ✗ | Tools, AR, You | Push test, StoreKit 2 supporter purchase, map, camera, photo picker, Face ID lock, Keychain, Bluetooth scan, NFC read, on-device image classifier, AR placement. Each behind a protocol in `Features/<Name>/` | UserNotifications, StoreKit, MapKit, AVFoundation, PhotosUI, LocalAuthentication, CoreBluetooth, CoreNFC, Vision, ARKit | fakes in `Tests/StrideTests` | written (Linux xtool build only) |
+| Live Activity, status widget, share extension | ✗ | Lock Screen, Home Screen, share sheet | `StrideWidgets` and `StrideShare` extensions, shared code in `StrideShared` | ActivityKit, WidgetKit, Social | none | written (Linux xtool build only) |
+| TestFlight upload | ✗ | CI | `testflight` input on `ios.yml`: archive, App Store signing with an API key, upload ([[App Store release]]) | xcodebuild | none | written, not run (needs the owner's secrets) |
 | Alternate icons, iMessage stickers | ✓ | none | Only after core is solid | none | none | planned |
 | Localisation | ✓ (15 langs) | none | English first, strings ready for catalogues | String Catalogs | none | planned |
 
