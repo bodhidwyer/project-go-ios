@@ -1,0 +1,107 @@
+import SwiftUI
+import ProjectGoKit
+
+struct RootView: View {
+    @Environment(Preferences.self) private var preferences
+    @Environment(ActivityStore.self) private var activity
+    @Environment(HydrationStore.self) private var hydration
+    @Environment(PlanStore.self) private var plans
+    @Environment(WalkConditionsStore.self) private var conditions
+    @Environment(ScoresStore.self) private var scores
+    @Environment(TabRouter.self) private var router
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var systemScheme
+
+    var body: some View {
+        @Bindable var router = router
+        let theme = Theme.resolve(preferences.snapshot.themeID, systemScheme: systemScheme)
+        Group {
+            if let screen = fixtureScreen {
+                NavigationStack { screen }
+            } else if preferences.snapshot.hasCompletedOnboarding {
+                TabView(selection: $router.tab) {
+                    Tab("Today", systemImage: "circle.circle", value: AppTab.today) { TodayView() }
+                    Tab("Trends", systemImage: "chart.bar.xaxis", value: AppTab.trends) { InsightsView() }
+                    Tab("Tools", systemImage: "square.grid.2x2", value: AppTab.tools) { ToolsView() }
+                    Tab("AR", systemImage: "arkit", value: AppTab.ar) { ARTabView() }
+                    Tab("You", systemImage: "person.crop.circle", value: AppTab.you) { SettingsView() }
+                    // The coach sits apart from the other tabs as its own
+                    // glass button on iOS 27.
+                    Tab("Coach", systemImage: "sparkles", value: AppTab.coach, role: Self.coachRole) { CoachView() }
+                }
+                .tint(theme.primaryText)
+                .tabBarMinimizeBehavior(.onScrollDown)
+            } else {
+                OnboardingView()
+            }
+        }
+        .environment(\.theme, theme)
+        .preferredColorScheme(preferences.snapshot.themeID.preferredScheme)
+        .onAppear {
+            #if DEBUG
+            DemoScript.markFirstFrame()
+            // Screenshot runs pick the screen with -PGTab, which avoids the
+            // system "Open in app?" prompt that a URL launch shows.
+            if LaunchFixtures.isActive, let name = UserDefaults.standard.string(forKey: "PGTab") {
+                if name == "trends" {
+                    router.tab = .trends
+                } else if let link = AppConfiguration.DeepLink(rawValue: name) {
+                    router.open(link)
+                }
+            }
+            #endif
+        }
+        .onOpenURL { url in
+            if let link = url.host().flatMap(AppConfiguration.DeepLink.init(rawValue:)) { router.open(link) }
+        }
+        .onChange(of: goalMetToday) { _, met in
+            Task { await ReminderScheduler().updateStreak(preferences.snapshot.reminders, goalMetToday: met) }
+        }
+        .onChange(of: widgetSnapshot) { _, snapshot in
+            guard preferences.snapshot.hasCompletedOnboarding else { return }
+            WidgetBridge.publish(snapshot)
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active, preferences.snapshot.hasCompletedOnboarding else { return }
+            WidgetBridge.ingestPendingWater(into: hydration)
+            await activity.refresh()
+            await scores.refresh(sleepNeed: preferences.snapshot.sleepNeedHours * 3_600, birthYear: preferences.snapshot.birthYear)
+            plans.closeFinishedPlans()
+            WidgetBridge.publish(widgetSnapshot)
+            await ReminderScheduler().updateStreak(preferences.snapshot.reminders, goalMetToday: goalMetToday)
+            await conditions.refresh(enabled: preferences.snapshot.walkSuggestionsUseLocation)
+            await hydration.importFromHealth()
+            await hydration.syncPendingToHealth()
+        }
+    }
+
+    /// Screenshot runs can open a pushed screen directly with -PGScreen.
+    private var fixtureScreen: AnyView? {
+        #if DEBUG
+        guard LaunchFixtures.isActive else { return nil }
+        switch UserDefaults.standard.string(forKey: "PGScreen") {
+        case "streak": return AnyView(StreaksView())
+        case "achievements": return AnyView(AchievementsView())
+        case "recap": return AnyView(RecapView())
+        case "onboarding": return AnyView(OnboardingView().toolbar(.hidden, for: .navigationBar))
+        default: return nil
+        }
+        #else
+        return nil
+        #endif
+    }
+
+    private var goalMetToday: Bool {
+        GoalProgress(value: activity.todaySteps ?? 0, goal: Double(preferences.stepGoal())).isComplete
+    }
+
+    private var widgetSnapshot: WidgetSnapshot {
+        WidgetBridge.snapshot(preferences: preferences, activity: activity, hydration: hydration, plans: plans, scores: scores)
+    }
+}
+
+extension RootView {
+    static var coachRole: TabRole? {
+        if #available(iOS 27, *) { .prominent } else { nil }
+    }
+}

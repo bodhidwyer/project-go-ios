@@ -1,9 +1,29 @@
 # Read by xtool when you run `xtool dev` in this folder.
-# Keys: https://github.com/xtool-org/xtool/blob/main/Documentation/xtool.docc/Control.md
+# Keys: https://github.com/xtool-org/xtool/blob/main/Sources/PackLib/PackSchema.swift
 version: 1
-bundleID: dev.projectgo.app
-product: ProjectGo
+# Team 7TP2M7648L. Register these App IDs in the developer portal (xtool
+# does it for you on the first signed build).
+bundleID: dev.projectgo.pulse
+product: Pulse
 # Partial Info.plist: only the keys xtool doesn't fill in itself.
 infoPath: Info.plist
-entitlementsPath: ProjectGo.entitlements
-iconPath: Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+# Debug builds use development push. run.sh --ipa swaps in
+# Pulse.release.entitlements (aps-environment production) for App Store builds.
+entitlementsPath: Pulse.entitlements
+# 1024 x 1024 opaque PNG made from the supplied logo (tools/icon/make-pulse-icons.py).
+iconPath: Resources/Pulse/AppIcon.png
+# Copied to the root of Pulse.app.
+resources:
+  - Resources/Pulse/PrivacyInfo.xcprivacy
+  - Resources/Pulse/LaunchLogo.png
+  - Resources/Pulse/LaunchLogo@2x.png
+  - Resources/Pulse/LaunchLogo@3x.png
+extensions:
+  - product: PulseWidgets
+    bundleID: dev.projectgo.pulse.widgets
+    infoPath: Extensions/PulseWidgets-Info.plist
+    entitlementsPath: Extensions/PulseWidgets.entitlements
+  - product: PulseShare
+    bundleID: dev.projectgo.pulse.share
+    infoPath: Extensions/PulseShare-Info.plist
+    entitlementsPath: Extensions/PulseShare.entitlements

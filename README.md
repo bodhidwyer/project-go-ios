@@ -1,6 +1,11 @@
-# PROJECT GO
+# Pulse
 
-A native iPhone app for walking, water, sleep and recovery, built on Apple Health. Every feature is free: no accounts, ads or subscriptions.
+A native iPhone app for walking, water, sleep and recovery, built on Apple Health. It also uses most of the iPhone's hardware and system features: notifications, purchases, maps, the camera and photos, Face ID, Siri, a widget, a Live Activity, Bluetooth, NFC, on-device machine learning and AR.
+
+- Team ID: `7TP2M7648L`
+- Bundle IDs: `dev.projectgo.pulse` (app), `dev.projectgo.pulse.widgets` (widget and Live Activity), `dev.projectgo.pulse.share` (share extension)
+- App Group: `group.dev.projectgo.pulse`
+- Minimum iOS 26 (the app is built on Liquid Glass). Built with the iOS 27.1 SDK.
 
 ## Put it on your iPhone (Windows 11 + WSL, no Mac)
 
@@ -11,7 +16,7 @@ The repo is a standard Swift package, so [xtool](https://github.com/xtool-org/xt
 1. Plug the iPhone in with a cable and unlock it.
 2. Open Ubuntu and run `~/run.sh`.
 
-`run.sh` shares the iPhone with WSL through usbipd, starts usbmuxd, pulls the latest code and runs `xtool dev`, which builds the app, installs it and opens it. If it can't reach Windows from WSL, it prints the PowerShell commands to attach the phone by hand:
+`run.sh` shares the iPhone with WSL through usbipd, starts usbmuxd, pulls the latest code and runs `xtool dev`, which builds the app and both extensions, installs them and opens Pulse. If it can't reach Windows from WSL, it prints the PowerShell commands to attach the phone by hand:
 
 ```powershell
 usbipd list                          # admin PowerShell; note the Apple device's BUSID
@@ -19,88 +24,145 @@ usbipd bind --busid <BUSID>          # admin, first time only
 usbipd attach --wsl --busid <BUSID>  # normal PowerShell
 ```
 
+Options:
+
+| Command | What it does |
+|---|---|
+| `~/run.sh` | Debug build, install and run |
+| `~/run.sh --release` | Release build, install and run (no sample-data switch) |
+| `~/run.sh --ipa` | Release `.ipa` with production push entitlements, written to `xtool/Pulse.ipa`. No iPhone needed |
+| `~/run.sh --check` | Run the checks without building |
+| `~/run.sh --no-pull` | Don't update the code first |
+
 ### First time only
 
 In Ubuntu:
 
 ```bash
-git clone -b feature/xtool https://github.com/bodhidwyer/project-go-ios.git ~/ProjectGo
-ln -sf ~/ProjectGo/run.sh ~/run.sh
+git clone -b feature/pulse https://github.com/bodhidwyer/project-go-ios.git ~/ProjectGo/ProjectGo
+ln -sf ~/ProjectGo/ProjectGo/run.sh ~/run.sh
 ~/run.sh
 ```
 
-The first run checks each of these and tells you what to do when one is missing:
+The first run checks Swift 6.4, usbmuxd, xtool, the iOS SDK (from Xcode 27.1's `.xip` in your Windows Downloads folder) and your Apple ID login, and tells you what to do when one is missing. With the paid team, sign in to xtool with the **API Key** mode or **Password** mode. On the iPhone: tap **Trust**, turn on **Developer Mode** (Settings > Privacy & Security, then restart), and the first time trust your team under Settings > General > VPN & Device Management.
 
-| Needs | How run.sh handles it |
+## Features
+
+Each feature lives in `Sources/Pulse/Features/<Name>/` behind a protocol, so screens get it from `FeatureServices` (`Features/Tools/FeatureServices.swift`) and tests can pass fakes (`Tests/PulseTests`).
+
+| Feature | Where in the app | Code | Protocol |
+|---|---|---|---|
+| Onboarding: welcome, goals, Apple Health, notifications and location | First launch | `Features/Onboarding` | – |
+| Tab bar + navigation stacks: Today, Trends, Tools, AR, You, Coach | Everywhere | `Features/Root` | – |
+| Dark and light mode | You > Appearance | `DesignSystem/Theme.swift` | – |
+| HealthKit (unchanged from before) | Today, Trends | `Data/HealthKit` | `HealthDataProviding` |
+| Push notifications: APNs registration at launch, test notification | Tools > Notifications | `Features/Notifications` | `NotificationServicing` |
+| In-App Purchase (StoreKit 2): non-consumable `dev.projectgo.pulse.supporter` | Tools > Pulse Supporter | `Features/Store` | `PurchaseServicing` |
+| Haptics: impact, notification and selection feedback | Every new screen | `Features/Haptics` | `HapticsServicing` |
+| Location + MapKit map, optional background tracking | Tools > Map and location | `Features/Location` | `LocationServicing` |
+| Camera (AVFoundation), save to Photos | Tools > Camera | `Features/Camera` | `CameraServicing` |
+| Photo library: browse and pick | Tools > Photo library | `Features/Photos` | `PhotoLibraryServicing` |
+| Face ID / Touch ID lock on a Settings section | You > Private | `Features/Security` | `BiometricAuthenticating` |
+| Keychain storage | You > Private, coach API key | `Features/Security`, `Data/Coach/KeychainStore.swift` | `KeychainStoring` |
+| App Intents / Siri: Log Water, Steps Today, Step Streak, Open Pulse | Siri, Shortcuts, Spotlight | `Intents`, `Sources/PulseShared/OpenPulseIntent.swift` | – |
+| Share extension: share text, links and images into Pulse | Share sheet in other apps; Tools > Shared with Pulse | `Sources/PulseShare` | – |
+| Live Activity: walk on the Lock Screen and in the Dynamic Island | Tools > Live Activity | `Features/LiveActivity`, `Sources/PulseWidgets` | `LiveActivityControlling` |
+| Widget: small, today's steps and water; tap opens the app | Home Screen | `Sources/PulseWidgets` | – |
+| Bluetooth LE scan (list only) | Tools > Bluetooth devices | `Features/Bluetooth` | `BluetoothScanning` |
+| NFC: read NDEF tags, show the payload | Tools > Read an NFC tag | `Features/NFC` | `NFCReading` |
+| Core ML / Vision image classification, on device | Tools > What's in this photo? | `Features/ML` | `ImageClassifying` |
+| ARKit + RealityKit: tap to place a 3D object | AR tab | `Features/AR` | – |
+| Capability list | Tools > Capabilities | `Configuration/Capabilities.swift` | – |
+
+## App Store Connect: capabilities to enable
+
+Enable these on each App ID in Certificates, Identifiers & Profiles (team `7TP2M7648L`). Items marked **paid** don't work with a free Apple ID; the code is there and works once the app is signed with your team.
+
+### `dev.projectgo.pulse` (the app)
+
+| Capability | Entitlement / key | Paid only |
+|---|---|---|
+| HealthKit | `com.apple.developer.healthkit`, `com.apple.developer.healthkit.access` | |
+| Push Notifications | `aps-environment` (`development` in `Pulse.entitlements`, `production` in `Pulse.release.entitlements`) | paid |
+| App Groups | `com.apple.security.application-groups` = `group.dev.projectgo.pulse` | paid |
+| NFC Tag Reading | `com.apple.developer.nfc.readersession.formats` = `NDEF` | paid |
+| WeatherKit | `com.apple.developer.weatherkit` (also enable WeatherKit under App Services) | paid |
+| In-App Purchase | no entitlement; on by default. Create the non-consumable `dev.projectgo.pulse.supporter` in App Store Connect > Monetization | paid |
+| Background Modes | `UIBackgroundModes`: `location`, `remote-notification` (Info.plist) | |
+| Live Activities | `NSSupportsLiveActivities` (Info.plist) | |
+| Siri / App Intents | none needed | |
+| Keychain, Face ID, camera, photos, location, Bluetooth, Core ML, ARKit | usage strings only (Info.plist) | |
+
+### `dev.projectgo.pulse.widgets` and `dev.projectgo.pulse.share`
+
+| Capability | Entitlement |
 |---|---|
-| Swift 6.4 (swiftly) and its Ubuntu libraries | Installs the libraries with apt; sudo asks for your Ubuntu password |
-| usbmuxd, so Linux can talk to the iPhone | Installs and starts it with apt and sudo |
-| xtool 1.20.1 or newer | Prints the update command if it's older |
-| The iOS SDK from Xcode 27.1 | Download Xcode 27.1's `.xip` from [Apple](https://developer.apple.com/download/all/?q=Xcode) into your Windows Downloads folder first. run.sh finds it and runs `xtool sdk install`. Leave about 30 GB free. |
-| The iPhone shared with WSL | Runs `usbipd bind` once; Windows asks for admin rights |
-| Your Apple ID in xtool | Runs `xtool auth login`. Choose **Password**; a free Apple ID works |
+| App Groups | `com.apple.security.application-groups` = `group.dev.projectgo.pulse` |
 
-And on the iPhone:
+### Info.plist usage strings
 
-1. Tap **Trust** when it asks about this computer.
-2. Turn on **Developer Mode**: Settings > Privacy & Security > Developer Mode, then restart.
-3. After the first install, trust your Apple ID: Settings > General > VPN & Device Management.
+`NSHealthShareUsageDescription`, `NSHealthUpdateUsageDescription`, `NSLocationWhenInUseUsageDescription`, `NSLocationAlwaysAndWhenInUseUsageDescription`, `NSCameraUsageDescription`, `NSPhotoLibraryUsageDescription`, `NSPhotoLibraryAddUsageDescription`, `NSFaceIDUsageDescription`, `NSBluetoothAlwaysUsageDescription`, `NFCReaderUsageDescription`. `ITSAppUsesNonExemptEncryption` is `false`.
 
-Options: `~/run.sh --release` for a faster Release build (it drops the sample-data switch), `--check` to run the checks without building, `--no-pull` to skip updating the code.
+### Privacy
 
-### Good to know
+- `Resources/Pulse/PrivacyInfo.xcprivacy` is copied into the app. It declares no tracking; Health, Fitness and user content as collected only for app functionality and not linked to identity (they leave the device only when you use the coach with your own API key); and the UserDefaults and file-timestamp required-reason APIs.
+- In App Store Connect's privacy questionnaire, answer the same: Health & Fitness and Other User Content, for App Functionality, not linked, not used for tracking.
 
-- With a free Apple ID the app stops opening after 7 days. Run `~/run.sh` again to renew it. Free IDs also allow 3 sideloaded apps at a time.
-- xtool adds a prefix to the bundle ID (for example `XTL-1234.dev.projectgo.app`) so free accounts don't clash.
-- This build is the iPhone app only. The Apple Watch app and the widgets still need Xcode, so GitHub Actions builds those.
-- Live weather needs WeatherKit, which only the paid developer program includes. Walk suggestions use sunset times instead.
-- Siri and Shortcuts actions need a metadata step that only Xcode runs, so they don't appear in this build.
+## App Store builds
+
+```bash
+~/run.sh --ipa     # xtool/Pulse.ipa, Release, aps-environment = production
+```
+
+What's left between that `.ipa` and an upload, as of this branch:
+
+1. **Signing for distribution.** xtool signs with development certificates for installing on your phone. An App Store upload needs an Apple Distribution certificate and an App Store provisioning profile, then Transporter or `xcrun altool` (both Mac-only). The reliable route is the Mac build in GitHub Actions (`project.yml`), which uses the same sources, `Info.plist` and `Pulse.entitlements`.
+2. **Asset catalog icon.** App Store validation wants the icon in a compiled asset catalog (`Assets.car` with `CFBundleIconName`). xtool can't compile asset catalogs on Linux, so the xtool `.ipa` carries `AppIcon.png` only. The Xcode build uses `Resources/Assets.xcassets`, which has the Pulse icon.
+3. **Extensions in Release.** xtool 2.0.0-beta.2's Release strip step crashes on the widget and share extensions (llvm-objcopy). When that happens, `run.sh --ipa` builds the app without them and says so. Debug builds (`xtool dev`) include both extensions.
+
+## Icon and branding
+
+- `Resources/Pulse/AppIcon.png` (1024 x 1024, opaque) is the white logo from the transparent SVG, flattened onto black. App Store icons can't have transparency, and iOS shows a transparent icon on black anyway. All other sizes are in `Resources/Pulse/AppIcon/`, and `Resources/Assets.xcassets/AppIcon.appiconset` has the same icon for the Xcode build. Regenerate them with `tools/icon/make-pulse-icons.py`.
+- In-app branding (onboarding, Tools, the Supporter screen) uses the non-transparent version, white on black, drawn from the SVG paths in `Sources/Pulse/Features/Branding/PulseLogo.swift`.
+- Splash screen: `LaunchLogo.png` (white on black) centred by `UILaunchScreen`.
+- Original vectors: `Resources/Pulse/Branding/PulseLogo-transparent.svg` and `PulseLogo-black.svg`.
 
 ## Layout
 
 ```
-ProjectGo/
-├── Package.swift            Swift package: one library product, ProjectGo (the app)
-├── xtool.yml                bundle ID, Info.plist, entitlements and icon for xtool
-├── Info.plist               display name, Health and location usage text, URL scheme
-├── ProjectGo.entitlements   com.apple.developer.healthkit
-├── run.sh                   attach the iPhone, build and install
-├── Sources/ProjectGo/       the app: @main in ProjectGoApp.swift
-│   ├── Data/HealthKit/      Apple Health access (HealthKitService.swift)
-│   ├── Data/Persistence/    water log and walking plans as JSON files
-│   ├── DesignSystem/        theme, type, motion, Liquid Glass
-│   ├── Features/            Today, Sleep, Recovery, Strain, Water, Plan, Trends, Coach, Settings
-│   └── ...
-├── Packages/ProjectGoKit/   scores, goals, streaks and plans (Foundation only, own tests)
-├── Resources/               app icon
-├── Tests/AppTests/          app tests (Xcode)
-├── Watch/, WatchWidgets/, Widgets/   Watch app and widgets (Xcode)
-├── project.yml              XcodeGen spec for the Xcode build in CI
-└── docs/                    Obsidian vault
+.
+├── Package.swift              products: Pulse (app), PulseWidgets, PulseShare
+├── xtool.yml                  bundle IDs, Info.plists, entitlements, icon, resources
+├── Info.plist                 app Info.plist keys (merged with xtool's defaults)
+├── Pulse.entitlements         development entitlements (xtool dev)
+├── Pulse.release.entitlements production push (run.sh --ipa)
+├── Extensions/                Info.plist and entitlements for the two extensions
+├── run.sh                     attach the iPhone, build and install; --ipa for release
+├── Sources/
+│   ├── Pulse/                 the app (@main in PulseApp.swift)
+│   │   ├── Configuration/     AppConfiguration.swift, Capabilities.swift
+│   │   ├── Data/              HealthKit, stores, coach, reminders, widget bridge
+│   │   ├── DesignSystem/      theme, type, motion, Liquid Glass
+│   │   ├── Features/          one folder per feature (see table above)
+│   │   └── Intents/           Siri and Shortcuts
+│   ├── PulseShared/           App Group store, widget state, Live Activity attributes, Open Pulse intent
+│   ├── PulseWidgets/          widget + Live Activity extension
+│   └── PulseShare/            share extension
+├── Packages/ProjectGoKit/     scores, goals, streaks and plans (Foundation only, own tests)
+├── Resources/Pulse/           icon sizes, launch logo, privacy manifest, logo SVGs
+├── Tests/PulseTests/          protocol tests with fakes
+├── Tests/AppTests/            app tests (Xcode)
+├── Watch/, WatchWidgets/, Widgets/   Watch app and Xcode widgets (GitHub Actions)
+├── project.yml                XcodeGen spec for the Mac build
+└── docs/                      Obsidian vault
 ```
 
-The minimum is iOS 26, because the app is built on Liquid Glass.
+## Notes
 
-## HealthKit
-
-- Entitlement: `com.apple.developer.healthkit` in `ProjectGo.entitlements`, wired up through `entitlementsPath` in `xtool.yml`.
-- Usage text: `NSHealthShareUsageDescription` and `NSHealthUpdateUsageDescription` in `Info.plist`.
-- Code: `Sources/ProjectGo/Data/HealthKit/HealthKitService.swift` asks to read steps, distance, energy, floors, water, sleep and heart data, and to write water:
-
-```swift
-import HealthKit
-
-let store = HKHealthStore()
-let water = HKQuantityType(.dietaryWater)
-
-func requestAccess() async throws {
-    guard HKHealthStore.isHealthDataAvailable() else { return }
-    try await store.requestAuthorization(
-        toShare: [water],                                  // write
-        read: [HKQuantityType(.stepCount), water]          // read
-    )
-}
-```
+- **Core ML model.** The classifier uses Vision's built-in image classifier, which is a Core ML model that ships with iOS. A custom `.mlmodel` has to be compiled to `.mlmodelc` with Xcode's `coremlc`, which doesn't run on Linux. Compile one on a Mac (`xcrun coremlcompiler compile Model.mlmodel .`), name it `PulseClassifier.mlmodelc`, add it to `resources:` in `xtool.yml`, and `VisionImageClassifier` uses it instead.
+- **Siri phrases.** App Intents need a metadata step that only Xcode runs, so Siri phrases may not appear in xtool builds; the widget's tap-to-open uses `widgetURL` too, so it works either way.
+- **Simulator.** NFC, Bluetooth, the camera, AR and push need a real iPhone.
+- **Free Apple ID.** HealthKit, location, camera, photos, Face ID, Bluetooth, AR and ML work. Push, purchases, NFC, WeatherKit and App Groups (the widget's numbers and the share extension's inbox) need the paid team.
 
 ## Building on a Mac
 
@@ -108,8 +170,6 @@ func requestAccess() async throws {
 brew install xcodegen && xcodegen generate && open ProjectGo.xcodeproj
 cd Packages/ProjectGoKit && swift test        # domain tests, no simulator
 ```
-
-From Windows, the **iOS build and test** workflow on GitHub Actions builds the Xcode app, the Watch app and the tests, and builds this package with SwiftPM and with xtool.
 
 ## Docs
 

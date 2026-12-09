@@ -23,43 +23,39 @@ packages:
   ProjectGoKit:
     path: Packages/ProjectGoKit
 targets:
+  # Shared by the app and the xtool extensions (Sources/PulseShared).
+  PulseShared:
+    type: framework
+    platform: iOS
+    sources:
+      - path: Sources/PulseShared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.pulse.shared
+        GENERATE_INFOPLIST_FILE: YES
+        SKIP_INSTALL: YES
   ProjectGo:
     type: application
     platform: iOS
     sources:
-      - path: Sources/ProjectGo
+      - path: Sources/Pulse
       - path: Resources
     dependencies:
       - package: ProjectGoKit
+      - target: PulseShared
       - sdk: HealthKit.framework
       - target: ProjectGoWidgets
       - target: ProjectGoWatch
-    info:
-      path: Xcode/ProjectGo-Info.plist
-      properties:
-        CFBundleDisplayName: $(PG_DISPLAY_NAME)
-        UILaunchScreen: {}
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        UIApplicationSceneManifest:
-          UIApplicationSupportsMultipleScenes: false
-        CFBundleURLTypes:
-          - CFBundleURLName: dev.projectgo.app
-            CFBundleURLSchemes: [projectgo]
-        NSHealthShareUsageDescription: "PROJECT GO reads your steps, distance, energy, floors, water, sleep, heart rate, resting heart rate, heart rate variability and date of birth from Apple Health to work out your activity, sleep, recovery and strain on this iPhone. Health data only leaves your device if you choose to share a summary with the coach."
-        NSHealthUpdateUsageDescription: "PROJECT GO saves the water you log to Apple Health so your other health apps see it too."
-        NSLocationWhenInUseUsageDescription: "Your approximate location is used only to find sunset times and the local forecast for walk suggestions. You can turn this off in Settings."
-    entitlements:
-      path: Xcode/ProjectGo.entitlements
-      properties:
-        com.apple.developer.healthkit: true
-        com.apple.developer.healthkit.access: []
-        com.apple.developer.weatherkit: true
-        com.apple.security.application-groups: [$(PG_APP_GROUP)]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.app
-        PG_DISPLAY_NAME: "PROJECT GO"
-        PG_APP_GROUP: group.dev.projectgo.shared
+        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.pulse
+        PG_DISPLAY_NAME: "Pulse"
+        PG_APP_GROUP: group.dev.projectgo.pulse
+        # One Info.plist and one entitlements file for both builds: the
+        # repo-root files xtool uses, merged with Xcode's generated keys.
+        INFOPLIST_FILE: Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_ENTITLEMENTS: Pulse.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: "1"
@@ -68,15 +64,15 @@ targets:
     platform: iOS
     sources:
       - path: Widgets
-      - path: Sources/ProjectGo/Shared
+      - path: Sources/Pulse/Shared
       # Design system pieces shared with the app. Listed file by file so the
       # extension never pulls in UIKit-only code such as Haptics.
-      - path: Sources/ProjectGo/DesignSystem/Theme.swift
-      - path: Sources/ProjectGo/DesignSystem/Tokens.swift
-      - path: Sources/ProjectGo/Components/TrackBar.swift
-      - path: Sources/ProjectGo/Components/ScoreRing.swift
-      - path: Sources/ProjectGo/Components/VolumeFormat.swift
-      - path: Sources/ProjectGo/Configuration/AppConfiguration.swift
+      - path: Sources/Pulse/DesignSystem/Theme.swift
+      - path: Sources/Pulse/DesignSystem/Tokens.swift
+      - path: Sources/Pulse/Components/TrackBar.swift
+      - path: Sources/Pulse/Components/ScoreRing.swift
+      - path: Sources/Pulse/Components/VolumeFormat.swift
+      - path: Sources/Pulse/Configuration/AppConfiguration.swift
     dependencies:
       - package: ProjectGoKit
       - sdk: HealthKit.framework
@@ -88,7 +84,7 @@ targets:
         CFBundleDisplayName: $(PG_DISPLAY_NAME)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
-        NSHealthShareUsageDescription: "PROJECT GO widgets read today's steps from Apple Health to show your progress. Nothing leaves your device."
+        NSHealthShareUsageDescription: "Pulse widgets read today's steps from Apple Health to show your progress. Nothing leaves your device."
     entitlements:
       path: Widgets/ProjectGoWidgets.entitlements
       properties:
@@ -97,9 +93,9 @@ targets:
         com.apple.security.application-groups: [$(PG_APP_GROUP)]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.app.widgets
-        PG_DISPLAY_NAME: "PROJECT GO"
-        PG_APP_GROUP: group.dev.projectgo.shared
+        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.pulse.widgets
+        PG_DISPLAY_NAME: "Pulse"
+        PG_APP_GROUP: group.dev.projectgo.pulse
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
   ProjectGoWatch:
@@ -107,14 +103,14 @@ targets:
     platform: watchOS
     sources:
       - path: Watch
-      - path: Sources/ProjectGo/WatchShared
+      - path: Sources/Pulse/WatchShared
       - path: WatchResources
-      - path: Sources/ProjectGo/DesignSystem/Theme.swift
-      - path: Sources/ProjectGo/DesignSystem/Tokens.swift
-      - path: Sources/ProjectGo/Components/TrackBar.swift
-      - path: Sources/ProjectGo/Components/ScoreRing.swift
-      - path: Sources/ProjectGo/Components/VolumeFormat.swift
-      - path: Sources/ProjectGo/Configuration/AppConfiguration.swift
+      - path: Sources/Pulse/DesignSystem/Theme.swift
+      - path: Sources/Pulse/DesignSystem/Tokens.swift
+      - path: Sources/Pulse/Components/TrackBar.swift
+      - path: Sources/Pulse/Components/ScoreRing.swift
+      - path: Sources/Pulse/Components/VolumeFormat.swift
+      - path: Sources/Pulse/Configuration/AppConfiguration.swift
     dependencies:
       - package: ProjectGoKit
       - sdk: HealthKit.framework
@@ -124,9 +120,9 @@ targets:
       properties:
         CFBundleDisplayName: $(PG_DISPLAY_NAME)
         WKApplication: true
-        WKCompanionAppBundleIdentifier: dev.projectgo.app
-        NSHealthShareUsageDescription: "PROJECT GO reads your steps and water from Apple Health to show today's progress."
-        NSHealthUpdateUsageDescription: "PROJECT GO saves the water you log on your Watch to Apple Health."
+        WKCompanionAppBundleIdentifier: dev.projectgo.pulse
+        NSHealthShareUsageDescription: "Pulse reads your steps and water from Apple Health to show today's progress."
+        NSHealthUpdateUsageDescription: "Pulse saves the water you log on your Watch to Apple Health."
     entitlements:
       path: Watch/ProjectGoWatch.entitlements
       properties:
@@ -135,20 +131,20 @@ targets:
         com.apple.security.application-groups: [$(PG_APP_GROUP)]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.app.watchkitapp
+        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.pulse.watchkitapp
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        PG_DISPLAY_NAME: "PROJECT GO"
-        PG_APP_GROUP: group.dev.projectgo.shared
+        PG_DISPLAY_NAME: "Pulse"
+        PG_APP_GROUP: group.dev.projectgo.pulse
         SKIP_INSTALL: YES
   ProjectGoComplications:
     type: app-extension
     platform: watchOS
     sources:
       - path: WatchWidgets
-      - path: Sources/ProjectGo/WatchShared
-      - path: Sources/ProjectGo/Shared/TodayStepsReader.swift
-      - path: Sources/ProjectGo/DesignSystem/Theme.swift
-      - path: Sources/ProjectGo/Configuration/AppConfiguration.swift
+      - path: Sources/Pulse/WatchShared
+      - path: Sources/Pulse/Shared/TodayStepsReader.swift
+      - path: Sources/Pulse/DesignSystem/Theme.swift
+      - path: Sources/Pulse/Configuration/AppConfiguration.swift
     dependencies:
       - package: ProjectGoKit
       - sdk: HealthKit.framework
@@ -160,7 +156,7 @@ targets:
         CFBundleDisplayName: $(PG_DISPLAY_NAME)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
-        NSHealthShareUsageDescription: "PROJECT GO complications read today's steps and water from Apple Health."
+        NSHealthShareUsageDescription: "Pulse complications read today's steps and water from Apple Health."
     entitlements:
       path: WatchWidgets/ProjectGoComplications.entitlements
       properties:
@@ -169,9 +165,9 @@ targets:
         com.apple.security.application-groups: [$(PG_APP_GROUP)]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.app.watchkitapp.complications
-        PG_DISPLAY_NAME: "PROJECT GO"
-        PG_APP_GROUP: group.dev.projectgo.shared
+        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.pulse.watchkitapp.complications
+        PG_DISPLAY_NAME: "Pulse"
+        PG_APP_GROUP: group.dev.projectgo.pulse
         SKIP_INSTALL: YES
   ProjectGoTests:
     type: bundle.unit-test

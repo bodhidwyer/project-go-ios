@@ -1,0 +1,31 @@
+---
+type: handoff
+date: 2026-12-09
+branch: feature/pulse
+---
+
+# Pulse upgrade (Windows box, xtool in WSL)
+
+Owner asked for the app to become **Pulse**, App Store-ready, with a long list of system features. Done on `feature/pulse`, branched from `feature/xtool`.
+
+## What changed
+
+- Module renamed `Sources/ProjectGo` to `Sources/Pulse`; display name, URL scheme (`pulse://`), App Group (`group.dev.projectgo.pulse`) and bundle IDs (`dev.projectgo.pulse`, `.widgets`, `.share`) changed. Xcode scheme and target names stay `ProjectGo` so the workflows keep working.
+- New icon from the owner's logo (`Resources/Pulse`, `tools/icon/make-pulse-icons.py`). In-app logo drawn from the SVG paths (`Features/Branding/PulseLogo.swift`).
+- Feature modules behind protocols, wired through `Features/Tools/FeatureServices.swift`: notifications (APNs), StoreKit 2, haptics, location + map, camera, photos, Face ID + Keychain, Bluetooth, NFC, Vision classifier, AR, Live Activity. New Tools and AR tabs. Onboarding has the logo and a notifications/location page. You > Private is Face ID-locked.
+- New SwiftPM targets: `PulseShared`, `PulseWidgets` (widget + Live Activity), `PulseShare` (share extension), declared under `extensions:` in `xtool.yml`.
+- `Info.plist` has every usage string; `Pulse.entitlements` / `Pulse.release.entitlements`; `Resources/Pulse/PrivacyInfo.xcprivacy`; `Configuration/Capabilities.swift`.
+- `run.sh --ipa` builds a release `.ipa`.
+
+## Verified
+
+- `xtool dev build` (debug) succeeds in WSL with Swift 6.4.3 and the iOS 27.1 SDK: Pulse.app with PulseWidgets.appex and PulseShare.appex, merged Info.plist checked.
+- `xtool dev build --configuration release --ipa` without extensions succeeds (`Pulse.ipa`, 3.5 MB).
+
+## Not verified
+
+- Nothing installed or run on a device. Not signed.
+- Release build with extensions fails: xtool 2.0.0-beta.2's strip step crashes llvm-objcopy on the appex binaries. run.sh falls back to an app-only ipa.
+- Xcode build from `project.yml` (new `PulseShared` framework target, repo-root Info.plist/entitlements) not run on a Mac yet.
+- `Tests/PulseTests` not run (needs a Mac).
+- App Store upload still needs distribution signing and an asset-catalog icon (Assets.car), both Mac steps.

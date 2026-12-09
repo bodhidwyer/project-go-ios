@@ -102,7 +102,7 @@ jobs:
         run: |
           set -o pipefail
           SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
-          swift build --target ProjectGo --triple arm64-apple-ios26.0 --sdk "$SDK" 2>&1 | tee swiftpm.log
+          swift build --target Pulse --triple arm64-apple-ios26.0 --sdk "$SDK" 2>&1 | tee swiftpm.log
           echo "Warnings: $(grep -c ': warning:' swiftpm.log || true)"
           grep ': warning:' swiftpm.log | sort -u | head -40 || true
 
@@ -117,7 +117,7 @@ jobs:
         run: |
           set -o pipefail
           xtool dev build 2>&1 | tee xtool.log
-          app="$(find . -name 'ProjectGo.app' -type d -not -path './.build/*' | head -n1)"
+          app="$(find . -name 'Pulse.app' -type d -not -path './.build/*' | head -n1)"
           [ -z "$app" ] && app="$(find . -name '*.app' -type d -prune | head -n1)"
           echo "App bundle: $app"
           test -n "$app"
@@ -125,4 +125,4 @@ jobs:
           plutil -p "$app/Info.plist"
           plutil -extract NSHealthShareUsageDescription raw "$app/Info.plist" >/dev/null
           plutil -extract NSHealthUpdateUsageDescription raw "$app/Info.plist" >/dev/null
-          file "$app/ProjectGo" || true
+          file "$app/Pulse" || true

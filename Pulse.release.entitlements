@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!-- Pulse app, App Store signing (run.sh --ipa). Pulse.entitlements
+     is the same with aps-environment = development, for xtool dev.
+     Every capability here must also be enabled on the App ID
+     dev.projectgo.pulse in your developer account (team 7TP2M7648L). -->
+<dict>
+	<!-- Apple Health. Works with a free Apple ID too. -->
+	<key>com.apple.developer.healthkit</key>
+	<true/>
+	<key>com.apple.developer.healthkit.access</key>
+	<array/>
+	<!-- PAID TEAM ONLY: Push Notifications. -->
+	<key>aps-environment</key>
+	<string>production</string>
+	<!-- PAID TEAM ONLY: shared with the widget and share extension. -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.dev.projectgo.pulse</string>
+	</array>
+	<!-- PAID TEAM ONLY: NFC Tag Reading (NDEF). -->
+	<key>com.apple.developer.nfc.readersession.formats</key>
+	<array>
+		<string>NDEF</string>
+	</array>
+	<!-- PAID TEAM ONLY: WeatherKit for walk suggestions. -->
+	<key>com.apple.developer.weatherkit</key>
+	<true/>
+</dict>
+</plist>
