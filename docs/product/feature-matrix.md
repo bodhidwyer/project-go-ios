@@ -49,6 +49,7 @@ Status key: **done** (built, tests passed, and checked on a simulator screenshot
 | Share cards | ✓ | share sheet | ImageRenderer, with the day's scores or the week's averages | SwiftUI | none | done |
 | Weekly + annual recap | ✓ | Insights | Shorter recap when history is thin | none | none | done |
 | App icon | ✓ | all | One glowing ring in light, dark and tinted, plus the Watch (`tools/icon/`) | none | none | done |
+| Install from Windows with xtool | ✗ | iPhone | Swift package built by xtool in WSL, installed over USB with a free Apple ID; iPhone app only ([[ADR-0006 A Swift package for xtool]]) | xtool, usbipd | `package` job in `ios.yml` | planned (not built yet) |
 | Alternate icons, iMessage stickers | ✓ | none | Only after core is solid | none | none | planned |
 | Localisation | ✓ (15 langs) | none | English first, strings ready for catalogues | String Catalogs | none | planned |
 

@@ -18,6 +18,17 @@ Commit `a909372`, the motion pass ([PR 1](https://github.com/bodhidwyer/project-
 
 The last build before the motion pass was `931784a` (test run [48031285135](https://github.com/bodhidwyer/project-go-ios/actions/runs/48031285135), screenshots reviewed in [[QA polish 2026-12-08]]).
 
+## xtool package (2026-12-09, branch `feature/xtool`, [PR 2](https://github.com/bodhidwyer/project-go-ios/pull/2))
+
+The owner wants to install the app on their own iPhone from Windows 11, through WSL2 and [xtool](https://github.com/xtool-org/xtool), with a free Apple ID. See [[ADR-0006 A Swift package for xtool]].
+
+- The repo root is now a Swift package (`Package.swift`, `xtool.yml`, `Info.plist`, `ProjectGo.entitlements` with HealthKit). App code moved from `App/` to `Sources/ProjectGo/`. `project.yml` follows the move, so the Xcode build of the app, Watch app, widgets and tests is unchanged.
+- SwiftData is gone, because the Linux toolchain can't expand its macros. The water log and walking plans are JSON files written through `RecordFile`. `HydrationStoreTests` and `PlanStoreTests` were rewritten for it, with relaunch round trips, and `RecordFileTests` is new.
+- `run.sh` attaches the iPhone through usbipd, starts usbmuxd, checks Swift, xtool and the iOS 27 SDK, pulls and runs `xtool dev`. `tools/xtool/check-package.sh` stops anything Linux can't build from creeping into `Sources/`.
+- `ios.yml` has a new `package` job that runs the check script and shellcheck, builds the package for iOS with SwiftPM, and builds it with `xtool dev build`.
+- **Not built yet.** No `ios.yml` run on this branch has got a Mac. Run 48270964056 (`59d80b7`) sat queued for 15 minutes and was cancelled. Runs 48273216526, 48276190264 and 48280141112 (`087dbdd`) each waited about 15 minutes, then GitHub ended them with "The job was not acquired by Runner of type hosted even after multiple attempts". The same `xcode-27` label started jobs within a minute earlier that day, so it looks like runner capacity. Nothing has compiled this branch yet, so treat it as unverified until a run passes.
+- The xtool build is iPhone only. It has no Watch app or widgets, and no Siri or Shortcuts actions, because App Intents metadata needs Xcode. Live weather needs the paid program.
+
 ## How builds run
 
 The repo has been public since 2026-12-09, the owner's choice, so GitHub's standard Mac runners cost nothing. Before that, the account's $12 of monthly compute ran out on 2026-12-08 and GitHub stopped starting Mac jobs. Being public means nothing private can go in the repo: no keys, health data or personal details.
