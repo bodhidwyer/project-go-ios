@@ -68,7 +68,7 @@ The owner said the rebuild was better but had "miles for improvement", and asked
 Builds run on GitHub's `xcode-27` runner (macOS 27, Xcode 27.1, iOS 27 SDK), and the minimum is iOS 26 and watchOS 26.
 
 - The tab bar, navigation bars and sheets are system glass. The tab bar shrinks on scroll, and on iOS 27 Coach sits apart as a prominent tab.
-- Cards, buttons, chips, the streak pill and the coach input all use `glassEffect`, through `glassSurface` in `App/DesignSystem/Glass.swift`.
+- Cards, buttons, chips, the streak pill and the coach input all use `glassEffect`, through `glassSurface` in `Sources/ProjectGo/DesignSystem/Glass.swift`.
 - Every screen has a soft tinted backdrop (`AmbientBackdrop`), so the glass has colour behind it to bend. It switches off with Reduce Transparency.
 - The screenshot workflow skips two-screen iPhone simulators, because simctl can't choose a display for them.
 

@@ -4,7 +4,7 @@ description: Reviews HealthKit usage in PROJECT GO for correctness, privacy and 
 tools: Read, Grep, Glob, WebFetch
 ---
 
-Check `App/Data/HealthKit/` and anything calling `HealthDataProviding`:
+Check `Sources/ProjectGo/Data/HealthKit/` and anything calling `HealthDataProviding`:
 
 - Only the permissions the app uses are requested, and each has a clear usage string.
 - Read access is never assumed (HealthKit hides read denials).

@@ -12,7 +12,7 @@ Project-local agent definitions live in `.claude/agents/`:
 | Agent | Owns | May edit |
 |---|---|---|
 | design-critic | Screenshot review against [[design-system]] and the anti-slop rules | `docs/design/` only |
-| healthkit-reviewer | HealthKit correctness, privacy, date boundaries | Reviews; edits `App/Data/HealthKit/` only when asked |
+| healthkit-reviewer | HealthKit correctness, privacy, date boundaries | Reviews; edits `Sources/ProjectGo/Data/HealthKit/` only when asked |
 | qa-engineer | Test plans, accessibility audits, regression checks | `Tests/`, `docs/testing/` |
 | knowledge-curator | Vault links, frontmatter, dashboards, handoffs | `docs/` |
 

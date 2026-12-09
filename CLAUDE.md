@@ -1,14 +1,19 @@
 # PROJECT GO: notes for coding agents
 
-Native SwiftUI iPhone app (Watch and widgets planned) for steps and water. Every feature free. Working name "PROJECT GO", set only in `App/Configuration/AppConfiguration.swift` and `project.yml`.
+Native SwiftUI iPhone app (Watch and widgets planned) for steps and water. Every feature free. Working name "PROJECT GO", set only in `Sources/ProjectGo/Configuration/AppConfiguration.swift` and `project.yml`.
 
 ## Where things are
 
 - `Packages/ProjectGoKit`: domain rules (Foundation only). Put logic here first, with tests.
-- `App/DesignSystem`: theme, tokens, type, motion, haptics. Use semantic colours (`theme.activity`, `theme.sheet`...), never hex in views.
-- `App/Data`: HealthKit actor behind `HealthDataProviding`, stores, SwiftData, reminders. Views never touch HealthKit or SwiftData directly.
-- `App/Features`: screens.
+- `Sources/ProjectGo/DesignSystem`: theme, tokens, type, motion, haptics. Use semantic colours (`theme.activity`, `theme.sheet`...), never hex in views.
+- `Sources/ProjectGo/Data`: HealthKit actor behind `HealthDataProviding`, stores, reminders. The water log and walking plans are JSON files (`RecordFile`), not SwiftData. Views never touch HealthKit or the files directly.
+- `Sources/ProjectGo/Features`: screens.
 - `docs/`: Obsidian vault and project memory. Start at `docs/Vault Home.md`; current state in `docs/PROJECT_STATUS.md`.
+
+## Two builds of one app
+
+- The repo root is a Swift package (`Package.swift`, `xtool.yml`, `Info.plist`, `ProjectGo.entitlements`). The owner builds and installs the iPhone app with xtool from WSL: `~/run.sh` (see README). xtool compiles with the open-source Swift toolchain on Linux, so no SwiftData, no `#Preview`/`@Entry`/other Apple-only macros, no asset or string catalogs in `Sources/`. `tools/xtool/check-package.sh` enforces this in CI.
+- `project.yml` (XcodeGen) builds the same sources plus the Watch app, widgets and app tests on GitHub's Macs. Keep its usage strings in step with `Info.plist`.
 
 ## Building
 

@@ -28,7 +28,7 @@ Status key: **done** (built, tests passed, and checked on a simulator screenshot
 | Personal records | ~ | Insights | Best day, best week | none | `SummaryTests` | done |
 | Streaks + history | ✓ | Today, Streaks | Goal of the day, today stays open until midnight | none | `StreakTests` | done |
 | Goal changes without rewriting history | ✗ | Settings | `GoalHistory` | none | `GoalTests` | done |
-| Water log, quick add, custom sizes | ✓ | Water | Serving chips + one-tap add | SwiftData | `HydrationLedgerTests`, `HydrationStoreTests` | done |
+| Water log, quick add, custom sizes | ✓ | Water | Serving chips + one-tap add | JSON file (`RecordFile`) | `HydrationLedgerTests`, `HydrationStoreTests` | done |
 | Edit, delete, undo water | ~ | Water | Reversible ledger changes, undo bar | none | both suites | built |
 | Animated water | ✓ | Water | Liquid globe with a moving surface, still with Reduce Motion. A drop falls in, a ripple spreads, the level rises on a spring and the surface sloshes | SwiftUI | `motion.yml` clips | done |
 | Motion and transitions | ✗ | everywhere | Screens arrive in order, Today zooms into detail screens, selection glides, charts draw on, goals pulse, late data rolls and fills in ([[motion-system]]) | SwiftUI, Swift Charts | `motion.yml` clips, `LoadingStateTests` | done on simulator |

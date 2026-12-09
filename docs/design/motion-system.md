@@ -3,7 +3,7 @@ type: design
 status: active
 updated: 2026-12-09
 tags: [design, motion]
-code: App/DesignSystem/Tokens.swift, App/DesignSystem/MotionEffects.swift
+code: Sources/ProjectGo/DesignSystem/Tokens.swift, Sources/ProjectGo/DesignSystem/MotionEffects.swift
 ---
 
 # Motion system
@@ -15,7 +15,7 @@ Motion tells you what just happened and where things came from. A screen arrives
 
 ## Curves
 
-All in `Motion` (`App/DesignSystem/Tokens.swift`).
+All in `Motion` (`Sources/ProjectGo/DesignSystem/Tokens.swift`).
 
 | Name | Definition | Used for |
 |---|---|---|
@@ -31,7 +31,7 @@ All in `Motion` (`App/DesignSystem/Tokens.swift`).
 
 ## Building blocks
 
-All in `App/DesignSystem/MotionEffects.swift`, which only the app target compiles.
+All in `Sources/ProjectGo/DesignSystem/MotionEffects.swift`, which only the app target compiles.
 
 - `.entrance(n)` plays once, the first time a view appears. The view fades in while rising 18 pt, `n` steps into the cascade. `.entrance(n, style: .pop)` grows from 55% instead, for medals and tiles. Coming back to a screen doesn't replay it.
 - `.transition(.rise)` is the default for things inserted later (water log rows, streak runs, the "Connected" label). `RiseTransition` takes a distance, a starting scale and an anchor, so coach bubbles can grow out of their own corner.

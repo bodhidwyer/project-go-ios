@@ -17,7 +17,7 @@ App/
   DesignSystem/          Theme, tokens, type, motion, haptics
   Components/            TrackBar, Bottle, Metric, buttons, formatting
   Data/HealthKit/        HealthDataProviding protocol, HealthKitService actor, ActivityStore
-  Data/Persistence/      Preferences (App Group defaults), WaterRecord (SwiftData), HydrationStore
+  Data/Persistence/      Preferences (App Group defaults), WaterRecord and walking plans as JSON files (RecordFile), HydrationStore
   Data/Notifications/    ReminderScheduler
   Features/              Onboarding, Today, Water, Settings, Root
 Tests/AppTests/          Store + formatting tests with a fake Health provider
@@ -30,14 +30,14 @@ See [[ADR-0001 XcodeGen and a domain package]] for why it's split this way.
 
 1. **ProjectGoKit (domain).** `DayKey`, `Period`, `GoalProgress`, `GoalHistory`, `HydrationLedger`, `StreakCalculator`, `PeriodSummary`, `PersonalRecords`, `WalkingPlanner`, `PlanAdherence`, `WalkWindowRecommender`, `AchievementEvaluator`. No UI or platform imports. The widgets and Watch app will link the same package, so a streak means the same thing everywhere.
 2. **Data.** Stores are `@MainActor @Observable` classes that call the domain and talk to platforms through protocols. `HealthKitService` is an actor and the only type that touches HealthKit queries.
-3. **Features.** SwiftUI views read stores from the environment and the theme from `\.theme`. Views never call HealthKit or SwiftData directly.
+3. **Features.** SwiftUI views read stores from the environment and the theme from `\.theme`. Views never call HealthKit or touch the saved files directly.
 
 ## Key data rules
 
 - **Days, not dates.** Everything daily is keyed by `DayKey`, resolved with the calendar in effect at the time. DST days are 23 or 25 hours and the tests cover both.
 - **Missing is not zero.** Health statistics only return days with samples. Missing days stay out of averages and lows, and the UI shows a dash, never a fake 0. Today is the exception: once access has been requested, no samples today means zero steps.
 - **Goals have history.** A day is judged against the goal that was active that day.
-- **Water's source of truth is local.** SwiftData first, then mirror to Health in the background. Each mirror uses `HKMetadataKeySyncIdentifier` (our entry UUID) with a rising sync version, so edits replace instead of duplicate. Our own samples are excluded on import, and imports are de-duplicated by Health UUID.
+- **Water's source of truth is local.** The JSON water log first, then mirror to Health in the background. Each mirror uses `HKMetadataKeySyncIdentifier` (our entry UUID) with a rising sync version, so edits replace instead of duplicate. Our own samples are excluded on import, and imports are de-duplicated by Health UUID.
 - **Steps are never written.** The app only reads activity.
 
 ## Concurrency

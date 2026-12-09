@@ -3,12 +3,12 @@ type: design
 status: active
 updated: 2026-12-08
 tags: [design, tokens]
-code: App/DesignSystem
+code: Sources/ProjectGo/DesignSystem
 ---
 
 # Design system
 
-Code lives in `App/DesignSystem` and `App/Components`. This note explains the choices. The Swift files hold the actual values.
+Code lives in `Sources/ProjectGo/DesignSystem` and `Sources/ProjectGo/Components`. This note explains the choices. The Swift files hold the actual values.
 
 This replaces the first design (four themes, expanded type, segmented track bars). That look was dropped in the rebuild, see [[ADR-0004 Scores and the AI coach]].
 
