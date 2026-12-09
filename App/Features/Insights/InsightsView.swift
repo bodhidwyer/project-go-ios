@@ -93,6 +93,7 @@ struct InsightsView: View {
                                 tint: metric.tint(theme),
                                 drawsLine: metric.drawsLine,
                                 isPercent: metric.isScore,
+                                isLoading: isLoading,
                                 valueLabel: format,
                                 selection: $selection
                             )
@@ -156,6 +157,16 @@ struct InsightsView: View {
         case .strain: return scores.series(.strain)
         case .hrv: return scores.hrvByDay
         case .resting: return scores.restingByDay
+        }
+    }
+
+    /// Straight after launch the first load may still be running. An empty
+    /// chart then means "not yet", so it shouldn't say there's no data.
+    private var isLoading: Bool {
+        switch metric {
+        case .steps: activity.isFirstLoadPending
+        case .water: false
+        case .sleep, .recovery, .strain, .hrv, .resting: scores.isFirstLoadPending(access: activity.access)
         }
     }
 
@@ -552,6 +563,8 @@ struct InsightsChart: View {
     let tint: Color
     var drawsLine = false
     var isPercent = false
+    /// Holds back "No data for this period" while the first load runs.
+    var isLoading = false
     let valueLabel: (Double) -> String
     @Binding var selection: Date?
 
@@ -614,7 +627,7 @@ struct InsightsChart: View {
             }
         }
         .overlay {
-            if bars.isEmpty {
+            if bars.isEmpty && !isLoading {
                 Text("No data for this period.")
                     .font(Typography.label)
                     .foregroundStyle(theme.secondaryText)

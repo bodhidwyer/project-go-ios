@@ -72,9 +72,22 @@ jobs:
           CONTAINER=$(xcrun simctl get_app_container "$UDID" dev.projectgo.app data || echo /tmp/no-container)
           MARKER="$CONTAINER/tmp/pg-first-frame"
 
+          # The first launch after install is the slow one. It has held a
+          # white screen for 11 s after the marker appeared, which left the
+          # launch clip with one second of app. Get it over with before
+          # filming.
+          xcrun simctl launch "$UDID" dev.projectgo.app -PGFixtures -PGTheme night -PGTab today
+          WAITED=0
+          until [ -f "$MARKER" ] || [ "$WAITED" -ge 180 ]; do sleep 0.5; WAITED=$((WAITED + 1)); done
+          echo "warm-up: first frame marked after about $((WAITED / 2)) s"
+          sleep 20
+          xcrun simctl terminate "$UDID" dev.projectgo.app 2>/dev/null || true
+
           # name, seconds to film after the first frame, then the launch
           # arguments. Cold launches here take anything from 4 to 60 seconds,
           # so each clip waits for the app to draw before it starts timing.
+          # The marker is written on appear, and the simulator shows that
+          # frame two or three seconds later, so the timings allow for it.
           clip() {
             NAME=$1; SECONDS_LONG=$2; shift 2
             xcrun simctl terminate "$UDID" dev.projectgo.app 2>/dev/null || true
@@ -93,17 +106,17 @@ jobs:
             ls -la "clips/$NAME.mp4"
           }
 
-          clip today-launch 8 -PGTheme night -PGTab today
+          clip today-launch 10 -PGTheme night -PGTab today
           clip today-zoom 24 -PGTheme night -PGTab today -PGDemo zoom
           clip today-days 15 -PGTheme night -PGTab today -PGDemo days
           clip water 14 -PGTheme night -PGTab water -PGDemo water
           clip trends 13 -PGTheme night -PGTab trends -PGDemo trends
-          clip score-recovery 7 -PGTheme night -PGTab recovery
-          clip score-sleep 7 -PGTheme paper -PGTab sleep
-          clip streak 7 -PGTheme night -PGScreen streak
+          clip score-recovery 9 -PGTheme night -PGTab recovery
+          clip score-sleep 9 -PGTheme paper -PGTab sleep
+          clip streak 9 -PGTheme night -PGScreen streak
           clip achievements 10 -PGTheme night -PGScreen achievements -PGDemo medal
-          clip onboarding 7 -PGTheme paper -PGScreen onboarding
-          clip today-launch-paper 8 -PGTheme paper -PGTab today
+          clip onboarding 9 -PGTheme paper -PGScreen onboarding
+          clip today-launch-paper 10 -PGTheme paper -PGTab today
 
       - name: Crash reports
         if: always()

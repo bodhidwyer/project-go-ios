@@ -20,14 +20,17 @@ struct StreaksView: View {
 
     var body: some View {
         let summary = self.summary
+        // Opened straight after launch, the step history may not be in yet.
+        // Until it is, the screen says nothing rather than "start a streak".
+        let pending = activity.isFirstLoadPending
         ScrollView {
             VStack(spacing: Space.s) {
-                hero(summary)
+                hero(summary, pending: pending)
                     .padding(.top, Space.m)
                     .padding(.bottom, Space.s)
                 HStack(spacing: Space.s) {
                     StreakStat(value: summary.longest > 0 ? "\(summary.longest)" : "–", unit: "days", label: "Longest streak", symbol: "trophy.fill", tint: theme.activity)
-                    StreakStat(value: "\(goalDaysThisYear)", unit: "days", label: "Goal met this year", symbol: "checkmark.seal.fill", tint: theme.recovery)
+                    StreakStat(value: pending ? "–" : "\(goalDaysThisYear)", unit: "days", label: "Goal met this year", symbol: "checkmark.seal.fill", tint: theme.recovery)
                 }
                 .entrance(1)
                 Card {
@@ -43,7 +46,7 @@ struct StreaksView: View {
                     }
                 }
                 .entrance(2)
-                history(summary)
+                history(summary, pending: pending)
                     .entrance(3)
             }
             .padding(.horizontal, Space.m)
@@ -85,7 +88,7 @@ struct StreaksView: View {
 
     /// The streak inside a ring that fills with today's steps, so the
     /// number and what it takes to keep it sit in one place.
-    private func hero(_ summary: StreakSummary) -> some View {
+    private func hero(_ summary: StreakSummary, pending: Bool) -> some View {
         VStack(spacing: Space.s) {
             ZStack {
                 Circle()
@@ -120,12 +123,14 @@ struct StreaksView: View {
             .accessibilityLabel("Current streak")
             .accessibilityValue("\(summary.current) days. Today's steps are \(todayProgress.percent) percent of the goal.")
 
-            Text(statusLine(summary))
+            Text(pending ? " " : statusLine(summary))
                 .font(.system(.headline, weight: .semibold))
                 .foregroundStyle(summary.isAtRiskToday ? theme.primaryText : theme.success)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, Space.l)
+                .contentTransition(.opacity)
+                .animation(Motion.resolve(Motion.settle, reduceMotion), value: pending)
         }
     }
 
@@ -143,11 +148,18 @@ struct StreaksView: View {
         return "Reach \(preferences.stepGoal().formatted()) steps today to start a streak."
     }
 
-    private func history(_ summary: StreakSummary) -> some View {
+    private func history(_ summary: StreakSummary, pending: Bool) -> some View {
         Card {
             VStack(alignment: .leading, spacing: Space.s) {
                 CardTitle(title: "Past streaks", symbol: "flame", tint: theme.highlight)
-                if summary.history.isEmpty {
+                if pending {
+                    // Redacted, so it shows as a grey line where the runs will go.
+                    Text("Earlier streaks go here")
+                        .font(Typography.label)
+                        .redacted(reason: .placeholder)
+                        .foregroundStyle(theme.secondaryText)
+                        .accessibilityLabel("Loading")
+                } else if summary.history.isEmpty {
                     Text("Runs of two days or more will show up here.")
                         .font(Typography.label)
                         .foregroundStyle(theme.secondaryText)

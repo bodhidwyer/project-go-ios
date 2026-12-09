@@ -43,6 +43,16 @@ final class ActivityStore {
 
     var today: DayKey { DayKey(.now, calendar: calendar) }
 
+    /// True from launch until the first load lands, when Health is
+    /// connected. Screens hold back "no steps" and "no data" lines until
+    /// then, because for a second or two they wouldn't be true. A failed
+    /// load ends the wait too, so the error can show.
+    var isFirstLoadPending: Bool {
+        guard access == .requested, todaySteps == nil else { return false }
+        if case .failed = state { return false }
+        return true
+    }
+
     /// Steps on a day. Today counts from zero once Health is connected;
     /// other days without data stay empty.
     func steps(on day: DayKey) -> Double? {

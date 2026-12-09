@@ -152,6 +152,8 @@ struct TodayView: View {
         // Read once: working out the streak walks the whole step history,
         // and the badge below needs it half a dozen times.
         let streak = self.streak
+        // A dash until the step history lands, not a streak of zero.
+        let counting = activity.isFirstLoadPending
         return HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(day.startDate(), format: .dateTime.weekday(.wide).day().month(.wide))
@@ -187,10 +189,11 @@ struct TodayView: View {
                 HStack(spacing: 4) {
                     Image(systemName: "flame.fill")
                         .symbolEffect(.bounce, value: streak.current)
-                    Text("\(streak.current)")
+                    Text(counting ? "–" : "\(streak.current)")
                         .font(.system(.subheadline, design: .rounded, weight: .semibold).monospacedDigit())
                         .contentTransition(.numericText(value: Double(streak.current)))
                         .animation(Motion.resolve(Motion.settle, reduceMotion), value: streak.current)
+                        .animation(Motion.resolve(Motion.settle, reduceMotion), value: counting)
                 }
                 .foregroundStyle(streak.current > 0 ? theme.strain : theme.secondaryText)
                 .padding(.horizontal, Space.s)
@@ -200,9 +203,11 @@ struct TodayView: View {
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
-            .accessibilityLabel(streak.isAtRiskToday
-                ? "\(streak.current) day streak, reach today's goal to keep it"
-                : "\(streak.current) day streak")
+            .accessibilityLabel(counting
+                ? "Streak, loading"
+                : streak.isAtRiskToday
+                    ? "\(streak.current) day streak, reach today's goal to keep it"
+                    : "\(streak.current) day streak")
             .accessibilityHint("Shows your streak history")
         }
         .padding(.top, Space.s)

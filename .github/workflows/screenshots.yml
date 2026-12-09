@@ -78,6 +78,15 @@ jobs:
           # waits for it, then gives the data and arrivals time to settle.
           CONTAINER=$(xcrun simctl get_app_container "$UDID" dev.projectgo.app data || echo /tmp/no-container)
           MARKER="$CONTAINER/tmp/pg-first-frame"
+
+          # The first launch after install can hold a white screen for 10 s
+          # or more after the marker appears. Get it over with first.
+          xcrun simctl launch "$UDID" dev.projectgo.app -PGFixtures -PGTheme night -PGTab today
+          WAITED=0
+          until [ -f "$MARKER" ] || [ "$WAITED" -ge 180 ]; do sleep 0.5; WAITED=$((WAITED + 1)); done
+          sleep 20
+          xcrun simctl terminate "$UDID" dev.projectgo.app 2>/dev/null || true
+
           shot() {
             OUT=$1; shift
             xcrun simctl terminate "$UDID" dev.projectgo.app 2>/dev/null || true

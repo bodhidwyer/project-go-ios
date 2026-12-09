@@ -154,6 +154,8 @@ struct StepsCard: View {
         let detail = activity.detail(on: day)
         let unit = preferences.snapshot.distanceUnit
         let isToday = day == activity.today
+        // "No steps recorded" would be untrue while the first load runs.
+        let pending = activity.isFirstLoadPending
         Card {
             VStack(alignment: .leading, spacing: Space.s) {
                 CardTitle(title: "Steps", symbol: "figure.walk", tint: theme.activity) {
@@ -184,9 +186,12 @@ struct StepsCard: View {
                         .foregroundStyle(theme.secondaryText)
                     Spacer()
                     if let metres = detail?.distanceMetres {
+                        // Rolls with the step count when another day is picked.
                         Text("\(unit.fromMetres(metres).formatted(.number.precision(.fractionLength(1)))) \(unit.symbol)")
                             .font(Typography.label)
                             .foregroundStyle(theme.secondaryText)
+                            .contentTransition(.numericText(value: metres))
+                            .animation(Motion.resolve(Motion.settle, reduceMotion), value: metres)
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -200,9 +205,11 @@ struct StepsCard: View {
                 .frame(height: 128)
                 .plotDrawsOn(delay: 0.45, duration: 1.0)
                 .padding(.top, Space.xxs)
-                Text(paceNote(steps: steps, goal: goal, hourly: detail?.hourlySteps ?? [:], isToday: isToday))
+                Text(pending ? " " : paceNote(steps: steps, goal: goal, hourly: detail?.hourlySteps ?? [:], isToday: isToday))
                     .font(Typography.caption)
                     .foregroundStyle(theme.secondaryText)
+                    .contentTransition(.opacity)
+                    .animation(Motion.resolve(Motion.settle, reduceMotion), value: pending)
                 if isToday, case .failed(let message) = activity.state {
                     Text(message).font(Typography.caption).foregroundStyle(theme.warning)
                 }
@@ -415,15 +422,25 @@ struct EnergyCard: View {
                             Text("kcal").font(Typography.caption).foregroundStyle(theme.secondaryText)
                         }
                     }
-                    Text(detail?.flights.map { $0 == 1 ? "1 floor climbed" : "\(Int($0)) floors climbed" } ?? "No floors recorded")
+                    Text(floorsLine(detail))
                         .font(Typography.caption)
                         .foregroundStyle(theme.secondaryText)
+                        .contentTransition(.opacity)
+                        .animation(Motion.resolve(Motion.settle, reduceMotion), value: activity.isFirstLoadPending)
                 }
                 Spacer(minLength: 0)
                 ZoneStrip(minutes: scores.days[day]?.strain?.zoneMinutes)
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// Blank while the first load runs, so it never says "No floors
+    /// recorded" just before the floors arrive.
+    private func floorsLine(_ detail: ActivityStore.DayDetail?) -> String {
+        if activity.isFirstLoadPending { return " " }
+        guard let flights = detail?.flights else { return "No floors recorded" }
+        return flights == 1 ? "1 floor climbed" : "\(Int(flights)) floors climbed"
     }
 }
 
@@ -461,32 +478,38 @@ struct ZoneStrip: View {
 struct VitalsGrid: View {
     let day: DayKey
     @Environment(ScoresStore.self) private var scores
+    @Environment(ActivityStore.self) private var activity
     @Environment(\.theme) private var theme
 
     var body: some View {
         let entry = scores.days[day] ?? ScoresStore.Day()
         let usualHRV = scores.usual(.variability, before: day)
         let usualResting = scores.usual(.resting, before: day)
+        let pending = scores.isFirstLoadPending(access: activity.access)
         LazyVGrid(columns: [GridItem(.flexible(), spacing: Space.s), GridItem(.flexible(), spacing: Space.s)], spacing: Space.s) {
             VitalTile(
                 title: "HRV", symbol: "waveform.path.ecg", tint: theme.recovery,
                 value: entry.hrv.map { "\(Int($0.rounded()))" }, unit: "ms",
-                note: compare(entry.hrv, usualHRV, unit: "ms")
+                note: compare(entry.hrv, usualHRV, unit: "ms"),
+                isLoading: pending
             )
             VitalTile(
                 title: "Resting HR", spokenTitle: "Resting heart rate", symbol: "heart.fill", tint: theme.strain,
                 value: entry.restingHeartRate.map { "\(Int($0.rounded()))" }, unit: "bpm",
-                note: compare(entry.restingHeartRate, usualResting, unit: "bpm")
+                note: compare(entry.restingHeartRate, usualResting, unit: "bpm"),
+                isLoading: pending
             )
             VitalTile(
                 title: "Time asleep", symbol: "bed.double.fill", tint: theme.sleep,
                 value: entry.night.map { ScoreCopy.duration($0.asleep) }, unit: nil,
-                note: entry.night?.bedtime.map { "Fell asleep \($0.formatted(date: .omitted, time: .shortened))" }
+                note: entry.night?.bedtime.map { "Fell asleep \($0.formatted(date: .omitted, time: .shortened))" },
+                isLoading: pending
             )
             VitalTile(
                 title: "Sleep efficiency", symbol: "percent", tint: theme.sleep,
                 value: entry.night?.efficiency.map { "\(Int(($0 * 100).rounded()))" }, unit: "%",
-                note: entry.night.map { "Awake \(ScoreCopy.duration($0.awake))" }
+                note: entry.night.map { "Awake \(ScoreCopy.duration($0.awake))" },
+                isLoading: pending
             )
         }
     }
@@ -508,7 +531,10 @@ struct VitalTile: View {
     let value: String?
     let unit: String?
     let note: String?
+    /// While the first scores load, an empty tile is waiting, not empty.
+    var isLoading = false
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Card {
@@ -521,20 +547,23 @@ struct VitalTile: View {
                         .font(Typography.metric)
                         .foregroundStyle(value == nil ? theme.tertiaryText : theme.primaryText)
                         .contentTransition(.numericText())
+                        .animation(Motion.resolve(Motion.settle, reduceMotion), value: value)
                     if let unit, value != nil {
                         Text(unit).font(Typography.caption).foregroundStyle(theme.secondaryText)
                     }
                 }
-                Text(note ?? (value == nil ? "No data" : " "))
+                Text(note ?? (value == nil && !isLoading ? "No data" : " "))
                     .font(Typography.caption)
                     .foregroundStyle(theme.secondaryText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
+                    .contentTransition(.opacity)
+                    .animation(Motion.resolve(Motion.settle, reduceMotion), value: isLoading)
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenTitle ?? title)
-        .accessibilityValue([value.map { "\($0) \(unit ?? "")" } ?? "No data", note].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityValue(isLoading ? "Loading" : [value.map { "\($0) \(unit ?? "")" } ?? "No data", note].compactMap { $0 }.joined(separator: ", "))
     }
 }
 

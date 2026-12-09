@@ -83,6 +83,9 @@ struct ScoreDetailView: View {
                     .entrance(6)
                 }
             }
+            // Full width even when only the ring is showing. A scroll view
+            // as narrow as its content shrinks the backdrop to a stripe.
+            .frame(maxWidth: .infinity)
             .padding(.horizontal, Space.m)
             .padding(.bottom, Space.xl)
         }
