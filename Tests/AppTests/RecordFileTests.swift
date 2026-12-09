@@ -1,5 +1,5 @@
 import XCTest
-@testable import ProjectGo
+@testable import Stride
 
 final class RecordFileTests: XCTestCase {
     private struct Row: Codable, Equatable {

@@ -167,7 +167,7 @@ What's left between that `.ipa` and an upload, as of this branch:
 ## Building on a Mac
 
 ```bash
-brew install xcodegen && xcodegen generate && open ProjectGo.xcodeproj
+brew install xcodegen && xcodegen generate && open Stride.xcodeproj
 cd Packages/ProjectGoKit && swift test        # domain tests, no simulator
 ```
 

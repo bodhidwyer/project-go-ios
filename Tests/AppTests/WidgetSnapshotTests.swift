@@ -1,6 +1,6 @@
 import XCTest
 import ProjectGoKit
-@testable import ProjectGo
+@testable import Stride
 
 final class WidgetSnapshotTests: XCTestCase {
     private let calendar = Calendar(identifier: .gregorian)

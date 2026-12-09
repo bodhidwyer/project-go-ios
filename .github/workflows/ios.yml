@@ -213,6 +213,22 @@ jobs:
             || { echo "::error::ASC_KEY_P8 doesn't look like a .p8 key file."; exit 1; }
           echo "path=$dir/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_OUTPUT"
 
+      # Each upload needs a build number App Store Connect hasn't seen, and
+      # every extension has to carry the same numbers as the app. xtool reads
+      # these plists as they are, so they hold literal values, which this
+      # step overwrites on the runner only.
+      - name: Stamp the version and build number
+        id: version
+        run: |
+          build="${{ github.run_number }}"
+          for plist in Info.plist Extensions/*-Info.plist; do
+            plutil -replace CFBundleVersion -string "$build" "$plist"
+          done
+          version="$(plutil -extract CFBundleShortVersionString raw Info.plist)"
+          echo "Version $version, build $build"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Generate Xcode project
         id: xcode
         run: |
@@ -229,7 +245,6 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           set -o pipefail
-          # Each upload needs a build number App Store Connect hasn't seen.
           xcodebuild archive \
             -project "${{ steps.xcode.outputs.project }}" \
             -scheme "${{ steps.xcode.outputs.scheme }}" \
@@ -242,7 +257,8 @@ jobs:
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             CODE_SIGN_STYLE=Automatic \
-            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            MARKETING_VERSION="${{ steps.version.outputs.version }}" \
+            CURRENT_PROJECT_VERSION="${{ steps.version.outputs.build }}" \
             | tee archive.log
 
       - name: Sign for the App Store and upload to TestFlight
@@ -275,7 +291,7 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             | tee export.log
-          echo "Uploaded build ${{ github.run_number }}. It shows in TestFlight once Apple finishes processing, usually within 30 minutes."
+          echo "Uploaded ${{ steps.version.outputs.version }} (${{ steps.version.outputs.build }}). It shows in TestFlight once Apple finishes processing, usually within 30 minutes."
 
       - name: Remove the API key
         if: always()

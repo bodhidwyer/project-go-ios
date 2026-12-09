@@ -1,6 +1,6 @@
 import XCTest
 import ProjectGoKit
-@testable import ProjectGo
+@testable import Stride
 
 /// Runs the whole score pipeline over the Debug sample data, which is
 /// deterministic: the same day always gets the same numbers.

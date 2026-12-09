@@ -17,7 +17,7 @@ Native SwiftUI iPhone app "Stride" for steps, water, sleep and recovery, plus sy
 
 ## Building
 
-No Xcode on the owner's Windows PC. Build with GitHub Actions (`gh workflow run ios.yml --ref <branch>`, manual trigger, costs macOS minutes) or a Revyl remote Mac (needs the owner's go-ahead; see `docs/engineering/Remote Mac Setup.md`). On a Mac: `xcodegen generate`, then build the `ProjectGo` scheme. `swift test` in `Packages/ProjectGoKit` runs domain tests.
+No Xcode on the owner's Windows PC. Build with GitHub Actions (`gh workflow run ios.yml --ref <branch>`, manual trigger, costs macOS minutes) or a Revyl remote Mac (needs the owner's go-ahead; see `docs/engineering/Remote Mac Setup.md`). On a Mac: `xcodegen generate`, then build the `Stride` scheme. `swift test` in `Packages/ProjectGoKit` runs domain tests.
 
 ## Rules
 

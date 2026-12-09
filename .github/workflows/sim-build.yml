@@ -27,8 +27,8 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build \
-            -project ProjectGo.xcodeproj \
-            -scheme ProjectGo \
+            -project Stride.xcodeproj \
+            -scheme Stride \
             -configuration Debug \
             -destination "generic/platform=iOS Simulator" \
             -derivedDataPath build/dd \
@@ -42,8 +42,8 @@ jobs:
         run: |
           mkdir -p out
           cd build/dd/Build/Products/Debug-iphonesimulator
-          lipo -info ProjectGo.app/ProjectGo || true
-          ditto -c -k --sequesterRsrc --keepParent ProjectGo.app "$GITHUB_WORKSPACE/out/ProjectGo-simulator.zip"
+          lipo -info Stride.app/Stride || true
+          ditto -c -k --sequesterRsrc --keepParent Stride.app "$GITHUB_WORKSPACE/out/Stride-simulator.zip"
           cd "$GITHUB_WORKSPACE/out"
           printf "Simulator build of %s\nBuilt %s\n" "$SHA" "$(date -u +%Y-%m-%dT%H:%MZ)" > BUILD.txt
           ls -la

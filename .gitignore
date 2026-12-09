@@ -3,7 +3,7 @@
 /.bsp/
 
 # Xcode / Swift
-ProjectGo.xcodeproj/
+Stride.xcodeproj/
 *.xcworkspace/xcuserdata/
 xcuserdata/
 DerivedData/

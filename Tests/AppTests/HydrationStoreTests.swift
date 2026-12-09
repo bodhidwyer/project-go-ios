@@ -1,6 +1,6 @@
 import XCTest
 import ProjectGoKit
-@testable import ProjectGo
+@testable import Stride
 
 /// Test double for Apple Health. Records calls so tests can assert we never
 /// write duplicates and that deletes reach Health.

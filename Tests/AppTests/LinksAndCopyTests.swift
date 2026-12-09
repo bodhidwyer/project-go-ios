@@ -1,6 +1,6 @@
 import XCTest
 import ProjectGoKit
-@testable import ProjectGo
+@testable import Stride
 
 @MainActor
 final class LinksAndCopyTests: XCTestCase {

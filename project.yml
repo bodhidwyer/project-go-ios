@@ -3,7 +3,7 @@
 # when several branches touch targets.
 #
 #   brew install xcodegen && xcodegen generate
-name: ProjectGo
+name: Stride
 options:
   bundleIdPrefix: dev.projectgo
   deploymentTarget:
@@ -15,7 +15,7 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "1.0.0"
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: ""
     ENABLE_USER_SCRIPT_SANDBOXING: YES
@@ -34,7 +34,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.stride.shared
         GENERATE_INFOPLIST_FILE: YES
         SKIP_INSTALL: YES
-  ProjectGo:
+  Stride:
     type: application
     platform: iOS
     sources:
@@ -44,8 +44,10 @@ targets:
       - package: ProjectGoKit
       - target: StrideShared
       - sdk: HealthKit.framework
-      - target: ProjectGoWidgets
-      - target: ProjectGoWatch
+      - target: StrideWidgets
+      - target: StrideShare
+      - target: StrideHealthWidgets
+      - target: StrideWatch
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.stride
@@ -59,7 +61,45 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: "1"
-  ProjectGoWidgets:
+  # Home Screen status widget and the walk Live Activity. The same code
+  # xtool builds as StrideWidgets.appex (see xtool.yml).
+  StrideWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Sources/StrideWidgets
+    dependencies:
+      - target: StrideShared
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+      - sdk: ActivityKit.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.stride.widgets
+        INFOPLIST_FILE: Extensions/StrideWidgets-Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_ENTITLEMENTS: Extensions/StrideWidgets.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+  # Share extension: other apps share text, links and images into Stride.
+  StrideShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Sources/StrideShare
+    dependencies:
+      - target: StrideShared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.stride.share
+        INFOPLIST_FILE: Extensions/StrideShare-Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_ENTITLEMENTS: Extensions/StrideShare.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+  # Scores, steps and water widgets. Xcode only: they compile app files
+  # directly, which a SwiftPM extension target can't do.
+  StrideHealthWidgets:
     type: app-extension
     platform: iOS
     sources:
@@ -86,19 +126,19 @@ targets:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
         NSHealthShareUsageDescription: "Stride widgets read today's steps from Apple Health to show your progress. Nothing leaves your device."
     entitlements:
-      path: Widgets/ProjectGoWidgets.entitlements
+      path: Widgets/StrideHealthWidgets.entitlements
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
         com.apple.security.application-groups: [$(PG_APP_GROUP)]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.stride.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.stride.healthwidgets
         PG_DISPLAY_NAME: "Stride"
         PG_APP_GROUP: group.dev.projectgo.stride
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
-  ProjectGoWatch:
+  StrideWatch:
     type: application
     platform: watchOS
     sources:
@@ -114,7 +154,7 @@ targets:
     dependencies:
       - package: ProjectGoKit
       - sdk: HealthKit.framework
-      - target: ProjectGoComplications
+      - target: StrideComplications
     info:
       path: Watch/Info.plist
       properties:
@@ -124,7 +164,7 @@ targets:
         NSHealthShareUsageDescription: "Stride reads your steps and water from Apple Health to show today's progress."
         NSHealthUpdateUsageDescription: "Stride saves the water you log on your Watch to Apple Health."
     entitlements:
-      path: Watch/ProjectGoWatch.entitlements
+      path: Watch/StrideWatch.entitlements
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
@@ -136,7 +176,7 @@ targets:
         PG_DISPLAY_NAME: "Stride"
         PG_APP_GROUP: group.dev.projectgo.stride
         SKIP_INSTALL: YES
-  ProjectGoComplications:
+  StrideComplications:
     type: app-extension
     platform: watchOS
     sources:
@@ -158,7 +198,7 @@ targets:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
         NSHealthShareUsageDescription: "Stride complications read today's steps and water from Apple Health."
     entitlements:
-      path: WatchWidgets/ProjectGoComplications.entitlements
+      path: WatchWidgets/StrideComplications.entitlements
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
@@ -169,22 +209,26 @@ targets:
         PG_DISPLAY_NAME: "Stride"
         PG_APP_GROUP: group.dev.projectgo.stride
         SKIP_INSTALL: YES
-  ProjectGoTests:
+  StrideTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [Tests/AppTests]
+    # The app's store tests, plus the feature fakes the SwiftPM package
+    # declares as its StrideTests target.
+    sources: [Tests/AppTests, Tests/StrideTests]
     dependencies:
-      - target: ProjectGo
+      - target: Stride
+      - target: StrideShared
+        embed: false
 schemes:
-  ProjectGo:
+  Stride:
     build:
       targets:
-        ProjectGo: all
-        ProjectGoTests: [test]
+        Stride: all
+        StrideTests: [test]
     test:
-      targets: [ProjectGoTests]
+      targets: [StrideTests]
       gatherCoverageData: true
-  ProjectGoWatch:
+  StrideWatch:
     build:
       targets:
-        ProjectGoWatch: all
+        StrideWatch: all

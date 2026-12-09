@@ -1,6 +1,6 @@
 import XCTest
 import ProjectGoKit
-@testable import ProjectGo
+@testable import Stride
 
 /// Screens show a quiet loading state until the first load lands, and only
 /// then say a day has no data. These pin down when "loading" ends.

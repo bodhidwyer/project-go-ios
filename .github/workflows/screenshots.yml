@@ -54,8 +54,8 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build \
-            -project ProjectGo.xcodeproj \
-            -scheme ProjectGo \
+            -project Stride.xcodeproj \
+            -scheme Stride \
             -configuration Debug \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -derivedDataPath build/dd \
@@ -65,7 +65,7 @@ jobs:
       - name: Capture screenshots
         run: |
           UDID=${{ steps.sim.outputs.udid }}
-          APP=build/dd/Build/Products/Debug-iphonesimulator/ProjectGo.app
+          APP=build/dd/Build/Products/Debug-iphonesimulator/Stride.app
           xcrun simctl install "$UDID" "$APP"
           mkdir -p shots
           # Runners use UTC, so a run just after midnight would show an empty
@@ -79,22 +79,22 @@ jobs:
           # first screen is up (DemoScript.markFirstFrame). Cold launches on
           # these runners take anything from 4 to 60 seconds, so each shot
           # waits for it, then gives the data and arrivals time to settle.
-          CONTAINER=$(xcrun simctl get_app_container "$UDID" dev.projectgo.app data || echo /tmp/no-container)
+          CONTAINER=$(xcrun simctl get_app_container "$UDID" dev.projectgo.stride data || echo /tmp/no-container)
           MARKER="$CONTAINER/tmp/pg-first-frame"
 
           # The first launch after install can hold a white screen for 10 s
           # or more after the marker appears. Get it over with first.
-          xcrun simctl launch "$UDID" dev.projectgo.app -PGFixtures -PGTheme night -PGTab today
+          xcrun simctl launch "$UDID" dev.projectgo.stride -PGFixtures -PGTheme night -PGTab today
           WAITED=0
           until [ -f "$MARKER" ] || [ "$WAITED" -ge 180 ]; do sleep 0.5; WAITED=$((WAITED + 1)); done
           sleep 20
-          xcrun simctl terminate "$UDID" dev.projectgo.app 2>/dev/null || true
+          xcrun simctl terminate "$UDID" dev.projectgo.stride 2>/dev/null || true
 
           shot() {
             OUT=$1; shift
-            xcrun simctl terminate "$UDID" dev.projectgo.app 2>/dev/null || true
+            xcrun simctl terminate "$UDID" dev.projectgo.stride 2>/dev/null || true
             rm -f "$MARKER"
-            xcrun simctl launch "$UDID" dev.projectgo.app -PGFixtures "$@"
+            xcrun simctl launch "$UDID" dev.projectgo.stride -PGFixtures "$@"
             WAITED=0
             until [ -f "$MARKER" ] || [ "$WAITED" -ge 180 ]; do sleep 0.5; WAITED=$((WAITED + 1)); done
             sleep 6
@@ -135,12 +135,12 @@ jobs:
           if [ -z "$WATCH" ]; then echo "No watch simulator on this runner"; exit 0; fi
           xcrun simctl boot "$WATCH" || true
           xcrun simctl bootstatus "$WATCH" -b
-          xcodebuild build -project ProjectGo.xcodeproj -scheme ProjectGoWatch -configuration Debug \
+          xcodebuild build -project Stride.xcodeproj -scheme StrideWatch -configuration Debug \
             -destination "id=$WATCH" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO | tail -5
-          xcrun simctl install "$WATCH" build/dd/Build/Products/Debug-watchsimulator/ProjectGoWatch.app
+          xcrun simctl install "$WATCH" build/dd/Build/Products/Debug-watchsimulator/StrideWatch.app
           for page in scores steps water; do
-            xcrun simctl terminate "$WATCH" dev.projectgo.app.watchkitapp 2>/dev/null || true
-            xcrun simctl launch "$WATCH" dev.projectgo.app.watchkitapp -PGFixtures -PGPage "$page"
+            xcrun simctl terminate "$WATCH" dev.projectgo.stride.watchkitapp 2>/dev/null || true
+            xcrun simctl launch "$WATCH" dev.projectgo.stride.watchkitapp -PGFixtures -PGPage "$page"
             sleep 6
             xcrun simctl io "$WATCH" screenshot "shots/watch-${page}.png"
           done
@@ -148,7 +148,7 @@ jobs:
       - name: Crash reports
         if: always()
         run: |
-          for f in $(ls -t ~/Library/Logs/DiagnosticReports/ProjectGo* 2>/dev/null | head -2); do
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/Stride* 2>/dev/null | head -2); do
             echo "=== $f"
             python3 - "$f" <<'PY'
           import json, sys
