@@ -21,11 +21,13 @@ tags: [handoff, stride, release, build]
 
 **Verified:** all plist, entitlements, JSON and YAML files parse; `tools/xtool/check-package.sh` passes; icon sizes measured (mark 596 of 1024 px tall).
 
+**Built on a Mac:** run [48400559348](https://github.com/bodhidwyer/project-go-ios/actions/runs/48400559348) on `16efc33`, after seven dispatches from 14:04 to 20:25 UTC that never got a runner. 90 of 90 kit tests and 46 of 46 app tests passed (iPhone Duo, iOS 27.2, Xcode 27.1), the Watch app and complications built, and xtool 1.24.0 on macOS built `Stride.app` with both extensions plus a 10 MB Release `.ipa`. The Xcode build accepted the `AppIntentsPackage` setup and the asset catalog with the launch logo. One warning: `Tests/StrideTests/FeatureFakesTests.swift:27` ignores the Bool from `set(_:for:)`; wrap it in `XCTAssertTrue` next time that file changes.
+
+**Also on this branch from the owner's PC:** `1c26ec6` (release `.ipa` keeps both extensions by leaving binaries unstripped when llvm-objcopy crashes; `check_sdk` no longer reinstalls the SDK) and `2889510` (App Group derived from the bundle ID, because xtool's password login registers `group.XTL-<team ID>.dev.projectgo.stride`). Checked the derivation against every Xcode target: `dev.projectgo.stride`, `.widgets`, `.share`, `.healthwidgets`, `.watchkitapp` and `.watchkitapp.complications` all resolve to `group.dev.projectgo.stride`.
+
 **Not verified:**
 
-- Nothing on this branch has compiled on a Mac yet. Runs 48320495295 and 48325920903 on `a125717` were both cancelled after 15 minutes in the queue: "The job was not acquired by Runner of type hosted even after multiple attempts". The same happened between 09:27 and 10:35 UTC, then cleared.
 - The TestFlight job has never run. It needs the owner's App ID, app record, agreements and API key first.
-- Whether `UILaunchScreen` finds the loose `LaunchLogo.png` in the xtool build, where there's no asset catalog. Check on the phone.
-- `StepsTodayIntent` returns 0 to Shortcuts when steps are unknown (it says so in the dialog). Worth an optional return value later.
+- Nothing installed on the phone yet, so the launch screen from the loose `LaunchLogo.png` in the xtool build, the widget and the share extension are unseen on a device.
 
-**Next:** get PR 4 green, fix whatever Xcode finds, install on the owner's phone with `~/run.sh`, then a first TestFlight upload.
+**Next:** install with `~/run.sh`, merge PR 4 into `main`, then a first TestFlight upload once the secrets are in.
