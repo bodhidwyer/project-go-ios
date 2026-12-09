@@ -193,7 +193,9 @@ installed_sdk_version() {
 
 check_sdk() {
     step "iOS SDK"
-    if ! swift sdk list 2>/dev/null | grep -qx 'darwin'; then
+    # xtool 2 keeps its SDK in ~/.config/xtool and no longer registers it with
+    # `swift sdk list`, so ask xtool (and fall back to SwiftPM for xtool 1).
+    if ! xtool sdk status 2>/dev/null | grep -qi 'is installed'         && ! swift sdk list 2>/dev/null | grep -qx 'darwin'; then
         note "The iOS SDK isn't installed yet. It comes from Xcode 27.1's .xip."
         local xip
         xip="${XCODE_XIP:-$(find_xcode_xip || true)}"
