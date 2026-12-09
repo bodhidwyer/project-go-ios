@@ -167,6 +167,7 @@ That runs the tests, archives the Xcode build (app, both extensions, the Health 
 - **Siri phrases.** App Intents need a metadata step that only Xcode runs, so Siri phrases may not appear in xtool builds; the widget's tap-to-open uses `widgetURL` too, so it works either way.
 - **Simulator.** NFC, Bluetooth, the camera, AR and push need a real iPhone.
 - **Free Apple ID.** HealthKit, App Groups (so the widget and share extension), location, camera, photos, Face ID, Bluetooth, AR and ML work. Push, purchases, NFC and WeatherKit need the paid team. WeatherKit also has to be ticked by hand under App Services on the App ID, because xtool doesn't map that entitlement.
+- **xtool Password login (what this PC uses).** It signs through Apple's free development path even on the paid team: IDs get an `XTL-7TP2M7648L.` prefix, profiles last 7 days, and they only grant HealthKit and App Groups. xtool drops the other entitlements when signing, so push, NFC and WeatherKit don't work in `~/run.sh` builds (checked on 2026-12-10: the signed app carried only HealthKit and App Groups). The App Group ID is worked out from the bundle ID at runtime, so the widget and share extension still share data. For push and NFC on your phone, either log xtool in with an App Store Connect API key (`xtool auth login --mode key`, Users and Access > Integrations > App Store Connect API, role App Manager) or install the TestFlight build.
 
 ## Building on a Mac
 

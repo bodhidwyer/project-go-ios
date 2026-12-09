@@ -6,7 +6,16 @@ import Foundation
 enum AppConfiguration {
     static let productName = "Stride"
     static let shortName = "Stride"
-    static let appGroup = "group.dev.projectgo.stride"
+    static let appGroup: String = {
+        // xtool's development signing prefixes IDs (XTL-<team>.dev.projectgo.stride)
+        // and registers the App Group as group.<that prefix>. Deriving the group
+        // from the running bundle ID matches both that and the App Store
+        // build (group.dev.projectgo.stride), for the app and every extension.
+        let fallback = "group.dev.projectgo.stride"
+        guard let id = Bundle.main.bundleIdentifier,
+              let range = id.range(of: "dev.projectgo.stride") else { return fallback }
+        return "group." + id[..<range.upperBound]
+    }()
     static let urlScheme = "stride"
 
     enum DeepLink: String {

@@ -6,7 +6,16 @@ public enum StrideShared {
     public static let appName = "Stride"
     /// App Group: lets the app, widget and share extension read the same
     /// small store. Needs the App Groups capability on every bundle ID.
-    public static let appGroup = "group.dev.projectgo.stride"
+    public static let appGroup: String = {
+        // xtool's development signing prefixes IDs (XTL-<team>.dev.projectgo.stride)
+        // and registers the App Group as group.<that prefix>. Deriving the group
+        // from the running bundle ID matches both that and the App Store
+        // build (group.dev.projectgo.stride), for the app and every extension.
+        let fallback = "group.dev.projectgo.stride"
+        guard let id = Bundle.main.bundleIdentifier,
+              let range = id.range(of: "dev.projectgo.stride") else { return fallback }
+        return "group." + id[..<range.upperBound]
+    }()
     public static let urlScheme = "stride"
 
     /// Opens a screen in the app, e.g. `stride://today`.
