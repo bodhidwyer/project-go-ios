@@ -16,3 +16,10 @@ public struct OpenStrideIntent: AppIntent {
         .result()
     }
 }
+
+/// Xcode's App Intents metadata step only looks inside the target it's
+/// building. The app and the widget extension list this package so
+/// OpenStrideIntent, which lives here in the shared framework, is found by
+/// both: the widget's button and Siri need it. xtool builds skip that step,
+/// so there the widget falls back to its widgetURL.
+public struct StrideSharedIntents: AppIntentsPackage {}

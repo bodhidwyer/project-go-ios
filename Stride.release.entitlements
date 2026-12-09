@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
-<!-- Stride app, App Store signing (run.sh --ipa). Stride.entitlements
+<!-- Stride app, App Store signing (the TestFlight workflow and run.sh's ipa option). Stride.entitlements
      is the same with aps-environment = development, for xtool dev.
      Every capability here must also be enabled on the App ID
-     dev.projectgo.stride in your developer account (team 7TP2M7648L). -->
+     dev.projectgo.stride in your developer account. -->
 <dict>
 	<!-- Apple Health. Works with a free Apple ID too. -->
 	<key>com.apple.developer.healthkit</key>
@@ -14,7 +14,8 @@
 	<!-- PAID TEAM ONLY: Push Notifications. -->
 	<key>aps-environment</key>
 	<string>production</string>
-	<!-- PAID TEAM ONLY: shared with the widget and share extension. -->
+	<!-- Shared with the widget and share extension. Free Apple IDs can use
+	     this too: xtool registers the group on the first signed build. -->
 	<key>com.apple.security.application-groups</key>
 	<array>
 		<string>group.dev.projectgo.stride</string>

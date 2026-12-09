@@ -39,7 +39,10 @@ targets:
     platform: iOS
     sources:
       - path: Sources/Stride
-      - path: Resources
+      # The asset catalog has the icon and the launch logo. The loose PNGs in
+      # Resources/Stride are xtool's copies of the same art, so leave them out.
+      - path: Resources/Assets.xcassets
+      - path: Resources/Stride/PrivacyInfo.xcprivacy
     dependencies:
       - package: ProjectGoKit
       - target: StrideShared

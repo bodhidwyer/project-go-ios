@@ -6,6 +6,11 @@ import WidgetKit
 
 /// The widget extension: a small Home Screen widget and the walk Live
 /// Activity (Lock Screen + Dynamic Island).
+/// Pulls in OpenStrideIntent from the shared framework (see StrideSharedIntents).
+struct StrideWidgetIntents: AppIntentsPackage {
+    static var includedPackages: [any AppIntentsPackage.Type] { [StrideSharedIntents.self] }
+}
+
 @main
 struct StrideWidgetBundle: WidgetBundle {
     var body: some Widget {

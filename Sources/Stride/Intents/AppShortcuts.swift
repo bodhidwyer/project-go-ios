@@ -2,6 +2,11 @@ import AppIntents
 import StrideShared
 import ProjectGoKit
 
+/// Pulls in OpenStrideIntent from the shared framework (see StrideSharedIntents).
+struct StrideAppIntents: AppIntentsPackage {
+    static var includedPackages: [any AppIntentsPackage.Type] { [StrideSharedIntents.self] }
+}
+
 /// "How many steps have I done?" Answers from Apple Health when it can,
 /// otherwise from the app's last update, and says which.
 struct StepsTodayIntent: AppIntent {

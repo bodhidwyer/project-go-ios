@@ -4,7 +4,7 @@ import Foundation
 /// it's declared. Tools > Capabilities shows this list in the app, and the
 /// README repeats it for App Store Connect.
 ///
-/// Team ID 7TP2M7648L. Bundle IDs:
+/// Bundle IDs (the team comes from the signing step, not from code):
 ///   app     dev.projectgo.stride
 ///   widget  dev.projectgo.stride.widgets
 ///   share   dev.projectgo.stride.share
@@ -109,7 +109,7 @@ enum Capability: String, CaseIterable, Identifiable, Sendable {
     /// and the capability is enabled on the App ID (not with a free Apple ID).
     var needsPaidTeam: Bool {
         switch self {
-        case .pushNotifications, .inAppPurchase, .nfcTagReading, .weatherKit, .appGroups: true
+        case .pushNotifications, .inAppPurchase, .nfcTagReading, .weatherKit: true
         default: false
         }
     }

@@ -2,8 +2,8 @@
 
 A native iPhone app for walking, water, sleep and recovery, built on Apple Health. It also uses most of the iPhone's hardware and system features: notifications, purchases, maps, the camera and photos, Face ID, Siri, a widget, a Live Activity, Bluetooth, NFC, on-device machine learning and AR.
 
-- Team ID: `7TP2M7648L`
-- Bundle IDs: `dev.projectgo.stride` (app), `dev.projectgo.stride.widgets` (widget and Live Activity), `dev.projectgo.stride.share` (share extension)
+- Team: your paid Apple Developer team. The Team ID never goes in this public repo; xtool gets it from `xtool auth login`, and the App Store build reads it from the `APPLE_TEAM_ID` GitHub secret.
+- Bundle IDs: `dev.projectgo.stride` (app), `dev.projectgo.stride.widgets` (widget and Live Activity), `dev.projectgo.stride.share` (share extension). The Xcode build adds `dev.projectgo.stride.healthwidgets` (the larger Health widgets), `dev.projectgo.stride.watchkitapp` and `dev.projectgo.stride.watchkitapp.complications`.
 - App Group: `group.dev.projectgo.stride`
 - Minimum iOS 26 (the app is built on Liquid Glass). Built with the iOS 27.1 SDK.
 
@@ -52,9 +52,9 @@ Each feature lives in `Sources/Stride/Features/<Name>/` behind a protocol, so sc
 
 | Feature | Where in the app | Code | Protocol |
 |---|---|---|---|
-| Onboarding: welcome, goals, Apple Health, notifications and location | First launch | `Features/Onboarding` | – |
-| Tab bar + navigation stacks: Today, Trends, Tools, AR, You, Coach | Everywhere | `Features/Root` | – |
-| Dark and light mode | You > Appearance | `DesignSystem/Theme.swift` | – |
+| Onboarding: welcome, goals, Apple Health, notifications and location | First launch | `Features/Onboarding` | none |
+| Tab bar + navigation stacks: Today, Trends, Tools, AR, You, Coach | Everywhere | `Features/Root` | none |
+| Dark and light mode | You > Appearance | `DesignSystem/Theme.swift` | none |
 | HealthKit (unchanged from before) | Today, Trends | `Data/HealthKit` | `HealthDataProviding` |
 | Push notifications: APNs registration at launch, test notification | Tools > Notifications | `Features/Notifications` | `NotificationServicing` |
 | In-App Purchase (StoreKit 2): non-consumable `dev.projectgo.stride.supporter` | Tools > Stride Supporter | `Features/Store` | `PurchaseServicing` |
@@ -64,19 +64,19 @@ Each feature lives in `Sources/Stride/Features/<Name>/` behind a protocol, so sc
 | Photo library: browse and pick | Tools > Photo library | `Features/Photos` | `PhotoLibraryServicing` |
 | Face ID / Touch ID lock on a Settings section | You > Private | `Features/Security` | `BiometricAuthenticating` |
 | Keychain storage | You > Private, coach API key | `Features/Security`, `Data/Coach/KeychainStore.swift` | `KeychainStoring` |
-| App Intents / Siri: Log Water, Steps Today, Step Streak, Open Stride | Siri, Shortcuts, Spotlight | `Intents`, `Sources/StrideShared/OpenStrideIntent.swift` | – |
-| Share extension: share text, links and images into Stride | Share sheet in other apps; Tools > Shared with Stride | `Sources/StrideShare` | – |
+| App Intents / Siri: Log Water, Steps Today, Step Streak, Open Stride | Siri, Shortcuts, Spotlight | `Intents`, `Sources/StrideShared/OpenStrideIntent.swift` | none |
+| Share extension: share text, links and images into Stride | Share sheet in other apps; Tools > Shared with Stride | `Sources/StrideShare` | none |
 | Live Activity: walk on the Lock Screen and in the Dynamic Island | Tools > Live Activity | `Features/LiveActivity`, `Sources/StrideWidgets` | `LiveActivityControlling` |
-| Widget: small, today's steps and water; tap opens the app | Home Screen | `Sources/StrideWidgets` | – |
+| Widget: small, today's steps and water; tap opens the app | Home Screen | `Sources/StrideWidgets` | none |
 | Bluetooth LE scan (list only) | Tools > Bluetooth devices | `Features/Bluetooth` | `BluetoothScanning` |
 | NFC: read NDEF tags, show the payload | Tools > Read an NFC tag | `Features/NFC` | `NFCReading` |
 | Core ML / Vision image classification, on device | Tools > What's in this photo? | `Features/ML` | `ImageClassifying` |
-| ARKit + RealityKit: tap to place a 3D object | AR tab | `Features/AR` | – |
-| Capability list | Tools > Capabilities | `Configuration/Capabilities.swift` | – |
+| ARKit + RealityKit: tap to place a 3D object | AR tab | `Features/AR` | none |
+| Capability list | Tools > Capabilities | `Configuration/Capabilities.swift` | none |
 
 ## App Store Connect: capabilities to enable
 
-Enable these on each App ID in Certificates, Identifiers & Profiles (team `7TP2M7648L`). Items marked **paid** don't work with a free Apple ID; the code is there and works once the app is signed with your team.
+Enable these on each App ID in Certificates, Identifiers & Profiles. Items marked **paid** don't work with a free Apple ID; the code is there and works once the app is signed with your team. Step-by-step setup for the first upload is in [`docs/engineering/App Store release.md`](docs/engineering/App%20Store%20release.md).
 
 ### `dev.projectgo.stride` (the app)
 
@@ -84,7 +84,7 @@ Enable these on each App ID in Certificates, Identifiers & Profiles (team `7TP2M
 |---|---|---|
 | HealthKit | `com.apple.developer.healthkit`, `com.apple.developer.healthkit.access` | |
 | Push Notifications | `aps-environment` (`development` in `Stride.entitlements`, `production` in `Stride.release.entitlements`) | paid |
-| App Groups | `com.apple.security.application-groups` = `group.dev.projectgo.stride` | paid |
+| App Groups | `com.apple.security.application-groups` = `group.dev.projectgo.stride` | |
 | NFC Tag Reading | `com.apple.developer.nfc.readersession.formats` = `NDEF` | paid |
 | WeatherKit | `com.apple.developer.weatherkit` (also enable WeatherKit under App Services) | paid |
 | In-App Purchase | no entitlement; on by default. Create the non-consumable `dev.projectgo.stride.supporter` in App Store Connect > Monetization | paid |
@@ -93,7 +93,7 @@ Enable these on each App ID in Certificates, Identifiers & Profiles (team `7TP2M
 | Siri / App Intents | none needed | |
 | Keychain, Face ID, camera, photos, location, Bluetooth, Core ML, ARKit | usage strings only (Info.plist) | |
 
-### `dev.projectgo.stride.widgets` and `dev.projectgo.stride.share`
+### `dev.projectgo.stride.widgets`, `.share`, `.healthwidgets`, `.watchkitapp` and `.watchkitapp.complications`
 
 | Capability | Entitlement |
 |---|---|
@@ -110,14 +110,18 @@ Enable these on each App ID in Certificates, Identifiers & Profiles (team `7TP2M
 
 ## App Store builds
 
+TestFlight and App Store uploads come from GitHub Actions, because only Xcode can sign for distribution, compile the asset catalog icon and process the App Intents metadata. Once the four secrets in the release guide are set:
+
 ```bash
-~/run.sh --ipa     # xtool/Stride.ipa, Release, aps-environment = production
+gh workflow run ios.yml --ref main -f testflight=true
 ```
 
-What's left between that `.ipa` and an upload, as of this branch:
+That runs the tests, archives the Xcode build (app, both extensions, the Health widgets and the Watch app), stamps the build number from the run number and uploads it to App Store Connect. Xcode switches push to the production environment itself when it signs for the App Store, so the archive uses the same `Stride.entitlements` as everything else. The API key is written to the runner's temp folder only for that job and deleted at the end.
 
-1. **Signing for distribution.** xtool signs with development certificates for installing on your phone. An App Store upload needs an Apple Distribution certificate and an App Store provisioning profile, then Transporter or `xcrun altool` (both Mac-only). The reliable route is the Mac build in GitHub Actions (`project.yml`), which uses the same sources, `Info.plist` and `Stride.entitlements`.
-2. **Asset catalog icon.** App Store validation wants the icon in a compiled asset catalog (`Assets.car` with `CFBundleIconName`). xtool can't compile asset catalogs on Linux, so the xtool `.ipa` carries `AppIcon.png` only. The Xcode build uses `Resources/Assets.xcassets`, which has the Stride icon.
+`~/run.sh --ipa` still makes a Release `.ipa` on Linux, which is handy for checking what's inside, but it isn't the upload route:
+
+1. **Signing.** xtool signs with development certificates only. An App Store upload needs an Apple Distribution certificate and an App Store profile.
+2. **Asset catalog icon.** App Store validation wants the icon in a compiled asset catalog (`Assets.car` with `CFBundleIconName`). xtool can't compile asset catalogs on Linux, so its `.ipa` carries `AppIcon.png` only. The Xcode build uses `Resources/Assets.xcassets`.
 3. **Extensions in Release.** xtool 2.0.0-beta.2's Release strip step crashes on the widget and share extensions (llvm-objcopy). When that happens, `run.sh --ipa` builds the app without them and says so. Debug builds (`xtool dev`) include both extensions.
 
 ## Icon and branding
@@ -134,23 +138,23 @@ What's left between that `.ipa` and an upload, as of this branch:
 ├── Package.swift              products: Stride (app), StrideWidgets, StrideShare
 ├── xtool.yml                  bundle IDs, Info.plists, entitlements, icon, resources
 ├── Info.plist                 app Info.plist keys (merged with xtool's defaults)
-├── Stride.entitlements         development entitlements (xtool dev)
+├── Stride.entitlements        development entitlements (xtool dev)
 ├── Stride.release.entitlements production push (run.sh --ipa)
 ├── Extensions/                Info.plist and entitlements for the two extensions
 ├── run.sh                     attach the iPhone, build and install; --ipa for release
 ├── Sources/
-│   ├── Stride/                 the app (@main in StrideApp.swift)
+│   ├── Stride/                the app (@main in StrideApp.swift)
 │   │   ├── Configuration/     AppConfiguration.swift, Capabilities.swift
 │   │   ├── Data/              HealthKit, stores, coach, reminders, widget bridge
 │   │   ├── DesignSystem/      theme, type, motion, Liquid Glass
 │   │   ├── Features/          one folder per feature (see table above)
 │   │   └── Intents/           Siri and Shortcuts
-│   ├── StrideShared/           App Group store, widget state, Live Activity attributes, Open Stride intent
-│   ├── StrideWidgets/          widget + Live Activity extension
-│   └── StrideShare/            share extension
+│   ├── StrideShared/          App Group store, widget state, Live Activity attributes, Open Stride intent
+│   ├── StrideWidgets/         widget + Live Activity extension
+│   └── StrideShare/           share extension
 ├── Packages/ProjectGoKit/     scores, goals, streaks and plans (Foundation only, own tests)
-├── Resources/Stride/           icon sizes, launch logo, privacy manifest, logo SVGs
-├── Tests/StrideTests/          protocol tests with fakes
+├── Resources/Stride/          icon sizes, launch logo, privacy manifest, logo SVGs
+├── Tests/StrideTests/         protocol tests with fakes
 ├── Tests/AppTests/            app tests (Xcode)
 ├── Watch/, WatchWidgets/, Widgets/   Watch app and Xcode widgets (GitHub Actions)
 ├── project.yml                XcodeGen spec for the Mac build
@@ -162,7 +166,7 @@ What's left between that `.ipa` and an upload, as of this branch:
 - **Core ML model.** The classifier uses Vision's built-in image classifier, which is a Core ML model that ships with iOS. A custom `.mlmodel` has to be compiled to `.mlmodelc` with Xcode's `coremlc`, which doesn't run on Linux. Compile one on a Mac (`xcrun coremlcompiler compile Model.mlmodel .`), name it `StrideClassifier.mlmodelc`, add it to `resources:` in `xtool.yml`, and `VisionImageClassifier` uses it instead.
 - **Siri phrases.** App Intents need a metadata step that only Xcode runs, so Siri phrases may not appear in xtool builds; the widget's tap-to-open uses `widgetURL` too, so it works either way.
 - **Simulator.** NFC, Bluetooth, the camera, AR and push need a real iPhone.
-- **Free Apple ID.** HealthKit, location, camera, photos, Face ID, Bluetooth, AR and ML work. Push, purchases, NFC, WeatherKit and App Groups (the widget's numbers and the share extension's inbox) need the paid team.
+- **Free Apple ID.** HealthKit, App Groups (so the widget and share extension), location, camera, photos, Face ID, Bluetooth, AR and ML work. Push, purchases, NFC and WeatherKit need the paid team. WeatherKit also has to be ticked by hand under App Services on the App ID, because xtool doesn't map that entitlement.
 
 ## Building on a Mac
 
