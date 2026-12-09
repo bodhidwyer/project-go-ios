@@ -29,3 +29,7 @@ Owner asked for the app to become **Pulse**, App Store-ready, with a long list o
 - Xcode build from `project.yml` (new `PulseShared` framework target, repo-root Info.plist/entitlements) not run on a Mac yet.
 - `Tests/PulseTests` not run (needs a Mac).
 - App Store upload still needs distribution signing and an asset-catalog icon (Assets.car), both Mac steps.
+
+## Renamed to Stride (same day)
+
+The owner renamed the app to **Stride** right after asking for Pulse. Everything above now reads Stride: modules `Stride`, `StrideShared`, `StrideWidgets`, `StrideShare`; bundle IDs `dev.projectgo.stride`, `.widgets`, `.share`; App Group `group.dev.projectgo.stride`; URL scheme `stride://`; product `dev.projectgo.stride.supporter`; `Stride.entitlements`; `Resources/Stride`. Branch `feature/stride`. Debug xtool build passes after the rename.

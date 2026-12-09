@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Pulse: build the app and install it on your iPhone from Ubuntu (WSL).
+# Stride: build the app and install it on your iPhone from Ubuntu (WSL).
 #
 # EVERY TIME
 #   1. Plug the iPhone in with a cable and unlock it.
@@ -26,7 +26,7 @@
 # OPTIONS
 #   --release   build in Release mode (faster, no sample-data switch)
 #   --ipa       build an App Store .ipa (Release, production push
-#               entitlements) into xtool/Pulse.ipa. No iPhone needed.
+#               entitlements) into xtool/Stride.ipa. No iPhone needed.
 #   --check     run the checks, then stop before building
 #   --no-pull   build the code as it is, without updating it first
 #   --help      show this text
@@ -214,7 +214,7 @@ Or point at it: XCODE_XIP=/path/to/Xcode_27.1.xip ~/run.sh"
     local version
     if version="$(installed_sdk_version)"; then
         if (( ${version%%.*} < MIN_SDK_MAJOR )); then
-            fail "The installed SDK is iOS $version, but Pulse needs Xcode 27's (iOS $MIN_SDK_MAJOR).
+            fail "The installed SDK is iOS $version, but Stride needs Xcode 27's (iOS $MIN_SDK_MAJOR).
 Download Xcode 27.1's .xip, then run: xtool sdk install /path/to/Xcode_27.1.xip"
         fi
         ok "iOS $version SDK"
@@ -350,7 +350,7 @@ update_code() {
 }
 
 build_and_install() {
-    step "Building and installing Pulse ($configuration)"
+    step "Building and installing Stride ($configuration)"
     note "Keep the iPhone unlocked. If it asks \"Trust This Computer?\", tap Trust."
     local dev=(xtool dev)
     [[ "$configuration" == "release" ]] && dev+=(--configuration release)
@@ -398,7 +398,7 @@ explain_failure() {
 # xtool's release strip step calls llvm-objcopy, which the Swift toolchain
 # ships but swiftly doesn't put on PATH.
 expose_llvm_tools() {
-    local location bin tools="$HOME/.local/share/pulse-tools"
+    local location bin tools="$HOME/.local/share/stride-tools"
     location="$(swiftly use --print-location 2>/dev/null || true)"
     bin="$location/usr/bin"
     [[ -x "$bin/llvm-objcopy" ]] || return 0
@@ -411,27 +411,27 @@ expose_llvm_tools() {
 # Release .ipa with aps-environment = production. xtool.yml is swapped for
 # the build and put back afterwards, even if the build fails.
 build_ipa() {
-    step "Building Pulse.ipa (release)"
+    step "Building Stride.ipa (release)"
     cd "$PROJECT_DIR"
     expose_llvm_tools
     cp xtool.yml xtool.yml.run-backup
     trap 'mv -f "$PROJECT_DIR/xtool.yml.run-backup" "$PROJECT_DIR/xtool.yml"' EXIT
-    sed -i 's|^entitlementsPath: Pulse.entitlements|entitlementsPath: Pulse.release.entitlements|' xtool.yml
+    sed -i 's|^entitlementsPath: Stride.entitlements|entitlementsPath: Stride.release.entitlements|' xtool.yml
     local log
-    log="$(mktemp -t pulse-ipa.XXXXXX)"
+    log="$(mktemp -t stride-ipa.XXXXXX)"
     if xtool dev build --configuration release --ipa 2>&1 | tee "$log"; then
-        ok "Wrote $PROJECT_DIR/xtool/Pulse.ipa"
+        ok "Wrote $PROJECT_DIR/xtool/Stride.ipa"
     elif grep -q 'appex.*strip\|strip.*appex' "$log"; then
         # Known xtool 2.0 beta issue: llvm-objcopy crashes stripping app
         # extensions in Release. Build the app alone so there's still an ipa.
         note "xtool couldn't strip the widget and share extensions (an xtool beta bug)."
-        note "Building Pulse.ipa without them. Use the Mac build (project.yml) for a full App Store upload."
+        note "Building Stride.ipa without them. Use the Mac build (project.yml) for a full App Store upload."
         python3 - <<'EOF'
 s = open("xtool.yml").read()
 open("xtool.yml", "w").write(s.split("extensions:")[0])
 EOF
         xtool dev build --configuration release --ipa || fail "The release build failed. Send the error above to Claude."
-        ok "Wrote $PROJECT_DIR/xtool/Pulse.ipa (app only, no extensions)"
+        ok "Wrote $PROJECT_DIR/xtool/Stride.ipa (app only, no extensions)"
     else
         rm -f "$log"
         fail "The release build failed. Send the error above to Claude."
@@ -443,7 +443,7 @@ EOF
 
 # ---------------------------------------------------------------- main ----
 
-printf '%sPulse -> iPhone%s  (%s)\n' "$bold" "$reset" "$PROJECT_DIR"
+printf '%sStride -> iPhone%s  (%s)\n' "$bold" "$reset" "$PROJECT_DIR"
 check_swift
 check_xtool
 check_sdk
@@ -464,5 +464,5 @@ if $check_only; then
 fi
 
 build_and_install
-printf '\n%sDone.%s Pulse is on your iPhone.\n' "$green" "$reset"
+printf '\n%sDone.%s Stride is on your iPhone.\n' "$green" "$reset"
 echo "With a free Apple ID the app stops opening after 7 days. Run ~/run.sh again to renew it."

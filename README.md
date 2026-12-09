@@ -1,10 +1,10 @@
-# Pulse
+# Stride
 
 A native iPhone app for walking, water, sleep and recovery, built on Apple Health. It also uses most of the iPhone's hardware and system features: notifications, purchases, maps, the camera and photos, Face ID, Siri, a widget, a Live Activity, Bluetooth, NFC, on-device machine learning and AR.
 
 - Team ID: `7TP2M7648L`
-- Bundle IDs: `dev.projectgo.pulse` (app), `dev.projectgo.pulse.widgets` (widget and Live Activity), `dev.projectgo.pulse.share` (share extension)
-- App Group: `group.dev.projectgo.pulse`
+- Bundle IDs: `dev.projectgo.stride` (app), `dev.projectgo.stride.widgets` (widget and Live Activity), `dev.projectgo.stride.share` (share extension)
+- App Group: `group.dev.projectgo.stride`
 - Minimum iOS 26 (the app is built on Liquid Glass). Built with the iOS 27.1 SDK.
 
 ## Put it on your iPhone (Windows 11 + WSL, no Mac)
@@ -16,7 +16,7 @@ The repo is a standard Swift package, so [xtool](https://github.com/xtool-org/xt
 1. Plug the iPhone in with a cable and unlock it.
 2. Open Ubuntu and run `~/run.sh`.
 
-`run.sh` shares the iPhone with WSL through usbipd, starts usbmuxd, pulls the latest code and runs `xtool dev`, which builds the app and both extensions, installs them and opens Pulse. If it can't reach Windows from WSL, it prints the PowerShell commands to attach the phone by hand:
+`run.sh` shares the iPhone with WSL through usbipd, starts usbmuxd, pulls the latest code and runs `xtool dev`, which builds the app and both extensions, installs them and opens Stride. If it can't reach Windows from WSL, it prints the PowerShell commands to attach the phone by hand:
 
 ```powershell
 usbipd list                          # admin PowerShell; note the Apple device's BUSID
@@ -30,7 +30,7 @@ Options:
 |---|---|
 | `~/run.sh` | Debug build, install and run |
 | `~/run.sh --release` | Release build, install and run (no sample-data switch) |
-| `~/run.sh --ipa` | Release `.ipa` with production push entitlements, written to `xtool/Pulse.ipa`. No iPhone needed |
+| `~/run.sh --ipa` | Release `.ipa` with production push entitlements, written to `xtool/Stride.ipa`. No iPhone needed |
 | `~/run.sh --check` | Run the checks without building |
 | `~/run.sh --no-pull` | Don't update the code first |
 
@@ -39,7 +39,7 @@ Options:
 In Ubuntu:
 
 ```bash
-git clone -b feature/pulse https://github.com/bodhidwyer/project-go-ios.git ~/ProjectGo/ProjectGo
+git clone -b feature/stride https://github.com/bodhidwyer/project-go-ios.git ~/ProjectGo/ProjectGo
 ln -sf ~/ProjectGo/ProjectGo/run.sh ~/run.sh
 ~/run.sh
 ```
@@ -48,7 +48,7 @@ The first run checks Swift 6.4, usbmuxd, xtool, the iOS SDK (from Xcode 27.1's `
 
 ## Features
 
-Each feature lives in `Sources/Pulse/Features/<Name>/` behind a protocol, so screens get it from `FeatureServices` (`Features/Tools/FeatureServices.swift`) and tests can pass fakes (`Tests/PulseTests`).
+Each feature lives in `Sources/Stride/Features/<Name>/` behind a protocol, so screens get it from `FeatureServices` (`Features/Tools/FeatureServices.swift`) and tests can pass fakes (`Tests/StrideTests`).
 
 | Feature | Where in the app | Code | Protocol |
 |---|---|---|---|
@@ -57,17 +57,17 @@ Each feature lives in `Sources/Pulse/Features/<Name>/` behind a protocol, so scr
 | Dark and light mode | You > Appearance | `DesignSystem/Theme.swift` | – |
 | HealthKit (unchanged from before) | Today, Trends | `Data/HealthKit` | `HealthDataProviding` |
 | Push notifications: APNs registration at launch, test notification | Tools > Notifications | `Features/Notifications` | `NotificationServicing` |
-| In-App Purchase (StoreKit 2): non-consumable `dev.projectgo.pulse.supporter` | Tools > Pulse Supporter | `Features/Store` | `PurchaseServicing` |
+| In-App Purchase (StoreKit 2): non-consumable `dev.projectgo.stride.supporter` | Tools > Stride Supporter | `Features/Store` | `PurchaseServicing` |
 | Haptics: impact, notification and selection feedback | Every new screen | `Features/Haptics` | `HapticsServicing` |
 | Location + MapKit map, optional background tracking | Tools > Map and location | `Features/Location` | `LocationServicing` |
 | Camera (AVFoundation), save to Photos | Tools > Camera | `Features/Camera` | `CameraServicing` |
 | Photo library: browse and pick | Tools > Photo library | `Features/Photos` | `PhotoLibraryServicing` |
 | Face ID / Touch ID lock on a Settings section | You > Private | `Features/Security` | `BiometricAuthenticating` |
 | Keychain storage | You > Private, coach API key | `Features/Security`, `Data/Coach/KeychainStore.swift` | `KeychainStoring` |
-| App Intents / Siri: Log Water, Steps Today, Step Streak, Open Pulse | Siri, Shortcuts, Spotlight | `Intents`, `Sources/PulseShared/OpenPulseIntent.swift` | – |
-| Share extension: share text, links and images into Pulse | Share sheet in other apps; Tools > Shared with Pulse | `Sources/PulseShare` | – |
-| Live Activity: walk on the Lock Screen and in the Dynamic Island | Tools > Live Activity | `Features/LiveActivity`, `Sources/PulseWidgets` | `LiveActivityControlling` |
-| Widget: small, today's steps and water; tap opens the app | Home Screen | `Sources/PulseWidgets` | – |
+| App Intents / Siri: Log Water, Steps Today, Step Streak, Open Stride | Siri, Shortcuts, Spotlight | `Intents`, `Sources/StrideShared/OpenStrideIntent.swift` | – |
+| Share extension: share text, links and images into Stride | Share sheet in other apps; Tools > Shared with Stride | `Sources/StrideShare` | – |
+| Live Activity: walk on the Lock Screen and in the Dynamic Island | Tools > Live Activity | `Features/LiveActivity`, `Sources/StrideWidgets` | `LiveActivityControlling` |
+| Widget: small, today's steps and water; tap opens the app | Home Screen | `Sources/StrideWidgets` | – |
 | Bluetooth LE scan (list only) | Tools > Bluetooth devices | `Features/Bluetooth` | `BluetoothScanning` |
 | NFC: read NDEF tags, show the payload | Tools > Read an NFC tag | `Features/NFC` | `NFCReading` |
 | Core ML / Vision image classification, on device | Tools > What's in this photo? | `Features/ML` | `ImageClassifying` |
@@ -78,26 +78,26 @@ Each feature lives in `Sources/Pulse/Features/<Name>/` behind a protocol, so scr
 
 Enable these on each App ID in Certificates, Identifiers & Profiles (team `7TP2M7648L`). Items marked **paid** don't work with a free Apple ID; the code is there and works once the app is signed with your team.
 
-### `dev.projectgo.pulse` (the app)
+### `dev.projectgo.stride` (the app)
 
 | Capability | Entitlement / key | Paid only |
 |---|---|---|
 | HealthKit | `com.apple.developer.healthkit`, `com.apple.developer.healthkit.access` | |
-| Push Notifications | `aps-environment` (`development` in `Pulse.entitlements`, `production` in `Pulse.release.entitlements`) | paid |
-| App Groups | `com.apple.security.application-groups` = `group.dev.projectgo.pulse` | paid |
+| Push Notifications | `aps-environment` (`development` in `Stride.entitlements`, `production` in `Stride.release.entitlements`) | paid |
+| App Groups | `com.apple.security.application-groups` = `group.dev.projectgo.stride` | paid |
 | NFC Tag Reading | `com.apple.developer.nfc.readersession.formats` = `NDEF` | paid |
 | WeatherKit | `com.apple.developer.weatherkit` (also enable WeatherKit under App Services) | paid |
-| In-App Purchase | no entitlement; on by default. Create the non-consumable `dev.projectgo.pulse.supporter` in App Store Connect > Monetization | paid |
+| In-App Purchase | no entitlement; on by default. Create the non-consumable `dev.projectgo.stride.supporter` in App Store Connect > Monetization | paid |
 | Background Modes | `UIBackgroundModes`: `location`, `remote-notification` (Info.plist) | |
 | Live Activities | `NSSupportsLiveActivities` (Info.plist) | |
 | Siri / App Intents | none needed | |
 | Keychain, Face ID, camera, photos, location, Bluetooth, Core ML, ARKit | usage strings only (Info.plist) | |
 
-### `dev.projectgo.pulse.widgets` and `dev.projectgo.pulse.share`
+### `dev.projectgo.stride.widgets` and `dev.projectgo.stride.share`
 
 | Capability | Entitlement |
 |---|---|
-| App Groups | `com.apple.security.application-groups` = `group.dev.projectgo.pulse` |
+| App Groups | `com.apple.security.application-groups` = `group.dev.projectgo.stride` |
 
 ### Info.plist usage strings
 
@@ -105,52 +105,52 @@ Enable these on each App ID in Certificates, Identifiers & Profiles (team `7TP2M
 
 ### Privacy
 
-- `Resources/Pulse/PrivacyInfo.xcprivacy` is copied into the app. It declares no tracking; Health, Fitness and user content as collected only for app functionality and not linked to identity (they leave the device only when you use the coach with your own API key); and the UserDefaults and file-timestamp required-reason APIs.
+- `Resources/Stride/PrivacyInfo.xcprivacy` is copied into the app. It declares no tracking; Health, Fitness and user content as collected only for app functionality and not linked to identity (they leave the device only when you use the coach with your own API key); and the UserDefaults and file-timestamp required-reason APIs.
 - In App Store Connect's privacy questionnaire, answer the same: Health & Fitness and Other User Content, for App Functionality, not linked, not used for tracking.
 
 ## App Store builds
 
 ```bash
-~/run.sh --ipa     # xtool/Pulse.ipa, Release, aps-environment = production
+~/run.sh --ipa     # xtool/Stride.ipa, Release, aps-environment = production
 ```
 
 What's left between that `.ipa` and an upload, as of this branch:
 
-1. **Signing for distribution.** xtool signs with development certificates for installing on your phone. An App Store upload needs an Apple Distribution certificate and an App Store provisioning profile, then Transporter or `xcrun altool` (both Mac-only). The reliable route is the Mac build in GitHub Actions (`project.yml`), which uses the same sources, `Info.plist` and `Pulse.entitlements`.
-2. **Asset catalog icon.** App Store validation wants the icon in a compiled asset catalog (`Assets.car` with `CFBundleIconName`). xtool can't compile asset catalogs on Linux, so the xtool `.ipa` carries `AppIcon.png` only. The Xcode build uses `Resources/Assets.xcassets`, which has the Pulse icon.
+1. **Signing for distribution.** xtool signs with development certificates for installing on your phone. An App Store upload needs an Apple Distribution certificate and an App Store provisioning profile, then Transporter or `xcrun altool` (both Mac-only). The reliable route is the Mac build in GitHub Actions (`project.yml`), which uses the same sources, `Info.plist` and `Stride.entitlements`.
+2. **Asset catalog icon.** App Store validation wants the icon in a compiled asset catalog (`Assets.car` with `CFBundleIconName`). xtool can't compile asset catalogs on Linux, so the xtool `.ipa` carries `AppIcon.png` only. The Xcode build uses `Resources/Assets.xcassets`, which has the Stride icon.
 3. **Extensions in Release.** xtool 2.0.0-beta.2's Release strip step crashes on the widget and share extensions (llvm-objcopy). When that happens, `run.sh --ipa` builds the app without them and says so. Debug builds (`xtool dev`) include both extensions.
 
 ## Icon and branding
 
-- `Resources/Pulse/AppIcon.png` (1024 x 1024, opaque) is the white logo from the transparent SVG, flattened onto black. App Store icons can't have transparency, and iOS shows a transparent icon on black anyway. All other sizes are in `Resources/Pulse/AppIcon/`, and `Resources/Assets.xcassets/AppIcon.appiconset` has the same icon for the Xcode build. Regenerate them with `tools/icon/make-pulse-icons.py`.
-- In-app branding (onboarding, Tools, the Supporter screen) uses the non-transparent version, white on black, drawn from the SVG paths in `Sources/Pulse/Features/Branding/PulseLogo.swift`.
+- `Resources/Stride/AppIcon.png` (1024 x 1024, opaque) is the white logo from the transparent SVG, flattened onto black. App Store icons can't have transparency, and iOS shows a transparent icon on black anyway. All other sizes are in `Resources/Stride/AppIcon/`, and `Resources/Assets.xcassets/AppIcon.appiconset` has the same icon for the Xcode build. Regenerate them with `tools/icon/make-stride-icons.py`.
+- In-app branding (onboarding, Tools, the Supporter screen) uses the non-transparent version, white on black, drawn from the SVG paths in `Sources/Stride/Features/Branding/StrideLogo.swift`.
 - Splash screen: `LaunchLogo.png` (white on black) centred by `UILaunchScreen`.
-- Original vectors: `Resources/Pulse/Branding/PulseLogo-transparent.svg` and `PulseLogo-black.svg`.
+- Original vectors: `Resources/Stride/Branding/StrideLogo-transparent.svg` and `StrideLogo-black.svg`.
 
 ## Layout
 
 ```
 .
-├── Package.swift              products: Pulse (app), PulseWidgets, PulseShare
+├── Package.swift              products: Stride (app), StrideWidgets, StrideShare
 ├── xtool.yml                  bundle IDs, Info.plists, entitlements, icon, resources
 ├── Info.plist                 app Info.plist keys (merged with xtool's defaults)
-├── Pulse.entitlements         development entitlements (xtool dev)
-├── Pulse.release.entitlements production push (run.sh --ipa)
+├── Stride.entitlements         development entitlements (xtool dev)
+├── Stride.release.entitlements production push (run.sh --ipa)
 ├── Extensions/                Info.plist and entitlements for the two extensions
 ├── run.sh                     attach the iPhone, build and install; --ipa for release
 ├── Sources/
-│   ├── Pulse/                 the app (@main in PulseApp.swift)
+│   ├── Stride/                 the app (@main in StrideApp.swift)
 │   │   ├── Configuration/     AppConfiguration.swift, Capabilities.swift
 │   │   ├── Data/              HealthKit, stores, coach, reminders, widget bridge
 │   │   ├── DesignSystem/      theme, type, motion, Liquid Glass
 │   │   ├── Features/          one folder per feature (see table above)
 │   │   └── Intents/           Siri and Shortcuts
-│   ├── PulseShared/           App Group store, widget state, Live Activity attributes, Open Pulse intent
-│   ├── PulseWidgets/          widget + Live Activity extension
-│   └── PulseShare/            share extension
+│   ├── StrideShared/           App Group store, widget state, Live Activity attributes, Open Stride intent
+│   ├── StrideWidgets/          widget + Live Activity extension
+│   └── StrideShare/            share extension
 ├── Packages/ProjectGoKit/     scores, goals, streaks and plans (Foundation only, own tests)
-├── Resources/Pulse/           icon sizes, launch logo, privacy manifest, logo SVGs
-├── Tests/PulseTests/          protocol tests with fakes
+├── Resources/Stride/           icon sizes, launch logo, privacy manifest, logo SVGs
+├── Tests/StrideTests/          protocol tests with fakes
 ├── Tests/AppTests/            app tests (Xcode)
 ├── Watch/, WatchWidgets/, Widgets/   Watch app and Xcode widgets (GitHub Actions)
 ├── project.yml                XcodeGen spec for the Mac build
@@ -159,7 +159,7 @@ What's left between that `.ipa` and an upload, as of this branch:
 
 ## Notes
 
-- **Core ML model.** The classifier uses Vision's built-in image classifier, which is a Core ML model that ships with iOS. A custom `.mlmodel` has to be compiled to `.mlmodelc` with Xcode's `coremlc`, which doesn't run on Linux. Compile one on a Mac (`xcrun coremlcompiler compile Model.mlmodel .`), name it `PulseClassifier.mlmodelc`, add it to `resources:` in `xtool.yml`, and `VisionImageClassifier` uses it instead.
+- **Core ML model.** The classifier uses Vision's built-in image classifier, which is a Core ML model that ships with iOS. A custom `.mlmodel` has to be compiled to `.mlmodelc` with Xcode's `coremlc`, which doesn't run on Linux. Compile one on a Mac (`xcrun coremlcompiler compile Model.mlmodel .`), name it `StrideClassifier.mlmodelc`, add it to `resources:` in `xtool.yml`, and `VisionImageClassifier` uses it instead.
 - **Siri phrases.** App Intents need a metadata step that only Xcode runs, so Siri phrases may not appear in xtool builds; the widget's tap-to-open uses `widgetURL` too, so it works either way.
 - **Simulator.** NFC, Bluetooth, the camera, AR and push need a real iPhone.
 - **Free Apple ID.** HealthKit, location, camera, photos, Face ID, Bluetooth, AR and ML work. Push, purchases, NFC, WeatherKit and App Groups (the widget's numbers and the share extension's inbox) need the paid team.

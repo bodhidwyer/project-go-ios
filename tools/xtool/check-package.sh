@@ -24,14 +24,14 @@ if found="$(find Sources Packages/ProjectGoKit/Sources \( -name '*.xcassets' -o 
     echo "$found"
 fi
 
-for file in Package.swift xtool.yml Info.plist Pulse.entitlements run.sh; do
+for file in Package.swift xtool.yml Info.plist Stride.entitlements run.sh; do
     [[ -f "$file" ]] || problem "Missing $file"
 done
 icon="$(sed -n 's/^iconPath:[[:space:]]*//p' xtool.yml)"
 [[ -n "$icon" && -f "$icon" ]] || problem "xtool.yml iconPath '$icon' doesn't exist"
 grep -q 'NSHealthShareUsageDescription' Info.plist || problem "Info.plist lacks NSHealthShareUsageDescription"
 grep -q 'NSHealthUpdateUsageDescription' Info.plist || problem "Info.plist lacks NSHealthUpdateUsageDescription"
-grep -q "com.apple.developer.healthkit" Pulse.entitlements || problem "Pulse.entitlements lacks HealthKit"
+grep -q "com.apple.developer.healthkit" Stride.entitlements || problem "Stride.entitlements lacks HealthKit"
 if git ls-files | grep -qE '\.(xcodeproj|xcworkspace)/'; then
     problem "An .xcodeproj or .xcworkspace is checked in; the package must stand alone"
 fi

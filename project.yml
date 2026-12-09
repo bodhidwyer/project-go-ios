@@ -23,39 +23,39 @@ packages:
   ProjectGoKit:
     path: Packages/ProjectGoKit
 targets:
-  # Shared by the app and the xtool extensions (Sources/PulseShared).
-  PulseShared:
+  # Shared by the app and the xtool extensions (Sources/StrideShared).
+  StrideShared:
     type: framework
     platform: iOS
     sources:
-      - path: Sources/PulseShared
+      - path: Sources/StrideShared
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.pulse.shared
+        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.stride.shared
         GENERATE_INFOPLIST_FILE: YES
         SKIP_INSTALL: YES
   ProjectGo:
     type: application
     platform: iOS
     sources:
-      - path: Sources/Pulse
+      - path: Sources/Stride
       - path: Resources
     dependencies:
       - package: ProjectGoKit
-      - target: PulseShared
+      - target: StrideShared
       - sdk: HealthKit.framework
       - target: ProjectGoWidgets
       - target: ProjectGoWatch
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.pulse
-        PG_DISPLAY_NAME: "Pulse"
-        PG_APP_GROUP: group.dev.projectgo.pulse
+        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.stride
+        PG_DISPLAY_NAME: "Stride"
+        PG_APP_GROUP: group.dev.projectgo.stride
         # One Info.plist and one entitlements file for both builds: the
         # repo-root files xtool uses, merged with Xcode's generated keys.
         INFOPLIST_FILE: Info.plist
         GENERATE_INFOPLIST_FILE: YES
-        CODE_SIGN_ENTITLEMENTS: Pulse.entitlements
+        CODE_SIGN_ENTITLEMENTS: Stride.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: "1"
@@ -64,15 +64,15 @@ targets:
     platform: iOS
     sources:
       - path: Widgets
-      - path: Sources/Pulse/Shared
+      - path: Sources/Stride/Shared
       # Design system pieces shared with the app. Listed file by file so the
       # extension never pulls in UIKit-only code such as Haptics.
-      - path: Sources/Pulse/DesignSystem/Theme.swift
-      - path: Sources/Pulse/DesignSystem/Tokens.swift
-      - path: Sources/Pulse/Components/TrackBar.swift
-      - path: Sources/Pulse/Components/ScoreRing.swift
-      - path: Sources/Pulse/Components/VolumeFormat.swift
-      - path: Sources/Pulse/Configuration/AppConfiguration.swift
+      - path: Sources/Stride/DesignSystem/Theme.swift
+      - path: Sources/Stride/DesignSystem/Tokens.swift
+      - path: Sources/Stride/Components/TrackBar.swift
+      - path: Sources/Stride/Components/ScoreRing.swift
+      - path: Sources/Stride/Components/VolumeFormat.swift
+      - path: Sources/Stride/Configuration/AppConfiguration.swift
     dependencies:
       - package: ProjectGoKit
       - sdk: HealthKit.framework
@@ -84,7 +84,7 @@ targets:
         CFBundleDisplayName: $(PG_DISPLAY_NAME)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
-        NSHealthShareUsageDescription: "Pulse widgets read today's steps from Apple Health to show your progress. Nothing leaves your device."
+        NSHealthShareUsageDescription: "Stride widgets read today's steps from Apple Health to show your progress. Nothing leaves your device."
     entitlements:
       path: Widgets/ProjectGoWidgets.entitlements
       properties:
@@ -93,9 +93,9 @@ targets:
         com.apple.security.application-groups: [$(PG_APP_GROUP)]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.pulse.widgets
-        PG_DISPLAY_NAME: "Pulse"
-        PG_APP_GROUP: group.dev.projectgo.pulse
+        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.stride.widgets
+        PG_DISPLAY_NAME: "Stride"
+        PG_APP_GROUP: group.dev.projectgo.stride
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
   ProjectGoWatch:
@@ -103,14 +103,14 @@ targets:
     platform: watchOS
     sources:
       - path: Watch
-      - path: Sources/Pulse/WatchShared
+      - path: Sources/Stride/WatchShared
       - path: WatchResources
-      - path: Sources/Pulse/DesignSystem/Theme.swift
-      - path: Sources/Pulse/DesignSystem/Tokens.swift
-      - path: Sources/Pulse/Components/TrackBar.swift
-      - path: Sources/Pulse/Components/ScoreRing.swift
-      - path: Sources/Pulse/Components/VolumeFormat.swift
-      - path: Sources/Pulse/Configuration/AppConfiguration.swift
+      - path: Sources/Stride/DesignSystem/Theme.swift
+      - path: Sources/Stride/DesignSystem/Tokens.swift
+      - path: Sources/Stride/Components/TrackBar.swift
+      - path: Sources/Stride/Components/ScoreRing.swift
+      - path: Sources/Stride/Components/VolumeFormat.swift
+      - path: Sources/Stride/Configuration/AppConfiguration.swift
     dependencies:
       - package: ProjectGoKit
       - sdk: HealthKit.framework
@@ -120,9 +120,9 @@ targets:
       properties:
         CFBundleDisplayName: $(PG_DISPLAY_NAME)
         WKApplication: true
-        WKCompanionAppBundleIdentifier: dev.projectgo.pulse
-        NSHealthShareUsageDescription: "Pulse reads your steps and water from Apple Health to show today's progress."
-        NSHealthUpdateUsageDescription: "Pulse saves the water you log on your Watch to Apple Health."
+        WKCompanionAppBundleIdentifier: dev.projectgo.stride
+        NSHealthShareUsageDescription: "Stride reads your steps and water from Apple Health to show today's progress."
+        NSHealthUpdateUsageDescription: "Stride saves the water you log on your Watch to Apple Health."
     entitlements:
       path: Watch/ProjectGoWatch.entitlements
       properties:
@@ -131,20 +131,20 @@ targets:
         com.apple.security.application-groups: [$(PG_APP_GROUP)]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.pulse.watchkitapp
+        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.stride.watchkitapp
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        PG_DISPLAY_NAME: "Pulse"
-        PG_APP_GROUP: group.dev.projectgo.pulse
+        PG_DISPLAY_NAME: "Stride"
+        PG_APP_GROUP: group.dev.projectgo.stride
         SKIP_INSTALL: YES
   ProjectGoComplications:
     type: app-extension
     platform: watchOS
     sources:
       - path: WatchWidgets
-      - path: Sources/Pulse/WatchShared
-      - path: Sources/Pulse/Shared/TodayStepsReader.swift
-      - path: Sources/Pulse/DesignSystem/Theme.swift
-      - path: Sources/Pulse/Configuration/AppConfiguration.swift
+      - path: Sources/Stride/WatchShared
+      - path: Sources/Stride/Shared/TodayStepsReader.swift
+      - path: Sources/Stride/DesignSystem/Theme.swift
+      - path: Sources/Stride/Configuration/AppConfiguration.swift
     dependencies:
       - package: ProjectGoKit
       - sdk: HealthKit.framework
@@ -156,7 +156,7 @@ targets:
         CFBundleDisplayName: $(PG_DISPLAY_NAME)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
-        NSHealthShareUsageDescription: "Pulse complications read today's steps and water from Apple Health."
+        NSHealthShareUsageDescription: "Stride complications read today's steps and water from Apple Health."
     entitlements:
       path: WatchWidgets/ProjectGoComplications.entitlements
       properties:
@@ -165,9 +165,9 @@ targets:
         com.apple.security.application-groups: [$(PG_APP_GROUP)]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.pulse.watchkitapp.complications
-        PG_DISPLAY_NAME: "Pulse"
-        PG_APP_GROUP: group.dev.projectgo.pulse
+        PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.stride.watchkitapp.complications
+        PG_DISPLAY_NAME: "Stride"
+        PG_APP_GROUP: group.dev.projectgo.stride
         SKIP_INSTALL: YES
   ProjectGoTests:
     type: bundle.unit-test

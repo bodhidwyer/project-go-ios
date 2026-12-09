@@ -4,9 +4,9 @@
 <dict>
 	<!-- Name -->
 	<key>CFBundleDisplayName</key>
-	<string>Pulse</string>
+	<string>Stride</string>
 	<key>CFBundleName</key>
-	<string>Pulse</string>
+	<string>Stride</string>
 	<key>CFBundleShortVersionString</key>
 	<string>1.0.0</string>
 	<key>CFBundleVersion</key>
@@ -49,10 +49,10 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>dev.projectgo.pulse</string>
+			<string>dev.projectgo.stride</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>pulse</string>
+				<string>stride</string>
 			</array>
 		</dict>
 	</array>
@@ -68,24 +68,24 @@
 
 	<!-- Usage descriptions (shown in the permission prompts) -->
 	<key>NSHealthShareUsageDescription</key>
-	<string>Pulse reads your steps, distance, energy, floors, water, sleep, heart rate, resting heart rate, heart rate variability and date of birth from Apple Health to work out your activity, sleep, recovery and strain on this iPhone. Health data only leaves your device if you choose to share a summary with the coach.</string>
+	<string>Stride reads your steps, distance, energy, floors, water, sleep, heart rate, resting heart rate, heart rate variability and date of birth from Apple Health to work out your activity, sleep, recovery and strain on this iPhone. Health data only leaves your device if you choose to share a summary with the coach.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Pulse saves the water you log to Apple Health so your other health apps see it too.</string>
+	<string>Stride saves the water you log to Apple Health so your other health apps see it too.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Pulse uses your location to show where you are on the map and to find sunset times and the local forecast for walk suggestions.</string>
+	<string>Stride uses your location to show where you are on the map and to find sunset times and the local forecast for walk suggestions.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>If you turn on background walk tracking, Pulse keeps following your route while the screen is off. It's off unless you switch it on, and you can stop it any time.</string>
+	<string>If you turn on background walk tracking, Stride keeps following your route while the screen is off. It's off unless you switch it on, and you can stop it any time.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Pulse uses the camera to take photos and to place objects in the AR view.</string>
+	<string>Stride uses the camera to take photos and to place objects in the AR view.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Pulse shows your photos so you can pick one to view or to find out what's in it. Photos stay on your iPhone.</string>
+	<string>Stride shows your photos so you can pick one to view or to find out what's in it. Photos stay on your iPhone.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Pulse saves the photos you take with its camera to your library.</string>
+	<string>Stride saves the photos you take with its camera to your library.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Pulse uses Face ID to unlock your private settings.</string>
+	<string>Stride uses Face ID to unlock your private settings.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Pulse lists nearby Bluetooth devices when you scan for them. It doesn't connect to them.</string>
+	<string>Stride lists nearby Bluetooth devices when you scan for them. It doesn't connect to them.</string>
 	<key>NFCReaderUsageDescription</key>
-	<string>Pulse reads NFC tags you hold near your iPhone and shows what's on them.</string>
+	<string>Stride reads NFC tags you hold near your iPhone and shows what's on them.</string>
 </dict>
 </plist>
