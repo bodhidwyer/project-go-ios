@@ -195,7 +195,12 @@ check_sdk() {
     step "iOS SDK"
     # xtool 2 keeps its SDK in ~/.config/xtool and no longer registers it with
     # `swift sdk list`, so ask xtool (and fall back to SwiftPM for xtool 1).
-    if ! xtool sdk status 2>/dev/null | grep -qi 'is installed'         && ! swift sdk list 2>/dev/null | grep -qx 'darwin'; then
+    # Read the outputs first: with pipefail, `grep -q` closing the pipe early
+    # made the check fail and reinstall the SDK on every run.
+    local xtool_sdk swift_sdks
+    xtool_sdk="$(xtool sdk status 2>/dev/null || true)"
+    swift_sdks="$(swift sdk list 2>/dev/null || true)"
+    if ! grep -qi 'is installed' <<<"$xtool_sdk" && ! grep -qx 'darwin' <<<"$swift_sdks"; then
         note "The iOS SDK isn't installed yet. It comes from Xcode 27.1's .xip."
         local xip
         xip="${XCODE_XIP:-$(find_xcode_xip || true)}"
@@ -403,8 +408,28 @@ expose_llvm_tools() {
     bin="$location/usr/bin"
     [[ -x "$bin/llvm-objcopy" ]] || return 0
     mkdir -p "$tools"
-    ln -sf "$bin/llvm-objcopy" "$tools/llvm-objcopy"
-    ln -sf "$bin/llvm-objcopy" "$tools/llvm-strip"
+    rm -f "$tools/llvm-objcopy" "$tools/llvm-strip"
+    # llvm-objcopy (run as strip) crashes on the extensions' binaries in
+    # xtool 2.0's Release build. This wrapper strips when it can and
+    # otherwise keeps the binary unstripped (only a little bigger) instead of
+    # failing the whole build.
+    local wrapper
+    for wrapper in llvm-objcopy llvm-strip; do
+        cat > "$tools/$wrapper" <<EOF
+#!/usr/bin/env bash
+if (exec -a strip "$bin/llvm-objcopy" "\$@") 2>/dev/null; then exit 0; fi
+input="" output="" previous=""
+for arg in "\$@"; do
+    if [[ "\$previous" == "-o" ]]; then output="\$arg"
+    elif [[ "\$arg" != -* && -z "\$input" ]]; then input="\$arg"; fi
+    previous="\$arg"
+done
+[[ -n "\$input" ]] || exit 1
+[[ -z "\$output" || "\$output" == "\$input" ]] && exit 0
+cp -f "\$input" "\$output"
+EOF
+        chmod +x "$tools/$wrapper"
+    done
     export PATH="$tools:$PATH"
 }
 

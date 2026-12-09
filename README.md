@@ -122,7 +122,7 @@ That runs the tests, archives the Xcode build (app, both extensions, the Health 
 
 1. **Signing.** xtool signs with development certificates only. An App Store upload needs an Apple Distribution certificate and an App Store profile.
 2. **Asset catalog icon.** App Store validation wants the icon in a compiled asset catalog (`Assets.car` with `CFBundleIconName`). xtool can't compile asset catalogs on Linux, so its `.ipa` carries `AppIcon.png` only. The Xcode build uses `Resources/Assets.xcassets`.
-3. **Extensions in Release.** xtool 2.0.0-beta.2's Release strip step crashes on the widget and share extensions (llvm-objcopy). When that happens, `run.sh --ipa` builds the app without them and says so. Debug builds (`xtool dev`) include both extensions.
+3. **Extensions in Release.** llvm-objcopy, which xtool 2.0's Release build uses to strip binaries, crashes on the widget and share extensions. `run.sh --ipa` wraps it: binaries it can't strip are kept unstripped (slightly larger), so `Stride.ipa` includes both extensions. Checked on the owner's PC: Stride.ipa (3.8 MB) with `StrideWidgets.appex` and `StrideShare.appex`.
 
 ## Icon and branding
 

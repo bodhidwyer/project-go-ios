@@ -33,3 +33,8 @@ Owner asked for the app to become **Pulse**, App Store-ready, with a long list o
 ## Renamed to Stride (same day)
 
 The owner renamed the app to **Stride** right after asking for Pulse. Everything above now reads Stride: modules `Stride`, `StrideShared`, `StrideWidgets`, `StrideShare`; bundle IDs `dev.projectgo.stride`, `.widgets`, `.share`; App Group `group.dev.projectgo.stride`; URL scheme `stride://`; product `dev.projectgo.stride.supporter`; `Stride.entitlements`; `Resources/Stride`. Branch `feature/stride`. Debug xtool build passes after the rename.
+
+## run.sh fixes (2026-12-10)
+
+- `run.sh --ipa` now builds `Stride.ipa` with both extensions. llvm-objcopy segfaults stripping the appex binaries, so `expose_llvm_tools` installs wrappers in `~/.local/share/stride-tools` that keep a binary unstripped when stripping fails. Verified in WSL: release `Stride.ipa`, 3.8 MB, `PlugIns/StrideWidgets.appex` and `PlugIns/StrideShare.appex` present. Unsigned.
+- `check_sdk` reinstalled the SDK on every run: under `set -o pipefail`, `xtool sdk status | grep -q` failed when grep closed the pipe. It now reads the output first. Verified: the second `run.sh --ipa` skipped the install.
