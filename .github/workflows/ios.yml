@@ -74,3 +74,55 @@ jobs:
             build/TestResults.xcresult
             xcodebuild.log
           retention-days: 7
+
+  # The same app as a plain Swift package, built the way xtool builds it on
+  # Linux and WSL: with SwiftPM, not xcodebuild. Then built again with xtool
+  # itself to check xtool.yml, the Info.plist merge and the icon.
+  package:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain versions
+        run: |
+          xcodebuild -version
+          swift --version
+          echo "iPhoneOS SDK $(xcrun --sdk iphoneos --show-sdk-version)"
+
+      - name: Nothing xtool can't build on Linux
+        run: tools/xtool/check-package.sh
+
+      - name: Lint run.sh
+        run: |
+          brew install shellcheck >/dev/null
+          shellcheck run.sh tools/xtool/check-package.sh
+
+      - name: Build for iPhone with SwiftPM
+        run: |
+          set -o pipefail
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          swift build --target ProjectGo --triple arm64-apple-ios26.0 --sdk "$SDK" 2>&1 | tee swiftpm.log
+          echo "Warnings: $(grep -c ': warning:' swiftpm.log || true)"
+          grep ': warning:' swiftpm.log | sort -u | head -40 || true
+
+      - name: Install xtool
+        run: |
+          brew install xtool-org/tap/xtool
+          xtool --version
+          xtool dev --help
+          xtool dev build --help
+
+      - name: Build the app with xtool
+        run: |
+          set -o pipefail
+          xtool dev build 2>&1 | tee xtool.log
+          app="$(find . -name 'ProjectGo.app' -type d -not -path './.build/*' | head -n1)"
+          [ -z "$app" ] && app="$(find . -name '*.app' -type d -prune | head -n1)"
+          echo "App bundle: $app"
+          test -n "$app"
+          ls -la "$app" | head -40
+          plutil -p "$app/Info.plist"
+          plutil -extract NSHealthShareUsageDescription raw "$app/Info.plist" >/dev/null
+          plutil -extract NSHealthUpdateUsageDescription raw "$app/Info.plist" >/dev/null
+          file "$app/ProjectGo" || true
