@@ -32,11 +32,11 @@ tags: [handoff, stride, plus, watch, build]
 
 - Green on GitHub's Macs: `75a4383` (run 48930569332), `aa14fc8` (run 48930571039) and `713f64a` (run 48956389665: 109 kit tests, 46 app tests, Watch built, no compiler warnings). Details in [[PROJECT_STATUS]].
 - The owner's `~/run.sh` pulls `feature/stride-pro`. Keep it green: stage on `feature/stride-pro-next` and fast-forward.
-- Not tried yet: screenshots of the new screens, the phone, a real Watch, App Store Connect products (see [[App Store submission pack]]).
+- Screenshots reviewed on `29cf895` (see [[PROJECT_STATUS]]). That pass moved AR into Tools so You and Coach stay on the tab bar.
+- Not tried yet: the phone, a real Watch, App Store Connect products (see [[App Store submission pack]]).
 
 ## Next
 
-1. Screenshots of the paywall, zone walks page, challenges and route history; fix what they show.
-2. Install on the phone with `~/run.sh` and try the Debug Plus switch.
-3. A real Watch run of a zone walk: check the taps, the end-of-walk save, and that no step samples appear in Health from Stride.
-4. App Store Connect: create the three products, then run the `testflight` job.
+1. Install on the phone with `~/run.sh` and try the Debug Plus switch.
+2. A real Watch run of a zone walk: check the taps, the end-of-walk save, and that no step samples appear in Health from Stride.
+3. App Store Connect: create the three products, then run the `testflight` job.
