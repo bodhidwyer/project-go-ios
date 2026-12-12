@@ -6,10 +6,13 @@
 #   1. Plug the iPhone in with a cable and unlock it.
 #   2. In Ubuntu, run:   ~/run.sh
 #
-#   That's it. The script shares the iPhone with WSL (usbipd), starts
-#   usbmuxd, pulls the latest code, then runs `xtool dev`, which builds the
-#   app, installs it and opens it. If Windows can't be reached from WSL, it
-#   prints the two PowerShell commands to attach the phone by hand.
+#   That's it. The script reaches the iPhone through Apple's phone service
+#   on Windows (the Apple Devices app), pulls the latest code, then runs
+#   `xtool dev`, which builds the app, installs it and opens it. That needs
+#   WSL's mirrored networking; without it, the script shares the iPhone
+#   with WSL over usbipd and starts usbmuxd instead. If Windows can't be
+#   reached from WSL, it prints the PowerShell commands to attach the phone
+#   by hand.
 #
 # THE FIRST RUN ALSO SETS UP (each step is checked and skipped once done)
 #   - The Ubuntu libraries Swift needs, and usbmuxd. sudo asks for your
@@ -29,6 +32,11 @@
 #               entitlements) into xtool/Stride.ipa. No iPhone needed.
 #   --check     run the checks, then stop before building
 #   --no-pull   build the code as it is, without updating it first
+#   --usbip     share the iPhone with WSL over usbipd even when Apple's
+#               service on Windows can be reached
+#   --all-capabilities
+#               sign with NFC and WeatherKit too. Only works once both are
+#               ticked on the App ID xtool registered (see README.md)
 #   --help      show this text
 #
 # Full notes: README.md next to this script.
@@ -46,6 +54,14 @@ configuration="debug"
 check_only=false
 make_ipa=false
 pull=true
+force_usbip=false
+all_capabilities=false
+via_windows=false
+
+# Apple's phone service on Windows (Apple Devices, or iTunes) listens here.
+# With WSL's mirrored networking, 127.0.0.1 in Ubuntu is Windows' own.
+WINDOWS_MUX_HOST="127.0.0.1"
+WINDOWS_MUX_PORT="27015"
 
 for arg in "$@"; do
     case "$arg" in
@@ -53,6 +69,8 @@ for arg in "$@"; do
         --check) check_only=true ;;
         --ipa) make_ipa=true; configuration="release" ;;
         --no-pull) pull=false ;;
+        --usbip) force_usbip=true ;;
+        --all-capabilities) all_capabilities=true ;;
         -h|--help) sed -n '3,/^$/p' "$SCRIPT_PATH" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Unknown option: $arg (try --help)" >&2; exit 2 ;;
     esac
@@ -296,6 +314,68 @@ attach_iphone() {
     ok "Attached to WSL"
 }
 
+# usbipd's link can drop halfway through copying the app: xtool hangs at
+# "Installing to device" or reports a mux error, and dmesg shows vhci_hcd
+# unlinking URBs with -104. Going through Apple's own service on Windows
+# avoids the link entirely. xtool's Linux install guide points to the same
+# workaround.
+windows_mux_open() {
+    timeout 2 bash -c "</dev/tcp/$WINDOWS_MUX_HOST/$WINDOWS_MUX_PORT" 2>/dev/null
+}
+
+mirrored_networking() {
+    command -v wslinfo >/dev/null 2>&1 && [[ "$(wslinfo --networking-mode 2>/dev/null)" == "mirrored" ]]
+}
+
+# Apple Devices starts its phone service when it opens. iTunes runs it as a
+# Windows service, so it's usually up already.
+start_apple_devices() {
+    note "Opening Apple Devices on Windows so its phone service starts"
+    # shellcheck disable=SC2016
+    windows powershell.exe -NoProfile -Command \
+        '$app = Get-StartApps | Where-Object { $_.Name -like "*Apple Devices*" } | Select-Object -First 1; if ($app) { Start-Process ("shell:AppsFolder\" + $app.AppID) } else { exit 1 }' \
+        >/dev/null 2>&1 || return 1
+    local waited=0
+    until windows_mux_open; do
+        (( waited >= 20 )) && return 1
+        sleep 1
+        waited=$(( waited + 1 ))
+    done
+}
+
+# An iPhone attached to WSL is hidden from Windows, so hand it back.
+release_usbip_attachment() {
+    local usbipd line busid
+    usbipd="$(usbipd_command)" || return 0
+    line="$(windows "$usbipd" list 2>/dev/null | tr -d '\r' | grep -E "^[0-9]+-[0-9]+[[:space:]]+${APPLE_VENDOR_ID}:" | head -n1 || true)"
+    [[ "$line" == *Attached* ]] || return 0
+    busid="$(awk '{print $1}' <<<"$line")"
+    note "Handing the iPhone (BUSID $busid) back to Windows"
+    windows "$usbipd" detach --busid "$busid" >/dev/null 2>&1 \
+        || note "Couldn't detach it. If xtool can't see the phone, run in PowerShell: usbipd detach --busid $busid"
+    sleep 3
+}
+
+# Picks how to reach the iPhone: Apple's service on Windows when Ubuntu can
+# reach it, otherwise usbipd and usbmuxd inside Ubuntu.
+connect_iphone() {
+    if ! $force_usbip && is_wsl; then
+        if windows_mux_open || { mirrored_networking && start_apple_devices; }; then
+            step "iPhone"
+            release_usbip_attachment
+            export USBMUXD_SOCKET_ADDRESS="$WINDOWS_MUX_HOST:$WINDOWS_MUX_PORT"
+            via_windows=true
+            ok "Through Apple's phone service on Windows ($USBMUXD_SOCKET_ADDRESS)"
+            return 0
+        fi
+        if mirrored_networking; then
+            note "Apple's phone service on Windows isn't answering. Open Apple Devices (or iTunes) to use it; trying usbipd for now."
+        fi
+    fi
+    attach_iphone
+    start_usbmuxd
+}
+
 start_usbmuxd() {
     step "usbmuxd"
     if ! command -v usbmuxd >/dev/null 2>&1; then
@@ -323,6 +403,12 @@ check_device_visible() {
     note "If the iPhone asks \"Trust This Computer?\", tap Trust and enter your passcode."
     local device
     device="$(find_device)"
+    if [[ -z "$device" ]] && $via_windows; then
+        note "xtool can't see the iPhone yet. Waiting a few seconds for Windows to pick it up."
+        sleep 5
+        device="$(find_device)"
+        [[ -n "$device" ]] || fail "xtool can't see the iPhone through Apple's service on Windows. Unlock it, tap Trust if it asks, check Apple Devices shows it, then run this again. (~/run.sh --usbip tries usbipd instead.)"
+    fi
     if [[ -z "$device" ]]; then
         note "xtool can't see the iPhone yet. Restarting usbmuxd once."
         sudo usbmuxd -X >/dev/null 2>&1 || true
@@ -362,11 +448,20 @@ build_and_install() {
     local log
     log="$(mktemp -t projectgo-xtool.XXXXXX)"
     cd "$PROJECT_DIR"
+    if $all_capabilities; then
+        # Put xtool.yml back afterwards, even if the build fails.
+        cp xtool.yml xtool.yml.run-backup
+        trap 'mv -f "$PROJECT_DIR/xtool.yml.run-backup" "$PROJECT_DIR/xtool.yml"' EXIT
+        sed -i 's|^entitlementsPath: .*|entitlementsPath: Stride.entitlements|' xtool.yml
+        note "Signing with NFC and WeatherKit too (Stride.entitlements)."
+    else
+        note "NFC tag reading and the weather forecast are off in phone builds. README.md (\"NFC and weather on phone builds\") says how to turn them on."
+    fi
     if "${dev[@]}" 2>&1 | tee "$log"; then
         rm -f "$log"
         return 0
     fi
-    if grep -qiE 'xtool auth|log ?in|logged in|sign ?in' "$log"; then
+    if grep -qiE 'xtool auth|not logged in|logged out' "$log"; then
         note "xtool needs your Apple ID. Choose \"Password\" (a free Apple ID works), then enter your Apple ID, password and the 2FA code."
         xtool auth login
         if "${dev[@]}" 2>&1 | tee "$log"; then
@@ -382,6 +477,16 @@ build_and_install() {
 explain_failure() {
     local log="$1"
     printf '\n%sThe build or install failed.%s Common fixes:\n' "$red" "$reset" >&2
+    if grep -qiE '0xe8008015|valid provisioning profile' "$log"; then
+        if $all_capabilities; then
+            echo "  - iOS refused the app: its signing profile lacks NFC Tag Reading or WeatherKit. Tick both on the App ID xtool registered (README.md, \"NFC and weather on phone builds\"), or run ~/run.sh without --all-capabilities." >&2
+        else
+            echo "  - iOS refused the app: it asks for a capability the signing profile doesn't grant. The message above names the profile; compare it with Stride.sideload.entitlements." >&2
+        fi
+    fi
+    if grep -qiE 'mux ?error|muxError' "$log" && ! $via_windows; then
+        echo "  - The USB link to WSL dropped. Turn on WSL's mirrored networking and open Apple Devices, and run.sh will go through Apple's service on Windows instead (README.md > Put it on your iPhone)." >&2
+    fi
     if grep -qi 'developer mode' "$log"; then
         echo "  - Turn on Developer Mode: Settings > Privacy & Security > Developer Mode, then restart the iPhone." >&2
     fi
@@ -441,7 +546,7 @@ build_ipa() {
     expose_llvm_tools
     cp xtool.yml xtool.yml.run-backup
     trap 'mv -f "$PROJECT_DIR/xtool.yml.run-backup" "$PROJECT_DIR/xtool.yml"' EXIT
-    sed -i 's|^entitlementsPath: Stride.entitlements|entitlementsPath: Stride.release.entitlements|' xtool.yml
+    sed -i 's|^entitlementsPath: .*|entitlementsPath: Stride.release.entitlements|' xtool.yml
     local log
     log="$(mktemp -t stride-ipa.XXXXXX)"
     if xtool dev build --configuration release --ipa 2>&1 | tee "$log"; then
@@ -478,8 +583,7 @@ if $make_ipa; then
     exit 0
 fi
 
-attach_iphone
-start_usbmuxd
+connect_iphone
 check_device_visible
 update_code
 

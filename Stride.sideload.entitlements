@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!-- Stride app, phone installs from WSL (xtool dev, ~/run.sh).
+     Stride.entitlements minus NFC Tag Reading and WeatherKit. The App ID
+     xtool registers doesn't get those two unless they're ticked on it by
+     hand in the developer portal, and iOS refuses to install an app that
+     asks for more than its profile grants (0xe8008015, "A valid
+     provisioning profile for this executable was not found"). Once both are
+     ticked, ~/run.sh with the all-capabilities option signs with
+     Stride.entitlements instead. The Xcode build and the App Store build
+     always use Stride.entitlements. -->
+<dict>
+	<!-- Apple Health. Works with a free Apple ID too. -->
+	<key>com.apple.developer.healthkit</key>
+	<true/>
+	<key>com.apple.developer.healthkit.access</key>
+	<array/>
+	<!-- PAID TEAM ONLY: Push Notifications. xtool's profile has granted it
+	     since the owner's login on 2026-12-12. -->
+	<key>aps-environment</key>
+	<string>development</string>
+	<!-- Shared with the widget and share extension. -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.dev.projectgo.stride</string>
+	</array>
+</dict>
+</plist>

@@ -16,7 +16,16 @@ The repo is a standard Swift package, so [xtool](https://github.com/xtool-org/xt
 1. Plug the iPhone in with a cable and unlock it.
 2. Open Ubuntu and run `~/run.sh`.
 
-`run.sh` shares the iPhone with WSL through usbipd, starts usbmuxd, pulls the latest code and runs `xtool dev`, which builds the app and both extensions, installs them and opens Stride. If it can't reach Windows from WSL, it prints the PowerShell commands to attach the phone by hand:
+`run.sh` reaches the iPhone through Apple's phone service on Windows, pulls the latest code and runs `xtool dev`, which builds the app and both extensions, installs them and opens Stride. If Apple Devices isn't open, the script opens it, because that's what starts the service.
+
+Going through Windows needs WSL's mirrored networking, so Ubuntu's `127.0.0.1:27015` is Windows' own. Put this in `C:\Users\<you>\.wslconfig`, then run `wsl --shutdown` in PowerShell and open Ubuntu again:
+
+```ini
+[wsl2]
+networkingMode=mirrored
+```
+
+Without mirrored networking, or with `~/run.sh --usbip`, the script shares the iPhone with WSL through usbipd and starts usbmuxd in Ubuntu. That route can drop the USB link halfway through copying the app: xtool hangs at "Installing to device" or reports a mux error. That's why Windows is the default now (found on 2026-12-12; xtool's Linux install guide suggests the same workaround). If usbipd can't be reached from WSL, the script prints the PowerShell commands to attach the phone by hand:
 
 ```powershell
 usbipd list                          # admin PowerShell; note the Apple device's BUSID
@@ -33,6 +42,14 @@ Options:
 | `~/run.sh --ipa` | Release `.ipa` with production push entitlements, written to `xtool/Stride.ipa`. No iPhone needed |
 | `~/run.sh --check` | Run the checks without building |
 | `~/run.sh --no-pull` | Don't update the code first |
+| `~/run.sh --usbip` | Share the iPhone with WSL over usbipd instead of going through Windows |
+| `~/run.sh --all-capabilities` | Sign with NFC and WeatherKit too (see below) |
+
+### NFC and weather on phone builds
+
+iOS refuses to install an app whose entitlements ask for more than its provisioning profile grants (`0xe8008015`, "A valid provisioning profile for this executable was not found"). The App ID xtool registers for Stride, `XTL-<team ID>.dev.projectgo.stride`, gets HealthKit, push and App Groups, but not NFC Tag Reading or WeatherKit. So phone builds sign with `Stride.sideload.entitlements`, which is `Stride.entitlements` without those two, and the NFC reader and the hourly forecast in walk suggestions don't work in them. The Xcode and App Store builds always use `Stride.entitlements`.
+
+To turn them on: in Certificates, Identifiers & Profiles, open that `XTL-` App ID, tick **NFC Tag Reading**, then tick **WeatherKit** under App Services, save, and run `~/run.sh --all-capabilities`.
 
 ### First time only
 
@@ -141,7 +158,8 @@ That runs the tests, archives the Xcode build (app, both extensions, the Health 
 ├── Package.swift              products: Stride (app), StrideWidgets, StrideShare
 ├── xtool.yml                  bundle IDs, Info.plists, entitlements, icon, resources
 ├── Info.plist                 app Info.plist keys (merged with xtool's defaults)
-├── Stride.entitlements        development entitlements (xtool dev)
+├── Stride.entitlements        development entitlements (Xcode build, run.sh --all-capabilities)
+├── Stride.sideload.entitlements  the same without NFC and WeatherKit (xtool dev, run.sh)
 ├── Stride.release.entitlements production push (run.sh --ipa)
 ├── Extensions/                Info.plist and entitlements for the two extensions
 ├── run.sh                     attach the iPhone, build and install; --ipa for release
@@ -170,7 +188,7 @@ That runs the tests, archives the Xcode build (app, both extensions, the Health 
 - **Siri phrases.** App Intents need a metadata step that only Xcode runs, so Siri phrases may not appear in xtool builds; the widget's tap-to-open uses `widgetURL` too, so it works either way.
 - **Simulator.** NFC, Bluetooth, the camera, AR and push need a real iPhone.
 - **Free Apple ID.** HealthKit, App Groups (so the widget and share extension), location, camera, photos, Face ID, Bluetooth, AR and ML work. Push, purchases, NFC and WeatherKit need the paid team. WeatherKit also has to be ticked by hand under App Services on the App ID, because xtool doesn't map that entitlement.
-- **xtool Password login (what this PC uses).** It signs through Apple's free development path even on the paid team: IDs get an `XTL-<team ID>.` prefix, profiles last 7 days, and they only grant HealthKit and App Groups. xtool drops the other entitlements when signing, so push, NFC and WeatherKit don't work in `~/run.sh` builds (checked on 2026-12-10: the signed app carried only HealthKit and App Groups). The App Group ID is worked out from the bundle ID at runtime, so the widget and share extension still share data. For push and NFC on your phone, either log xtool in with an App Store Connect API key (`xtool auth login --mode key`, Users and Access > Integrations > App Store Connect API, role App Manager) or install the TestFlight build.
+- **xtool Password login (what this PC uses).** It signs with `XTL-<team ID>.` prefixed IDs. On 2026-12-10 the profiles only granted HealthKit and App Groups, and xtool dropped the other entitlements when signing. Since the login was redone, the profile also grants push, and xtool 2 no longer drops anything, so an entitlement the profile lacks makes iOS refuse the install. That's why phone builds use `Stride.sideload.entitlements` (see "NFC and weather on phone builds" above). The App Group ID is worked out from the bundle ID at runtime, so the widget and share extension still share data. The TestFlight build has NFC and the forecast without any of this.
 
 ## Building on a Mac
 

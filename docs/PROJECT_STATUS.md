@@ -8,6 +8,10 @@ tags: [status]
 
 **Milestones:** Stride Plus is finished on `feature/stride-pro` ([PR 7](https://github.com/bodhidwyer/project-go-ios/pull/7)): a monthly, yearly and lifetime paywall, Apple Intelligence write-ups, the This week widget, route and pace history, private challenges and heart-rate zone walks on Apple Watch. All 25 Plus features from [[feature-expansion]] are built. See the section below and [[Lead - Stride Plus]]. Before that, ChatGPT's expansion was merged with the Geist font ([[Lead - ChatGPT merge]]).
 
+## Phone install through Windows (2026-12-12)
+
+The owner asked for the install to be done for them. `a55802b` is on their iPhone with both extensions. Two problems stood in the way: the usbipd link dropped halfway through every copy, and iOS refused an app asking for NFC and WeatherKit, which xtool's `XTL-` App ID doesn't have. `run.sh` now installs through Apple's phone service on Windows (WSL mirrored networking, Apple Devices open). Phone builds sign with `Stride.sideload.entitlements`, which leaves out those two. `--usbip` and `--all-capabilities` bring back the old behaviour. Handoff: [[Lead - Phone install through Windows]].
+
 ## Stride Plus (2026-12-12, `feature/stride-pro`, PR 7)
 
 The owner asked for a better font, a free AI for the whole app, 50 more features with 25 behind a paywall, more animation, widgets and Watch work. ChatGPT built most of the 60 features on the PC; this pass finished the rest and put Plus on sale. The owner picked monthly, yearly and lifetime on 2026-12-12. Handoff: [[Lead - Stride Plus]].

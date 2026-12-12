@@ -24,9 +24,18 @@ if found="$(find Sources Packages/ProjectGoKit/Sources \( -name '*.xcassets' -o 
     echo "$found"
 fi
 
-for file in Package.swift xtool.yml Info.plist Stride.entitlements run.sh; do
+for file in Package.swift xtool.yml Info.plist Stride.entitlements Stride.sideload.entitlements run.sh; do
     [[ -f "$file" ]] || problem "Missing $file"
 done
+entitlements="$(sed -n 's/^entitlementsPath:[[:space:]]*//p' xtool.yml)"
+[[ -n "$entitlements" && -f "$entitlements" ]] || problem "xtool.yml entitlementsPath '$entitlements' doesn't exist"
+# Phone installs sign with the sideload file, so it may only drop keys from
+# Stride.entitlements, never add one the Xcode build doesn't have.
+plist_keys() { sed -n 's/.*<key>\(.*\)<\/key>.*/\1/p' "$1"; }
+while IFS= read -r key; do
+    plist_keys Stride.entitlements | grep -qxF "$key" || problem "Stride.sideload.entitlements has $key, which Stride.entitlements lacks"
+done < <(plist_keys Stride.sideload.entitlements)
+grep -q "com.apple.developer.healthkit" Stride.sideload.entitlements || problem "Stride.sideload.entitlements lacks HealthKit"
 icon="$(sed -n 's/^iconPath:[[:space:]]*//p' xtool.yml)"
 [[ -n "$icon" && -f "$icon" ]] || problem "xtool.yml iconPath '$icon' doesn't exist"
 grep -q 'NSHealthShareUsageDescription' Info.plist || problem "Info.plist lacks NSHealthShareUsageDescription"
