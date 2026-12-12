@@ -151,9 +151,46 @@ jobs:
             done
           fi
 
-      # What the owner runs for a release build. Unsigned here, because CI has
-      # no Apple ID; on the PC, add --sign to sign it with the team's
-      # development certificate.
+      # run.sh's signing step for phone builds, on the debug app above. CI has
+      # no signing files, so this uses a made-up development profile and
+      # skips signing. The unit tests cover the signing calls with a
+      # stand-in rcodesign.
+      - name: Development signing step on that app
+        env:
+          PRODUCT: ${{ steps.names.outputs.product }}
+        run: |
+          set -euo pipefail
+          python3 tools/xtool/test_dev_sign.py
+          profiles="$RUNNER_TEMP/dev-profiles"
+          mkdir -p "$profiles"
+          python3 - "$profiles/CI_Dev.mobileprovision" <<'EOF'
+          import datetime, plistlib, sys
+          plist = {
+              "Name": "CI stand-in",
+              "ExpirationDate": datetime.datetime(2099, 1, 1),
+              "ProvisionedDevices": ["00008150-0011223344556677"],
+              "Entitlements": {
+                  "application-identifier": "TEAMID1234.dev.projectgo.stride",
+                  "aps-environment": "development",
+                  "com.apple.developer.healthkit": True,
+                  "com.apple.developer.healthkit.access": [],
+                  "com.apple.developer.healthkit.background-delivery": True,
+                  "com.apple.developer.nfc.readersession.formats": ["NDEF", "TAG"],
+                  "com.apple.developer.weatherkit": True,
+                  "com.apple.security.application-groups": ["group.dev.projectgo.stride"],
+                  "get-task-allow": True,
+              },
+          }
+          with open(sys.argv[1], "wb") as out:
+              out.write(b"0\x80" + plistlib.dumps(plist) + b"\x00")
+          EOF
+          out="$RUNNER_TEMP/Stride-Dev.ipa"
+          python3 tools/xtool/dev_sign.py --app "xtool/$PRODUCT.app" --out "$out" --profiles "$profiles" \
+            --udid 00008150-0011223344556677 --unsigned
+          unzip -l "$out" | grep -E "Payload/$PRODUCT.app/embedded.mobileprovision$"
+
+      # What the owner runs for --ipa. Unsigned here, because CI has no
+      # signing files; on the PC, run.sh --ipa signs it for the App Store.
       - name: Release .ipa with xtool
         env:
           PRODUCT: ${{ steps.names.outputs.product }}

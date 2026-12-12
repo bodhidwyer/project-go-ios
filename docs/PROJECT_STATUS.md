@@ -1,12 +1,18 @@
 ---
 type: status
-updated: 2026-12-12
+updated: 2026-12-13
 tags: [status]
 ---
 
 # Project status
 
 **Milestones:** Stride Plus is finished on `feature/stride-pro` ([PR 7](https://github.com/bodhidwyer/project-go-ios/pull/7)): a monthly, yearly and lifetime paywall, Apple Intelligence write-ups, the This week widget, route and pace history, private challenges and heart-rate zone walks on Apple Watch. All 25 Plus features from [[feature-expansion]] are built. See the section below and [[Lead - Stride Plus]]. Before that, ChatGPT's expansion was merged with the Geist font ([[Lead - ChatGPT merge]]).
+
+## Phone builds signed with the team's profile (2026-12-13)
+
+The owner asked for debug builds to sign with their paid team and their development profile for `dev.projectgo.stride`, so the iPhone gets push, NFC and WeatherKit, and for xtool's free-profile signing to go. xtool can't take a profile: its install step always makes and signs with an `XTL-` profile of its own. So `run.sh` now runs `xtool dev build`, signs with `tools/xtool/dev_sign.py` (rcodesign, the team's development profile, `Stride.entitlements`) and installs with `ideviceinstaller`. It stops if a profile lacks a capability the app asks for. `Stride.sideload.entitlements` and `--all-capabilities` are gone. Decision: [[ADR-0008 Phone builds signed with the team's profile]]. Handoff: [[Lead - Phone builds signed with the team's profile]].
+
+- Needs on the PC before it can run: the development profile(s), the Apple Development `.cer` and its private key (`~/stride-dev.key`). On the App ID: NFC Tag Reading, WeatherKit and the App Group, then the profile downloaded again. README.md, "Signing phone builds".
 
 ## Background refresh (2026-12-12)
 
@@ -177,7 +183,8 @@ The owner found the first build generic and asked for Bevel's level.
 - WeatherKit: needs the capability on a paid Apple Developer team. Without it the app falls back to sun times only, which is by design.
 - Sleep, recovery and strain on real nights and workouts. The fixtures prove the screens work, not that the numbers match how someone feels.
 - Foundation Models behavior on a supported physical iPhone. The model may be unavailable until Apple Intelligence is enabled and its assets finish downloading.
-- Background refresh on a real iPhone and Watch: when iOS and watchOS actually run it, and whether xtool's App ID grants HealthKit background delivery.
+- Background refresh on a real iPhone and Watch: when iOS and watchOS actually run it.
+- A phone install signed by `dev_sign.py` and copied by `ideviceinstaller` through Apple's service on Windows.
 
 ## Next
 

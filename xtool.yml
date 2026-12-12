@@ -1,18 +1,19 @@
 # Read by xtool when you run `xtool dev` in this folder.
 # Keys: https://github.com/xtool-org/xtool/blob/main/Sources/PackLib/PackSchema.swift
 version: 1
-# xtool registers these App IDs with your team on the first signed build.
-# The team itself comes from `xtool auth login`, never from this repo.
+# These bundle IDs must match the App IDs in your team's development
+# profiles. The team comes from those profiles, never from this repo.
 bundleID: dev.projectgo.stride
 product: Stride
 # Partial Info.plist: only the keys xtool doesn't fill in itself.
 infoPath: Info.plist
-# Phone installs sign with Stride.sideload.entitlements: everything in
-# Stride.entitlements except NFC and WeatherKit, which the App ID xtool
-# registers only has once they're ticked by hand. run.sh --all-capabilities
-# swaps in Stride.entitlements; run.sh --ipa swaps in
+# Use ~/run.sh rather than `xtool dev` on its own: xtool's install step
+# always signs again with an XTL- profile of its own. run.sh runs
+# `xtool dev build`, then tools/xtool/dev_sign.py signs the app with your
+# team's development profile and these entitlements. If the profile lacks
+# one of them, it stops and names it. run.sh --ipa uses
 # Stride.release.entitlements (aps-environment production).
-entitlementsPath: Stride.sideload.entitlements
+entitlementsPath: Stride.entitlements
 # 1024 x 1024 opaque PNG made from the supplied logo (tools/icon/make-stride-icons.py).
 iconPath: Resources/Stride/AppIcon.png
 # Copied to the root of Stride.app.

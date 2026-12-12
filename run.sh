@@ -6,13 +6,16 @@
 #   1. Plug the iPhone in with a cable and unlock it.
 #   2. In Ubuntu, run:   ~/run.sh
 #
-#   That's it. The script reaches the iPhone through Apple's phone service
-#   on Windows (the Apple Devices app), pulls the latest code, then runs
-#   `xtool dev`, which builds the app, installs it and opens it. That needs
-#   WSL's mirrored networking; without it, the script shares the iPhone
-#   with WSL over usbipd and starts usbmuxd instead. If Windows can't be
-#   reached from WSL, it prints the PowerShell commands to attach the phone
-#   by hand.
+#   That's it. The script pulls the latest code and reaches the iPhone
+#   through Apple's phone service on Windows (the Apple Devices app). Then
+#   `xtool dev build` builds the app, tools/xtool/dev_sign.py signs it with
+#   your team's development profile and certificate, and ideviceinstaller
+#   puts it on the phone. xtool's own install step isn't used, because it
+#   always signs again with an XTL- profile of its own. Reaching Windows
+#   needs WSL's mirrored networking; without it, the script shares the
+#   iPhone with WSL over usbipd and starts usbmuxd instead. If Windows can't
+#   be reached from WSL, it prints the PowerShell commands to attach the
+#   phone by hand.
 #
 # THE FIRST RUN ALSO SETS UP (each step is checked and skipped once done)
 #   - The Ubuntu libraries Swift needs, and usbmuxd. sudo asks for your
@@ -21,10 +24,19 @@
 #     https://developer.apple.com/download/all/?q=Xcode into your Windows
 #     Downloads folder first; the script finds it there.
 #   - Sharing the iPhone with WSL. Windows asks for admin rights once.
-#   - Your Apple ID in xtool. Choose "Password"; a free Apple ID works.
-#   - On the iPhone: tap Trust, turn on Developer Mode (Settings > Privacy &
-#     Security, then restart), and after the first install trust your Apple
-#     ID in Settings > General > VPN & Device Management.
+#   - ideviceinstaller, which copies the signed app to the phone (sudo).
+#   - On the iPhone: tap Trust, and turn on Developer Mode (Settings >
+#     Privacy & Security, then restart).
+#
+# SIGNING FILES (once, from your paid team's developer account)
+#   Put these next to this script (README.md, "Signing phone builds"):
+#   - The development profile for dev.projectgo.stride, any name ending in
+#     .mobileprovision. Profiles for .widgets and .share add the widgets
+#     and the share sheet; without them those two are left out.
+#   - The Apple Development certificate those profiles were made with (.cer).
+#   - Its private key at ~/stride-dev.key (chmod 600).
+#   - rcodesign, which signs on Linux (README.md, "App Store from Linux").
+#   The team comes from the profiles, so it's never written into the repo.
 #
 # OPTIONS
 #   --release   build in Release mode (faster, no sample-data switch)
@@ -35,13 +47,14 @@
 #               then signs it with your distribution certificate
 #               (README.md, "App Store from Linux").
 #   --unsigned  with --ipa: skip signing (App Store Connect rejects that)
+#   --allow-missing-capabilities
+#               install even if the development profile lacks something
+#               Stride.entitlements asks for (NFC, WeatherKit, an App Group).
+#               Without this the script stops and names what to turn on.
 #   --check     run the checks, then stop before building
 #   --no-pull   build the code as it is, without updating it first
 #   --usbip     share the iPhone with WSL over usbipd even when Apple's
 #               service on Windows can be reached
-#   --all-capabilities
-#               sign with NFC and WeatherKit too. Only works once both are
-#               ticked on the App ID xtool registered (see README.md)
 #   --help      show this text
 #
 # Full notes: README.md next to this script.
@@ -61,8 +74,9 @@ make_ipa=false
 ipa_unsigned=false
 pull=true
 force_usbip=false
-all_capabilities=false
+allow_missing=false
 via_windows=false
+device_udid=""
 
 # Apple's phone service on Windows (Apple Devices, or iTunes) listens here.
 # With WSL's mirrored networking, 127.0.0.1 in Ubuntu is Windows' own.
@@ -79,7 +93,7 @@ for arg in "$@"; do
         --unsigned) ipa_unsigned=true ;;
         --no-pull) pull=false ;;
         --usbip) force_usbip=true ;;
-        --all-capabilities) all_capabilities=true ;;
+        --allow-missing-capabilities) allow_missing=true ;;
         -h|--help) sed -n '3,/^$/p' "$SCRIPT_PATH" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Unknown option: $arg (try --help)" >&2; exit 2 ;;
     esac
@@ -434,6 +448,9 @@ check_device_visible() {
     fi
     [[ -n "$device" ]] || fail "xtool still can't see the iPhone. Unlock it, tap Trust if it asks, try another cable or USB port, then run this again."
     ok "$device"
+    # dev_sign.py checks the profile lists this phone, and ideviceinstaller
+    # installs to it.
+    device_udid="$(grep -oE '[0-9A-Fa-f-]{20,}$' <<<"$device" || true)"
 }
 
 # ---------------------------------------------------------------- code ----
@@ -463,34 +480,88 @@ update_code() {
     fi
 }
 
-build_and_install() {
-    step "Building and installing Stride ($configuration)"
-    note "Keep the iPhone unlocked. If it asks \"Trust This Computer?\", tap Trust."
-    local dev=(xtool dev)
-    [[ "$configuration" == "release" ]] && dev+=(--configuration release)
-    local log
-    log="$(mktemp -t projectgo-xtool.XXXXXX)"
-    cd "$PROJECT_DIR"
-    if $all_capabilities; then
-        # Put xtool.yml back afterwards, even if the build fails.
-        cp xtool.yml xtool.yml.run-backup
-        trap 'mv -f "$PROJECT_DIR/xtool.yml.run-backup" "$PROJECT_DIR/xtool.yml"' EXIT
-        sed -i 's|^entitlementsPath: .*|entitlementsPath: Stride.entitlements|' xtool.yml
-        note "Signing with NFC and WeatherKit too (Stride.entitlements)."
-    else
-        note "NFC tag reading and the weather forecast are off in phone builds. README.md (\"NFC and weather on phone builds\") says how to turn them on."
+# ------------------------------------------------------------- signing ----
+
+# Signing files, checked before the long build. dev_sign.py checks what's
+# inside them (team, devices, certificate, capabilities). Every location can
+# be moved with these variables:
+#   STRIDE_PROFILES_DIR  folder with the .mobileprovision files (default: here)
+#   STRIDE_DEV_CERT      Apple Development .cer (default: the .cer the
+#                        profile lists, found here)
+#   STRIDE_DEV_KEY       its private key, PEM (default: ~/stride-dev.key)
+#   STRIDE_TEAM_ID       optional; the profiles must belong to this team
+check_signing() {
+    step "Signing files"
+    local profiles_dir="${STRIDE_PROFILES_DIR:-$PROJECT_DIR}"
+    local key="${STRIDE_DEV_KEY:-$HOME/stride-dev.key}"
+    compgen -G "$profiles_dir/*.mobileprovision" >/dev/null \
+        || fail "No provisioning profile in $profiles_dir. Download the development profile for dev.projectgo.stride from developer.apple.com (Certificates, Identifiers & Profiles > Profiles) and save it there. README.md, \"Signing phone builds\"."
+    [[ -f "$key" ]] || fail "No private key at $key. It's the key your Apple Development certificate was made from (README.md, \"Signing phone builds\"). Put it there, or set STRIDE_DEV_KEY."
+    if ! command -v rcodesign >/dev/null 2>&1 && [[ ! -x "$HOME/.local/bin/rcodesign" ]]; then
+        fail "rcodesign isn't installed. It signs the app on Linux; README.md (\"App Store from Linux\") shows how to install and check it."
     fi
-    if "${dev[@]}" 2>&1 | tee "$log"; then
+    command -v python3 >/dev/null 2>&1 || fail "Signing needs python3: sudo apt-get install -y python3"
+    ok "Profiles in $profiles_dir, key $key"
+}
+
+# Copies a signed .ipa to the phone without signing it again, unlike
+# `xtool install`. Uses the same usbmuxd as xtool, including Apple's service
+# on Windows through USBMUXD_SOCKET_ADDRESS.
+check_ideviceinstaller() {
+    if ! command -v ideviceinstaller >/dev/null 2>&1; then
+        note "Installing ideviceinstaller, which copies the signed app to the iPhone (sudo asks for your password)."
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq ideviceinstaller
+    fi
+    command -v ideviceinstaller >/dev/null 2>&1 || fail "ideviceinstaller didn't install. Try: sudo apt-get install ideviceinstaller"
+}
+
+# $2 collects ideviceinstaller's output for explain_failure.
+install_on_iphone() {
+    local ipa="$1" log="$2" status=0
+    check_ideviceinstaller
+    local target=()
+    [[ -n "$device_udid" ]] && target=(-u "$device_udid")
+    # Version 1.2 has commands ("install PATH"); older ones take -i PATH.
+    if ideviceinstaller --help 2>&1 | grep -qE -- '-i, --install'; then
+        ideviceinstaller "${target[@]}" -i "$ipa" 2>&1 | tee "$log" || status=$?
+    else
+        ideviceinstaller "${target[@]}" install "$ipa" 2>&1 | tee "$log" || status=$?
+    fi
+    # Some versions print an error and still exit 0.
+    [[ "$status" -eq 0 ]] && ! grep -qE '^ERROR' "$log"
+}
+
+build_and_install() {
+    step "Building Stride ($configuration)"
+    note "Keep the iPhone unlocked. If it asks \"Trust This Computer?\", tap Trust."
+    cd "$PROJECT_DIR"
+    local build=(xtool dev build)
+    if [[ "$configuration" == "release" ]]; then
+        build+=(--configuration release)
+        expose_llvm_tools
+    fi
+    rm -rf "$PROJECT_DIR/xtool/Stride.app"
+    "${build[@]}" || fail "The build failed. Send the error above to Claude."
+    [[ -d "$PROJECT_DIR/xtool/Stride.app" ]] || fail "xtool didn't write xtool/Stride.app. Send the output above to Claude."
+
+    step "Signing with your development profile"
+    local ipa="$PROJECT_DIR/xtool/Stride-Dev.ipa"
+    local args=(--app "$PROJECT_DIR/xtool/Stride.app" --out "$ipa")
+    [[ -n "$device_udid" ]] && args+=(--udid "$device_udid")
+    [[ -n "${STRIDE_PROFILES_DIR:-}" ]] && args+=(--profiles "$STRIDE_PROFILES_DIR")
+    [[ -n "${STRIDE_DEV_CERT:-}" ]] && args+=(--cert "$STRIDE_DEV_CERT")
+    [[ -n "${STRIDE_DEV_KEY:-}" ]] && args+=(--key "$STRIDE_DEV_KEY")
+    $allow_missing && args+=(--allow-missing)
+    python3 "$PROJECT_DIR/tools/xtool/dev_sign.py" "${args[@]}" \
+        || fail "The app isn't signed. The lines above say what's missing."
+
+    step "Installing on the iPhone"
+    local log
+    log="$(mktemp -t stride-install.XXXXXX)"
+    if install_on_iphone "$ipa" "$log"; then
         rm -f "$log"
         return 0
-    fi
-    if grep -qiE 'xtool auth|not logged in|logged out' "$log"; then
-        note "xtool needs your Apple ID. Choose \"Password\" (a free Apple ID works), then enter your Apple ID, password and the 2FA code."
-        xtool auth login
-        if "${dev[@]}" 2>&1 | tee "$log"; then
-            rm -f "$log"
-            return 0
-        fi
     fi
     explain_failure "$log"
     rm -f "$log"
@@ -499,28 +570,18 @@ build_and_install() {
 
 explain_failure() {
     local log="$1"
-    printf '\n%sThe build or install failed.%s Common fixes:\n' "$red" "$reset" >&2
-    if grep -qiE '0xe8008015|valid provisioning profile' "$log"; then
-        if $all_capabilities; then
-            echo "  - iOS refused the app: its signing profile lacks NFC Tag Reading or WeatherKit. Tick both on the App ID xtool registered (README.md, \"NFC and weather on phone builds\"), or run ~/run.sh without --all-capabilities." >&2
-        else
-            echo "  - iOS refused the app: it asks for a capability the signing profile doesn't grant. The message above names the profile; compare it with Stride.sideload.entitlements." >&2
-        fi
+    printf '\n%sThe install failed.%s Common fixes:\n' "$red" "$reset" >&2
+    if grep -qiE '0xe8008015|0xe800801c|valid provisioning profile|ApplicationVerificationFailed' "$log"; then
+        echo "  - iOS refused the app's signature or profile. Check the iPhone is in the development profile (Devices in the developer portal), then download the profile again." >&2
     fi
-    if grep -qiE 'mux ?error|muxError' "$log" && ! $via_windows; then
+    if grep -qiE 'mux ?error|muxError|No device found|Could not connect' "$log" && ! $via_windows; then
         echo "  - The USB link to WSL dropped. Turn on WSL's mirrored networking and open Apple Devices, and run.sh will go through Apple's service on Windows instead (README.md > Put it on your iPhone)." >&2
     fi
-    if grep -qi 'developer mode' "$log"; then
+    if grep -qiE 'developer ?mode|DeveloperModeNotEnabled' "$log"; then
         echo "  - Turn on Developer Mode: Settings > Privacy & Security > Developer Mode, then restart the iPhone." >&2
     fi
-    if grep -qiE 'untrusted|not trusted|verify' "$log"; then
-        echo "  - Trust your Apple ID: Settings > General > VPN & Device Management." >&2
-    fi
-    if grep -qiE 'maximum|limit|3 apps|app ids' "$log"; then
-        echo "  - Free Apple IDs can run 3 sideloaded apps and register 10 app IDs a week. Delete an old one from the iPhone." >&2
-    fi
-    if grep -qiE 'healthkit|entitlement|provisioning' "$log"; then
-        echo "  - Signing rejected an entitlement. The message above names it; HealthKit should work with a free Apple ID." >&2
+    if grep -qiE 'PasswordProtected|locked' "$log"; then
+        echo "  - Unlock the iPhone and keep it unlocked until the install finishes." >&2
     fi
     echo "  - Keep the phone unlocked and plugged in, then run ~/run.sh again." >&2
     echo "  - Still stuck? Send the error above to Claude." >&2
@@ -633,6 +694,7 @@ if $make_ipa; then
     exit 0
 fi
 
+check_signing
 connect_iphone
 check_device_visible
 
@@ -642,5 +704,4 @@ if $check_only; then
 fi
 
 build_and_install
-printf '\n%sDone.%s Stride is on your iPhone.\n' "$green" "$reset"
-echo "With a free Apple ID the app stops opening after 7 days. Run ~/run.sh again to renew it."
+printf '\n%sDone.%s Stride is on your iPhone. Open it from the Home Screen.\n' "$green" "$reset"
