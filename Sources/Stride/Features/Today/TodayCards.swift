@@ -154,7 +154,11 @@ struct DailyFocusCard: View {
         switch focus {
         case .steps:
             let goal = preferences.stepGoal(on: today)
-            let steps = Int(activity.todaySteps ?? 0)
+            // No count yet means unknown, not zero.
+            guard let todaySteps = activity.todaySteps else {
+                return "Today's goal is \(goal.formatted()) steps. Your count shows up once Apple Health has it."
+            }
+            let steps = Int(todaySteps)
             return "\(steps.formatted()) of \(goal.formatted()) steps. \(max(0, goal - steps).formatted()) to go."
         case .water:
             let goal = preferences.waterGoal(on: today)
@@ -162,7 +166,10 @@ struct DailyFocusCard: View {
             return "\(VolumeFormat.short(total, preferences.snapshot.volumeUnit)) of \(VolumeFormat.short(goal, preferences.snapshot.volumeUnit)). \(VolumeFormat.short(max(0, goal - total), preferences.snapshot.volumeUnit)) to go."
         case .walk:
             let target = plans.stepTarget(on: today, goal: preferences.stepGoal(on: today))
-            let remaining = max(0, target - Int(activity.todaySteps ?? 0))
+            guard let todaySteps = activity.todaySteps else {
+                return "A comfortable walk counts toward today's \(target.formatted())-step target."
+            }
+            let remaining = max(0, target - Int(todaySteps))
             return remaining == 0 ? "Today's step target is done. Take a recovery walk if it feels good." : "A comfortable walk can add to the \(remaining.formatted()) steps left today."
         }
     }
