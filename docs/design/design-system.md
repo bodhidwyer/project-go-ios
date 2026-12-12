@@ -37,15 +37,18 @@ Sleep stages (`sleepDeep`, `sleepCore`, `sleepREM`, `sleepAwake`) go from dark t
 
 ## Type
 
-Avenir Next gives Stride a more distinct, editorial voice. `Typography` uses the iOS system font without bundling extra font files. Scores and counts use tabular digits. Every role is tied to a Dynamic Type text style.
+Stride is set in Geist (Vercel, SIL Open Font License) in four weights: Regular, Medium, SemiBold and Bold. The files and the licence sit in `Resources/Fonts`. `Font.app(_:weight:)` in `DesignSystem/Tokens.swift` ties every size to a Dynamic Type text style through `relativeTo:`, and the system font stands in if the files are missing. Extensions and the Watch app register the files themselves through `StrideFonts`. SF Symbols keep the system font so their weights line up. Scores and counts use tabular digits.
+
+ChatGPT's pass on 2026-12-10 had switched the type to Avenir Next. The Geist change landed on GitHub at the same time and won the merge on 2026-12-12, because the owner had asked for a new font in that thread.
 
 | Role | Style |
 |---|---|
-| Hero number (score detail) | Rounded semibold, scaled from the ring size |
-| Ring value | Rounded semibold, about a quarter of the ring |
-| Metric | Title 2 rounded semibold, tabular digits |
-| Card title | Subheadline semibold |
-| Label / caption / micro | Subheadline, caption medium, caption 2 semibold |
+| Giant number (today's steps) | Geist Bold, 64pt scaled from the large title |
+| Hero number (score detail) | Geist SemiBold, scaled from the ring size |
+| Ring value | Geist SemiBold, about a quarter of the ring |
+| Metric | Title 2 Geist SemiBold, tabular digits |
+| Card title | Subheadline Geist SemiBold |
+| Label / caption / micro | Subheadline Regular, caption Medium, caption 2 SemiBold |
 
 ## Shapes and spacing
 

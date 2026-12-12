@@ -1,16 +1,30 @@
 ---
 type: status
-updated: 2026-12-11
+updated: 2026-12-12
 tags: [status]
 ---
 
 # Project status
 
-**Milestones:** The five-phase expansion now has 52 implemented features: 30 free and 22 Plus. Avenir Next typography, on-device coaching, richer insights, calendar-aware reminders, personal backups, reports, recovery-aware plans, wearable setup guidance and the GO Club-inspired widgets are in the Windows checkout. The latest `xtool dev build` compiled the iPhone app and widget/share extensions. The Watch target wasn't part of that build; its changes still need Xcode validation.
+**Milestones:** ChatGPT's expansion (2026-12-10, below) is merged with the Geist font and the Stride Plus paywall on `feature/stride-pro`, and the whole thing builds and passes its tests on GitHub's Macs, Watch app included. See the section below and [[Lead - ChatGPT merge]].
+
+## ChatGPT merge (2026-12-12, branch `feature/stride-pro`)
+
+ChatGPT's changes sat uncommitted in the owner's Windows checkout on top of `2889510`. They were saved as `e37688f` on `chatgpt/snapshot-2026-12-12`, then merged onto the Geist commit `99964a6` as `9706692`. Handoff: [[Lead - ChatGPT merge]].
+
+- Conflicts: `Tokens.swift` kept Geist and dropped Avenir Next. The API-key coach setup screen stayed removed, as ChatGPT left it. The Store page took ChatGPT's Stride Plus text (since replaced by the Plus paywall, `9562182`). The feature matrix kept the Mac-verified status lines.
+- ChatGPT's new text styles were moved onto `Font.app` (Store, Progress calendar, Plan presets, Watch walk timer). SF Symbols stay on the system font.
+- Two Watch build errors that the Linux xtool build couldn't catch: the water complication used `VolumeFormat`, which the complications target didn't compile (`project.yml` now includes it), and the walk timer formatted an `Int` as a time (it formats a `Duration` now).
+- Missing data: the water complication and the Today focus card showed 0 when Health hadn't answered. They show a dash or say the count isn't in yet.
+- Calendar-aware water reminders stop at 48 one-off requests, so iOS's 64-request limit can't push out the streak and wind-down reminders.
+- **Built on `0a6b892`.** Test run [48929725899](https://github.com/bodhidwyer/project-go-ios/actions/runs/48929725899) on the `xcode-27` runner (macOS 27, Xcode 27.1): 90 of 90 kit tests and 46 of 46 app tests passed on the iPhone Duo simulator (iOS 27.2). The Watch app and complications built. No compiler warnings. The `package` job built the package for iOS with SwiftPM (0 warnings) and xtool 1.24.0 wrote `Stride.app` with `StrideShare.appex` and `StrideWidgets.appex`, then a 14 MB Release `Stride.ipa`. This covers the paywall commit `9562182`; later commits on the branch need their own run.
+- The owner's WSL copy `~/ProjectGo` is now a git clone tracking `feature/stride-pro`, so `~/run.sh` pulls before it builds. The old copy is in `~/ProjectGo.before-git-2026-12-12`.
+- Not done: nothing has been installed on the phone since the merge, and none of ChatGPT's new screens have been seen in screenshots yet.
 
 ## Feature expansion (2026-12-10)
 
 - Read the Obsidian vault and checked the source ZIP against the checkout. `Stride-source.zip` matched 322 checked-in files except the README and motion token file changed in this work, plus its dated handoff note. The older `ProjectGo-xtool.zip` predates the Stride rename; the simulator app is the old Project GO build. `Stride.ipa` is version 1.0.0, build 1, minimum iOS 26.0, with the widget and share extensions.
+- What ChatGPT recorded about its own pass is below as it wrote it, except that the font is Geist now, not Avenir Next.
 - The coach no longer needs a user or developer API key. It calls Apple's on-device Foundation Models only when available and uses local topic tips otherwise. The first launch removes the old unused Anthropic key from Keychain. Health-context sharing remains an in-app opt-in and never leaves the device. See [[ADR-0004 Scores and the AI coach]].
 - `docs/product/feature-expansion.md` tracks 60 additions over five phases: 35 free and 25 Plus. Twenty-two of the 25 Plus features are built behind the supporter entitlement. StoreKit purchase UI is enabled for the non-consumable product; App Store Connect still needs the product record and release metadata. See [[docs/engineering/App Store submission pack]].
 - Wearables use native Apple Watch support and Apple Health as the iPhone bridge for third-party brands. The app includes a setup/troubleshooting page; direct connectors and Android support remain a separately scoped roadmap because vendor APIs vary. See [[docs/engineering/Wearable compatibility]].

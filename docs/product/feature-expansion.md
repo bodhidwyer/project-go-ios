@@ -13,7 +13,7 @@ This is the delivery plan for 60 additions to Stride: 35 free features and 25 St
 
 | # | Feature | Tier | State |
 |---:|---|---|---|
-| 1 | Avenir Next type system with Dynamic Type scaling | Free | Implemented |
+| 1 | Geist type system with Dynamic Type scaling (replaced Avenir Next on 2026-12-12) | Free | Implemented |
 | 2 | Apple Foundation Models on-device coach | Free | Implemented |
 | 3 | Offline topic-based coaching tips | Free | Implemented |
 | 4 | Coach availability and privacy status | Free | Implemented |

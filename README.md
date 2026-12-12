@@ -55,7 +55,7 @@ Each feature lives in `Sources/Stride/Features/<Name>/` behind a protocol, so sc
 | Onboarding: welcome, goals, Apple Health, notifications and location | First launch | `Features/Onboarding` | none |
 | Tab bar + navigation stacks: Today, Trends, Tools, AR, You, Coach | Everywhere | `Features/Root` | none |
 | Dark and light mode | You > Appearance | `DesignSystem/Theme.swift` | none |
-| Avenir Next type system with Dynamic Type | App-wide | `DesignSystem/Tokens.swift` | none |
+| Geist type system with Dynamic Type | App-wide | `DesignSystem/Tokens.swift`, `Resources/Fonts` | none |
 | AI coach: on-device Foundation Models with local quick-tip fallback | Coach | `Data/Coach/CoachStore.swift` | none |
 | HealthKit (unchanged from before) | Today, Trends | `Data/HealthKit` | `HealthDataProviding` |
 | Push notifications: APNs registration at launch, test notification | Tools > Notifications | `Features/Notifications` | `NotificationServicing` |
