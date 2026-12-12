@@ -1,6 +1,6 @@
 # PROJECT GO: notes for coding agents
 
-Native SwiftUI iPhone app "Stride" for steps, water, sleep and recovery, plus system features (Tools tab, AR tab, widgets, Live Activity, share extension, Apple Watch app). The core app is free. Stride Plus (monthly, yearly or lifetime, the owner's choice on 2026-12-12) unlocks 25 extras listed in `docs/product/feature-expansion.md`. App name "Stride", set in `Sources/Stride/Configuration/AppConfiguration.swift` and `project.yml`.
+Native SwiftUI iPhone app "Stride" for steps, water, sleep and recovery, plus system features (Tools tab with AR, widgets, Live Activity, share extension, Apple Watch app). The core app is free. Stride Plus (monthly, yearly or lifetime, the owner's choice on 2026-12-12) unlocks 25 extras listed in `docs/product/feature-expansion.md`. App name "Stride", set in `Sources/Stride/Configuration/AppConfiguration.swift` and `project.yml`.
 
 ## Where things are
 

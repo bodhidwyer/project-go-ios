@@ -132,8 +132,9 @@ jobs:
 
       - name: Capture Watch screenshots
         continue-on-error: true
-        # A stuck Watch simulator shouldn't cost the iPhone shots.
-        timeout-minutes: 10
+        # A stuck Watch simulator shouldn't cost the iPhone shots. The Watch
+        # build alone has taken 9 minutes, so 10 left time for one shot.
+        timeout-minutes: 20
         run: |
           WATCH=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys

@@ -194,11 +194,14 @@ struct DailyFocusCard: View {
                 return "Today's goal is \(goal.formatted()) steps. Your count shows up once Apple Health has it."
             }
             let steps = Int(todaySteps)
-            return "\(steps.formatted()) of \(goal.formatted()) steps. \(max(0, goal - steps).formatted()) to go."
+            guard steps < goal else { return "\(steps.formatted()) of \(goal.formatted()) steps. Goal done." }
+            return "\(steps.formatted()) of \(goal.formatted()) steps. \((goal - steps).formatted()) to go."
         case .water:
             let goal = preferences.waterGoal(on: today)
             let total = hydration.total(on: today)
-            return "\(VolumeFormat.short(total, preferences.snapshot.volumeUnit)) of \(VolumeFormat.short(goal, preferences.snapshot.volumeUnit)). \(VolumeFormat.short(max(0, goal - total), preferences.snapshot.volumeUnit)) to go."
+            let unit = preferences.snapshot.volumeUnit
+            guard total < goal else { return "\(VolumeFormat.short(total, unit)) of \(VolumeFormat.short(goal, unit)). Goal done." }
+            return "\(VolumeFormat.short(total, unit)) of \(VolumeFormat.short(goal, unit)). \(VolumeFormat.short(goal - total, unit)) to go."
         case .walk:
             let target = plans.stepTarget(on: today, goal: preferences.stepGoal(on: today))
             guard let todaySteps = activity.todaySteps else {

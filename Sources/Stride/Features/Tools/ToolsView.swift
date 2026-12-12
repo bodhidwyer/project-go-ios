@@ -22,6 +22,7 @@ struct ToolsView: View {
                     NavigationLink { CameraView() } label: { ToolRow("Camera", "camera.fill", .gray) }
                     NavigationLink { PhotosView() } label: { ToolRow("Photo library", "photo.on.rectangle", .orange) }
                     NavigationLink { ClassifierView() } label: { ToolRow("What's in this photo?", "sparkle.magnifyingglass", .purple) }
+                    NavigationLink { ARPlacementScreen() } label: { ToolRow("Place things in AR", "arkit", .pink) }
                 }
 
                 Section("Nearby") {

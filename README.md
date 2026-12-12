@@ -73,7 +73,7 @@ Each feature lives in `Sources/Stride/Features/<Name>/` behind a protocol, so sc
 | Bluetooth LE scan (list only) | Tools > Bluetooth devices | `Features/Bluetooth` | `BluetoothScanning` |
 | NFC: read NDEF tags, show the payload | Tools > Read an NFC tag | `Features/NFC` | `NFCReading` |
 | Core ML / Vision image classification, on device | Tools > What's in this photo? | `Features/ML` | `ImageClassifying` |
-| ARKit + RealityKit: tap to place a 3D object | AR tab | `Features/AR` | none |
+| ARKit + RealityKit: tap to place a 3D object | Tools | `Features/AR` | none |
 | Capability list | Tools > Capabilities | `Configuration/Capabilities.swift` | none |
 
 ## App Store Connect: capabilities to enable

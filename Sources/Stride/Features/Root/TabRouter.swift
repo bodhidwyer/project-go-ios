@@ -2,7 +2,7 @@ import Observation
 import ProjectGoKit
 
 enum AppTab: Hashable {
-    case today, trends, tools, ar, coach, you
+    case today, trends, tools, coach, you
 }
 
 /// Lets any screen switch tabs or open a screen on Today, e.g. the brief

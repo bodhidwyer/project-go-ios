@@ -76,7 +76,7 @@ enum Capability: String, CaseIterable, Identifiable, Sendable {
         case .widget: "A small Home Screen widget with today's steps and water."
         case .shareExtension: "Share text, links and images from other apps into Stride."
         case .coreML: "Classifies what's in a photo, on device."
-        case .arKit: "Places a 3D object on a surface in the AR tab."
+        case .arKit: "Places a 3D object on a surface, from Tools."
         }
     }
 

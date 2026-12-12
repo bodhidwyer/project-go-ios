@@ -25,7 +25,6 @@ struct RootView: View {
                     Tab("Today", systemImage: "circle.circle", value: AppTab.today) { TodayView() }
                     Tab("Trends", systemImage: "chart.bar.xaxis", value: AppTab.trends) { InsightsView() }
                     Tab("Tools", systemImage: "square.grid.2x2", value: AppTab.tools) { ToolsView() }
-                    Tab("AR", systemImage: "arkit", value: AppTab.ar) { ARTabView() }
                     Tab("You", systemImage: "person.crop.circle", value: AppTab.you) { SettingsView() }
                     // The coach sits apart from the other tabs as its own
                     // glass button on iOS 27.

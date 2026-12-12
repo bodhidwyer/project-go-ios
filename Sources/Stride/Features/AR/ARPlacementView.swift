@@ -3,47 +3,48 @@ import RealityKit
 import SwiftUI
 import UIKit
 
-/// The AR tab: find a flat surface and tap to place a Stride marker on it.
-struct ARTabView: View {
+/// Find a flat surface and tap to place a Stride marker on it. Opened from
+/// Tools; it used to be its own tab, but six tabs pushed You and Coach
+/// under More on iOS 27.
+struct ARPlacementScreen: View {
     @Environment(FeatureServices.self) private var services
     @State private var placed = 0
     @State private var clearToken = 0
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if ARWorldTrackingConfiguration.isSupported {
-                    ZStack(alignment: .bottom) {
-                        ARPlacementContainer(placed: $placed, clearToken: clearToken) {
-                            services.haptics.impact(.medium)
-                        }
-                        .ignoresSafeArea()
-
-                        HStack {
-                            Text(placed == 0 ? "Point at the floor or a table, then tap." : "\(placed) placed")
-                                .font(.app(.subheadline, weight: .semibold))
-                            Spacer()
-                            if placed > 0 {
-                                Button("Clear") {
-                                    services.haptics.impact(.light)
-                                    clearToken += 1
-                                    placed = 0
-                                }
-                                .buttonStyle(.bordered)
-                            }
-                        }
-                        .padding()
-                        .glassSurface(in: Capsule(), fallback: Color(.secondarySystemBackground))
-                        .padding()
+        Group {
+            if ARWorldTrackingConfiguration.isSupported {
+                ZStack(alignment: .bottom) {
+                    ARPlacementContainer(placed: $placed, clearToken: clearToken) {
+                        services.haptics.impact(.medium)
                     }
-                } else {
-                    ContentUnavailableView("AR isn't available", systemImage: "arkit", description: Text("This device can't run ARKit world tracking."))
+                    .ignoresSafeArea()
+
+                    HStack {
+                        Text(placed == 0 ? "Point at the floor or a table, then tap." : "\(placed) placed")
+                            .font(.app(.subheadline, weight: .semibold))
+                        Spacer()
+                        if placed > 0 {
+                            Button("Clear") {
+                                services.haptics.impact(.light)
+                                clearToken += 1
+                                placed = 0
+                            }
+                            .buttonStyle(.bordered)
+                        }
+                    }
+                    .padding()
+                    .glassSurface(in: Capsule(), fallback: Color(.secondarySystemBackground))
+                    .padding()
                 }
+            } else {
+                ContentUnavailableView("AR isn't available", systemImage: "arkit", description: Text("This device can't run ARKit world tracking."))
             }
-            .navigationTitle("AR")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.hidden, for: .navigationBar)
         }
+        .navigationTitle("AR")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar(.hidden, for: .tabBar)
     }
 }
 

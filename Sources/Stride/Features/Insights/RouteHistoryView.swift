@@ -29,9 +29,13 @@ struct RouteHistoryView: View {
                         Card { WritingShimmer() }
                     case .failed(let message):
                         Card {
-                            Label(message, systemImage: "exclamationmark.triangle.fill")
-                                .font(Typography.label)
-                                .foregroundStyle(theme.warning)
+                            VStack(alignment: .leading, spacing: Space.s) {
+                                Label(message, systemImage: "exclamationmark.triangle.fill")
+                                    .font(Typography.label)
+                                    .foregroundStyle(theme.warning)
+                                Button("Try again") { Task { await load() } }
+                                    .buttonStyle(ChipButtonStyle(tint: theme.activity, isSelected: false))
+                            }
                         }
                     case .loaded where walks.isEmpty:
                         emptyState
