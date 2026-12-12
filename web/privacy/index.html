@@ -39,15 +39,16 @@
     <div class="note">The short version: no tracking, no ads, no analytics, no account. Health data is read and worked out on your iPhone. The only things that leave it are a location you let Apple use for the forecast, and anything you share or export yourself.</div>
 
     <h2>Apple Health</h2>
-    <p>With your permission, Stride reads these from Apple Health: steps, walking and running distance, active energy, flights climbed, water, sleep, heart rate, resting heart rate, heart rate variability and date of birth. Date of birth is used only to estimate your maximum heart rate for the strain score. The Health permission sheet always lists exactly what's asked for.</p>
+    <p>With your permission, Stride reads these from Apple Health: steps, walking and running distance, active energy, flights climbed, water, sleep, heart rate, resting heart rate, heart rate variability, date of birth, and your workouts with their routes. Date of birth is used only to estimate your maximum heart rate for the strain score. Workout routes are only read for route and pace history, a Stride Plus feature. The Health permission sheet always lists exactly what's asked for.</p>
+    <p>While your iPhone is unlocked, Stride may also read Health in the background, roughly once an hour and when new sleep data arrives, so its widgets and your Apple Watch stay current. The results stay on your devices.</p>
     <p>Stride writes one thing to Apple Health: the water you log. Each drink is tagged with a sync identifier so editing or deleting it in Stride updates the same entry. Stride never writes steps.</p>
     <p>Health data is used only to show you your scores and charts. It's never used for advertising, never sold, and never sent to us. You can change or remove Stride's access at any time in Settings &gt; Health &gt; Data Access &amp; Devices &gt; Stride.</p>
 
     <h2>What Stride stores on your iPhone</h2>
-    <p>Some things don't belong in Apple Health, so Stride keeps them in files inside its own app container: your goals, your water log, walking plans, streak history, calendar notes, saved coach conversations, layouts and settings. If you make a local backup, it's a file you choose where to keep. A small copy of today's numbers is shared with Stride's widgets and Watch app through an App Group on the same device. These files are covered by your iPhone's encryption and backups like any other app data. Deleting Stride deletes them.</p>
+    <p>Some things don't belong in Apple Health, so Stride keeps them in files inside its own app container: your goals, your water log, walking plans, streak history, calendar notes, saved coach conversations, layouts and settings. If you make a local backup, it's a file you choose where to keep. A small copy of today's numbers is shared with Stride's widgets and Watch app through an App Group on the same device. Stride leaves these files out of your iPhone's automatic backups, so nothing health-related goes to iCloud through Stride. The one exception is a backup file you make yourself from the app; you choose where it's saved. Deleting Stride deletes everything else.</p>
 
     <h2>The AI coach</h2>
-    <p>By default the coach uses Apple's on-device Foundation Models. Your questions, the answers and the numbers it looks at stay on your iPhone. On iPhones without Apple Intelligence, Stride shows quick tips that ship with the app. Stride doesn't send your questions or your health data to any cloud AI service, and it doesn't contain a shared API key. If you keep past coach conversations, they're stored on your iPhone.</p>
+    <p>By default the coach uses Apple's on-device Foundation Models. Your questions, the answers and the numbers it looks at stay on your iPhone. On iPhones without Apple Intelligence, Stride shows quick tips that ship with the app. Stride doesn't send your questions or your health data to any cloud AI service, and it doesn't contain a shared API key. A conversation is kept in memory until you close it, unless you turn on the coach conversation library, which saves past chats on your iPhone. You can clear the library from the Coach.</p>
 
     <h2>Location</h2>
     <p>If you allow it, Stride uses your location to show the map, work out sunset times and get the local forecast for walk suggestions. The forecast comes from Apple's WeatherKit, which receives an approximate location under <a href="https://www.apple.com/legal/privacy/" rel="noopener">Apple's privacy policy</a>. Background walk tracking is off unless you switch it on, and you can stop it at any time. Stride doesn't save a history of where you've been.</p>
@@ -59,7 +60,8 @@
         <tr><td>Camera</td><td>Taking photos in the Tools tab and placing objects in the AR view. Nothing is uploaded.</td></tr>
         <tr><td>Photos</td><td>Picking a photo to view or to label on the device. Photos you take can be saved to your library.</td></tr>
         <tr><td>Face ID</td><td>Locking your private settings. Apple handles Face ID; Stride only learns whether it succeeded.</td></tr>
-        <tr><td>Notifications</td><td>Water and streak reminders, scheduled on your iPhone.</td></tr>
+        <tr><td>Calendar</td><td>Only if you turn on calendar-aware water reminders. Stride checks when your events start and end, on the device, so reminders don't land in a meeting. It never reads event names, places, guests or notes.</td></tr>
+        <tr><td>Notifications</td><td>Water and streak reminders, scheduled on your iPhone. If you turn on push notifications, Apple's push service delivers them.</td></tr>
         <tr><td>Bluetooth</td><td>Listing nearby devices when you scan. Stride doesn't connect to them.</td></tr>
         <tr><td>NFC</td><td>Reading a tag you hold near your iPhone and showing what's on it.</td></tr>
       </tbody>
@@ -81,8 +83,8 @@
     <h2>Your choices</h2>
     <ul>
       <li>Change Health access in Settings &gt; Health &gt; Data Access &amp; Devices &gt; Stride.</li>
-      <li>Delete saved coach conversations in Stride's Coach settings.</li>
-      <li>Turn location, camera, photos, Bluetooth and notifications on or off in Settings &gt; Stride.</li>
+      <li>Clear saved coach conversations from the Coach.</li>
+      <li>Turn location, calendar, camera, photos, Bluetooth and notifications on or off in Settings &gt; Stride.</li>
       <li>Delete the app to remove everything it stored. Water you logged stays in Apple Health until you delete it there.</li>
     </ul>
 
