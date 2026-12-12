@@ -118,7 +118,7 @@ private struct TimelineRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: Space.s) {
             Text(event.date, format: .dateTime.hour().minute())
-                .font(.system(.caption, design: .rounded, weight: .medium).monospacedDigit())
+                .font(.app(.caption, weight: .medium).monospacedDigit())
                 .foregroundStyle(theme.secondaryText)
                 .frame(minWidth: 52, alignment: .trailing)
                 .padding(.top, 6)

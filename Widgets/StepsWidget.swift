@@ -53,12 +53,12 @@ struct StepsWidgetView: View {
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 2) {
             Label("\(stepsText) steps", systemImage: "figure.walk")
-                .font(.headline)
+                .font(.app(.headline))
                 .widgetAccentable()
             Gauge(value: entry.stepProgress.fraction) { EmptyView() }
                 .gaugeStyle(.accessoryLinearCapacity)
             Text(entry.stepProgress.isComplete ? "Goal reached" : "\(Int(entry.stepProgress.remaining).formatted()) to go")
-                .font(.caption)
+                .font(.app(.caption))
         }
     }
 
@@ -155,7 +155,7 @@ private struct StreakBadge: View {
             Text("\(days)")
                 .monospacedDigit()
         }
-        .font(.system(.caption2, design: .rounded, weight: .bold))
+        .font(.app(.caption2, weight: .bold))
         .foregroundStyle(tint)
         .padding(.horizontal, 6)
         .padding(.vertical, 2)

@@ -34,7 +34,7 @@ struct BriefCard: View {
                         Spacer()
                         DisclosureMark()
                     }
-                    .font(.system(.subheadline, weight: .semibold))
+                    .font(.app(.subheadline, weight: .semibold))
                     .foregroundStyle(theme.primaryText)
                     .padding(.horizontal, Space.m)
                     .frame(minHeight: 44)
@@ -61,7 +61,7 @@ struct BriefCard: View {
                     .background(tint.opacity(0.16), in: Circle())
                     .accessibilityHidden(true)
                 Text(copy.title)
-                    .font(.system(.headline, weight: .semibold))
+                    .font(.app(.headline, weight: .semibold))
                     .foregroundStyle(theme.primaryText)
             }
             Text(copy.body)
@@ -83,7 +83,7 @@ struct BriefCard: View {
                     .fill(theme.secondaryText.opacity(0.16))
                     .frame(width: 30, height: 30)
                 Text("Reading last night")
-                    .font(.system(.headline, weight: .semibold))
+                    .font(.app(.headline, weight: .semibold))
             }
             Text("Sleep, recovery and strain are being worked out from Apple Health on this iPhone.")
                 .font(Typography.label)
@@ -110,7 +110,7 @@ struct StrainTargetBar: View {
                     .foregroundStyle(theme.secondaryText)
                 Spacer()
                 Text("\(current.map { "\($0)%" } ?? "–") of \(target.lowerBound) to \(target.upperBound)%")
-                    .font(.system(.caption, design: .rounded, weight: .semibold).monospacedDigit())
+                    .font(.app(.caption, weight: .semibold).monospacedDigit())
                     .foregroundStyle(theme.primaryText)
             }
             GeometryReader { proxy in
@@ -168,7 +168,7 @@ struct StepsCard: View {
                                 .accessibilityHidden(true)
                         }
                         Text(steps == nil ? "–" : "\(progress.percent)%")
-                            .font(.system(.subheadline, design: .rounded, weight: .semibold).monospacedDigit())
+                            .font(.app(.subheadline, weight: .semibold).monospacedDigit())
                             .foregroundStyle(progress.isComplete ? theme.activity : theme.secondaryText)
                             .contentTransition(.numericText(value: Double(progress.percent)))
                             .animation(Motion.resolve(Motion.settle, reduceMotion), value: progress.percent)
@@ -177,7 +177,7 @@ struct StepsCard: View {
                 }
                 HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
                     Text(steps.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "–")
-                        .font(.system(.largeTitle, design: .rounded, weight: .semibold).monospacedDigit())
+                        .font(.app(.largeTitle, weight: .semibold).monospacedDigit())
                         .foregroundStyle(theme.primaryText)
                         .contentTransition(.numericText(value: steps ?? 0))
                         .animation(Motion.resolve(Motion.settle, reduceMotion), value: steps)
@@ -376,7 +376,7 @@ struct WaterCard: View {
                         }
                     } label: {
                         Label(VolumeFormat.short(serving, unit), systemImage: "plus")
-                            .font(.system(.subheadline, weight: .semibold))
+                            .font(.app(.subheadline, weight: .semibold))
                             .symbolEffect(.bounce, value: progress.value)
                             .frame(maxWidth: .infinity, minHeight: 40)
                             .foregroundStyle(theme.primaryText)
@@ -667,7 +667,7 @@ struct HealthPrompt: View {
                     Haptics.commit()
                     model.setSampleData(true)
                 }
-                .font(.system(.subheadline, weight: .semibold))
+                .font(.app(.subheadline, weight: .semibold))
                 .foregroundStyle(theme.secondaryText)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 #endif

@@ -173,7 +173,7 @@ struct TodayView: View {
                     withAnimation(Motion.resolve(Motion.glide, reduceMotion)) { pickedDay = nil }
                 } label: {
                     Text("Today")
-                        .font(.system(.subheadline, weight: .semibold))
+                        .font(.app(.subheadline, weight: .semibold))
                         .foregroundStyle(theme.primaryText)
                         .padding(.horizontal, Space.s)
                         .frame(minHeight: 36)
@@ -190,7 +190,7 @@ struct TodayView: View {
                     Image(systemName: "flame.fill")
                         .symbolEffect(.bounce, value: streak.current)
                     Text(counting ? "–" : "\(streak.current)")
-                        .font(.system(.subheadline, design: .rounded, weight: .semibold).monospacedDigit())
+                        .font(.app(.subheadline, weight: .semibold).monospacedDigit())
                         .contentTransition(.numericText(value: Double(streak.current)))
                         .animation(Motion.resolve(Motion.settle, reduceMotion), value: streak.current)
                         .animation(Motion.resolve(Motion.settle, reduceMotion), value: counting)

@@ -89,7 +89,7 @@ private struct DayCell: View {
                     .rotationEffect(.degrees(-90))
                     .animation(reduceMotion ? nil : Motion.fill.delay(fillDelay), value: isFilled)
                 Text(date, format: .dateTime.day())
-                    .font(.system(.footnote, design: .rounded, weight: isSelected ? .bold : .medium).monospacedDigit())
+                    .font(.app(.footnote, weight: isSelected ? .bold : .medium).monospacedDigit())
                     .foregroundStyle(isSelected ? theme.primaryText : theme.secondaryText)
             }
             .frame(width: 32, height: 32)

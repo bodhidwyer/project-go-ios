@@ -101,7 +101,7 @@ struct CoachView: View {
             Card {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     Image(systemName: "sparkles")
-                        .font(.title2)
+                        .font(.system(.title2))
                         .foregroundStyle(theme.recovery)
                         .accessibilityHidden(true)
                     Text("Ask about your day")
@@ -126,7 +126,7 @@ struct CoachView: View {
                                 .multilineTextAlignment(.leading)
                             Spacer()
                             Image(systemName: "arrow.up.right")
-                                .font(.caption.weight(.semibold))
+                                .font(.system(.caption, weight: .semibold))
                                 .foregroundStyle(theme.tertiaryText)
                         }
                         .padding(.horizontal, Space.m)
@@ -275,7 +275,7 @@ private struct CoachSetup: View {
                 Card(padding: Space.l) {
                     VStack(alignment: .leading, spacing: Space.s) {
                         Image(systemName: "sparkles")
-                            .font(.largeTitle)
+                            .font(.system(.largeTitle))
                             .foregroundStyle(theme.recovery)
                             .accessibilityHidden(true)
                         Text("Your own AI coach")
@@ -287,7 +287,7 @@ private struct CoachSetup: View {
                             .fixedSize(horizontal: false, vertical: true)
                         Link(destination: URL(string: "https://console.anthropic.com/settings/keys")!) {
                             Label("Get a key from the Claude Console", systemImage: "arrow.up.right.square")
-                                .font(.system(.subheadline, weight: .semibold))
+                                .font(.app(.subheadline, weight: .semibold))
                         }
                         .tint(theme.recovery)
                     }

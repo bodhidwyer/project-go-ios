@@ -46,7 +46,7 @@ private struct ScoresPage: View {
         let hasAny = model.sleepScore != nil || model.recoveryScore != nil || model.strainScore != nil
         VStack(alignment: .leading, spacing: 6) {
             Text(model.brief ?? "Today")
-                .font(.system(.headline, weight: .semibold))
+                .font(.app(.headline, weight: .semibold))
                 .foregroundStyle(theme.primaryText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -67,7 +67,7 @@ private struct ScoresPage: View {
                 Text(model.hasScoresToday
                      ? "Wear your Watch to bed for sleep and recovery."
                      : "Open the app on your iPhone to bring today's scores across.")
-                    .font(.system(.caption2))
+                    .font(.app(.caption2))
                     .foregroundStyle(theme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -96,7 +96,7 @@ private struct WatchScore: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
-            .font(.system(size: 10, weight: .semibold))
+            .font(.app(size: 10, weight: .semibold))
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(kind.title)
@@ -117,14 +117,14 @@ private struct StepsPage: View {
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(theme.activity)
                     Text(model.steps.map { Int($0).formatted() } ?? "–")
-                        .font(.system(size: 30, weight: .semibold, design: .rounded))
+                        .font(.app(size: 30, weight: .semibold))
                         .monospacedDigit()
                         .foregroundStyle(theme.primaryText)
                         .minimumScaleFactor(0.5)
                         .lineLimit(1)
                         .contentTransition(.numericText(value: model.steps ?? 0))
                     Text("of \(model.settings.stepGoal.formatted())")
-                        .font(.system(.caption2, weight: .medium))
+                        .font(.app(.caption2, weight: .medium))
                         .foregroundStyle(theme.secondaryText)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -135,7 +135,7 @@ private struct StepsPage: View {
             Text(progress.isComplete
                  ? "Goal reached"
                  : "\(Int(progress.remaining).formatted()) to go")
-                .font(.system(.footnote, weight: .medium))
+                .font(.app(.footnote, weight: .medium))
                 .foregroundStyle(progress.isComplete ? theme.success : theme.secondaryText)
         }
         .pageBackground(theme.activity)
@@ -159,13 +159,13 @@ private struct WaterPage: View {
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(theme.hydration)
                     Text(model.waterMillilitres.map { VolumeFormat.short($0, unit) } ?? "–")
-                        .font(.system(size: 26, weight: .semibold, design: .rounded))
+                        .font(.app(size: 26, weight: .semibold))
                         .monospacedDigit()
                         .foregroundStyle(theme.primaryText)
                         .minimumScaleFactor(0.5)
                         .lineLimit(1)
                     Text("of \(VolumeFormat.short(model.settings.waterGoal, unit))")
-                        .font(.system(.caption2, weight: .medium))
+                        .font(.app(.caption2, weight: .medium))
                         .foregroundStyle(theme.secondaryText)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -182,7 +182,7 @@ private struct WaterPage: View {
                         Task { await model.logWater(amount) }
                     } label: {
                         Text("+\(VolumeFormat.short(amount, unit))")
-                            .font(.system(.footnote, design: .rounded, weight: .bold).monospacedDigit())
+                            .font(.app(.footnote, weight: .bold).monospacedDigit())
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                             .frame(maxWidth: .infinity)
@@ -193,7 +193,7 @@ private struct WaterPage: View {
             }
             if let message = model.message {
                 Text(message)
-                    .font(.system(.caption2))
+                    .font(.app(.caption2))
                     .foregroundStyle(theme.warning)
             }
         }

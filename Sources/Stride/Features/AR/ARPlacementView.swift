@@ -21,7 +21,7 @@ struct ARTabView: View {
 
                         HStack {
                             Text(placed == 0 ? "Point at the floor or a table, then tap." : "\(placed) placed")
-                                .font(.subheadline.weight(.semibold))
+                                .font(.app(.subheadline, weight: .semibold))
                             Spacer()
                             if placed > 0 {
                                 Button("Clear") {

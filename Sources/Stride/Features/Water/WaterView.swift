@@ -43,7 +43,7 @@ struct WaterView: View {
                             .minimumScaleFactor(0.5)
                             .lineLimit(1)
                         Text(progress.isComplete ? "Goal reached" : "\(progress.percent)% of \(VolumeFormat.short(progress.goal, unit))")
-                            .font(.system(.subheadline, weight: .semibold))
+                            .font(.app(.subheadline, weight: .semibold))
                             .foregroundStyle(theme.primaryText.opacity(0.8))
                     }
                     .padding(Space.xl)
@@ -128,7 +128,7 @@ struct WaterView: View {
                                 // The tinted fill belongs to the selection, not
                                 // the chip, so it glides from one to the next.
                                 Text(VolumeFormat.short(amount, unit))
-                                    .font(.system(.subheadline, weight: .semibold).monospacedDigit())
+                                    .font(.app(.subheadline, weight: .semibold).monospacedDigit())
                                     .foregroundStyle(isSelected ? theme.primaryText : theme.secondaryText)
                                     .padding(.horizontal, Space.m)
                                     .frame(minHeight: 44)
@@ -215,7 +215,7 @@ struct WaterView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 Text(VolumeFormat.short(entry.millilitres, unit))
-                    .font(.system(.body, design: .rounded, weight: .semibold).monospacedDigit())
+                    .font(.app(.body, weight: .semibold).monospacedDigit())
                     .foregroundStyle(theme.primaryText)
                 Text(entry.source == .health ? "From Apple Health" : "Logged here")
                     .font(Typography.caption)
@@ -223,7 +223,7 @@ struct WaterView: View {
             }
             Spacer()
             Text(entry.date, format: .dateTime.hour().minute())
-                .font(.system(.subheadline, design: .rounded).monospacedDigit())
+                .font(.app(.subheadline).monospacedDigit())
                 .foregroundStyle(theme.secondaryText)
             Menu {
                 Button("Edit", systemImage: "pencil") { editing = entry }
@@ -251,7 +251,7 @@ struct WaterView: View {
                     Haptics.tick()
                     withAnimation(Motion.resolve(Motion.press, reduceMotion)) { showUndo = false }
                 }
-                .font(.system(.subheadline, weight: .bold))
+                .font(.app(.subheadline, weight: .bold))
             }
             .foregroundStyle(theme.primaryText)
             .padding(.horizontal, Space.m)

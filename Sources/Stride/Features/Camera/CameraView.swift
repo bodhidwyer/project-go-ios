@@ -18,7 +18,7 @@ struct CameraView: View {
             VStack(spacing: 12) {
                 if let status {
                     Text(status)
-                        .font(.footnote)
+                        .font(.app(.footnote))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                         .glassSurface(in: Capsule(), fallback: Color.black.opacity(0.6))

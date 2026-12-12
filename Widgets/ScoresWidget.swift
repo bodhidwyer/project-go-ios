@@ -60,16 +60,16 @@ struct ScoresWidgetView: View {
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(entry.snapshot.brief ?? "Today")
-                .font(.headline)
+                .font(.app(.headline))
                 .lineLimit(1)
                 .widgetAccentable()
             HStack(spacing: 10) {
                 ForEach(ScoreKind.allCases) { kind in
                     HStack(spacing: 3) {
                         Image(systemName: kind.symbol)
-                            .font(.caption2)
+                            .font(.system(.caption2))
                         Text(WidgetFormat.score(value(kind)))
-                            .font(.system(.body, design: .rounded, weight: .semibold))
+                            .font(.app(.body, weight: .semibold))
                             .monospacedDigit()
                             .contentTransition(.numericText())
                     }
@@ -142,7 +142,7 @@ private struct ScoresMedium: View {
         VStack(alignment: .leading, spacing: Space.xs) {
             HStack(spacing: 6) {
                 Text(headline)
-                    .font(.system(.subheadline, weight: .semibold))
+                    .font(.app(.subheadline, weight: .semibold))
                     .foregroundStyle(theme.primaryText)
                     .lineLimit(1)
                 Spacer(minLength: 4)

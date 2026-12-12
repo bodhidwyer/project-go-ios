@@ -12,7 +12,7 @@ struct StoreView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     StrideLogoTile(size: 56)
                     Text("Stride Supporter")
-                        .font(.title2.bold())
+                        .font(.app(.title2, weight: .bold))
                     Text("A one-time purchase that supports development. Every feature stays free.")
                         .foregroundStyle(.secondary)
                 }
@@ -28,14 +28,14 @@ struct StoreView: View {
                     ProgressView()
                 } else if store.products.isEmpty {
                     Text(store.lastError ?? "No products available.")
-                        .font(.footnote)
+                        .font(.app(.footnote))
                         .foregroundStyle(.secondary)
                 }
                 ForEach(store.products, id: \.id) { product in
                     HStack {
                         VStack(alignment: .leading) {
                             Text(product.displayName)
-                            Text(product.description).font(.caption).foregroundStyle(.secondary)
+                            Text(product.description).font(.app(.caption)).foregroundStyle(.secondary)
                         }
                         Spacer()
                         Button(product.displayPrice) {

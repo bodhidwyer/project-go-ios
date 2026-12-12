@@ -65,7 +65,7 @@ struct ScoreRing: View {
                         .foregroundStyle(theme.primaryText)
                     if let unit {
                         Text(unit)
-                            .font(.system(size: valueSize * 0.42, weight: .semibold, design: .rounded))
+                            .font(.app(size: valueSize * 0.42, weight: .semibold))
                             .foregroundStyle(theme.secondaryText)
                     }
                 } else {

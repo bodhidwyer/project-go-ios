@@ -36,7 +36,7 @@ struct OnboardingView: View {
                 Spacer()
                 if page < pageCount - 1 {
                     Button("Skip") { finish() }
-                        .font(.system(.subheadline, weight: .semibold))
+                        .font(.app(.subheadline, weight: .semibold))
                         .foregroundStyle(theme.secondaryText)
                         .frame(minHeight: 44)
                 }
@@ -68,7 +68,7 @@ struct OnboardingView: View {
                     Haptics.commit()
                     model.setSampleData(true)
                 }
-                .font(.system(.subheadline, weight: .semibold))
+                .font(.app(.subheadline, weight: .semibold))
                 .foregroundStyle(theme.secondaryText)
                 .frame(minHeight: 44)
                 .accessibilityHint("Test builds only. Fills the app with made-up data.")
@@ -278,7 +278,7 @@ private struct WelcomePage: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .entrance(4)
                     Text("Sleep, recovery and strain from your Apple Watch, with steps and water alongside. Every morning you get a plain read of the day and how hard to push.")
-                        .font(.title3)
+                        .font(.app(.title3))
                         .foregroundStyle(theme.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                         .entrance(6)

@@ -13,6 +13,11 @@ struct StrideWidgetIntents: AppIntentsPackage {
 
 @main
 struct StrideWidgetBundle: WidgetBundle {
+    init() {
+        // Geist lives in the app bundle; the extension registers it from there.
+        StrideFonts.register()
+    }
+
     var body: some Widget {
         StrideStatusWidget()
         StrideWalkLiveActivity()

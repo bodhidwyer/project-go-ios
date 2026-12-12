@@ -52,7 +52,7 @@ struct StrideWordmark: View {
         HStack(spacing: size * 0.3) {
             StrideLogoTile(size: size)
             Text("Stride")
-                .font(.system(size: size * 0.72, weight: .bold, design: .rounded))
+                .font(.app(size: size * 0.72, weight: .bold))
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Stride")

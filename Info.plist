@@ -18,6 +18,16 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 
+	<!-- Geist, the app typeface (SIL OFL, Resources/Fonts/OFL.txt). xtool copies
+	     the files to the app root through xtool.yml; Xcode through project.yml. -->
+	<key>UIAppFonts</key>
+	<array>
+		<string>Geist-Regular.ttf</string>
+		<string>Geist-Medium.ttf</string>
+		<string>Geist-SemiBold.ttf</string>
+		<string>Geist-Bold.ttf</string>
+	</array>
+
 	<!-- Device and UI -->
 	<key>UIDeviceFamily</key>
 	<array>

@@ -35,7 +35,7 @@ struct BluetoothView: View {
                         }
                         Spacer()
                         Text("\(device.rssi) dBm")
-                            .font(.caption.monospacedDigit())
+                            .font(.app(.caption).monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
                 }

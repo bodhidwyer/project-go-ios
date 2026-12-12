@@ -49,13 +49,13 @@ struct LocationView: View {
                 .buttonStyle(.borderedProminent)
             case .denied, .restricted:
                 Text("Location is off for Stride. Turn it on in Settings > Privacy & Security > Location Services.")
-                    .font(.footnote)
+                    .font(.app(.footnote))
             default:
                 if let fix = location.lastLocation {
                     Text(String(format: "%.5f, %.5f", fix.coordinate.latitude, fix.coordinate.longitude))
-                        .font(.headline.monospacedDigit())
+                        .font(.app(.headline).monospacedDigit())
                     Text("Accurate to about \(Int(fix.horizontalAccuracy)) m")
-                        .font(.caption)
+                        .font(.app(.caption))
                         .foregroundStyle(.secondary)
                 } else {
                     Text("Finding you...").foregroundStyle(.secondary)
@@ -67,7 +67,7 @@ struct LocationView: View {
                         location.setBackgroundTracking(on)
                     }
                 ))
-                .font(.subheadline)
+                .font(.app(.subheadline))
             }
         }
         .padding()

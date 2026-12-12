@@ -36,7 +36,7 @@ struct NotificationsView: View {
                     }
                 }
                 if let message {
-                    Text(message).font(.footnote).foregroundStyle(.secondary)
+                    Text(message).font(.app(.footnote)).foregroundStyle(.secondary)
                 }
             }
 
@@ -46,7 +46,7 @@ struct NotificationsView: View {
                         .font(.caption.monospaced())
                         .textSelection(.enabled)
                 } else if let error = notifications.registrationError {
-                    Text(error).font(.footnote).foregroundStyle(.secondary)
+                    Text(error).font(.app(.footnote)).foregroundStyle(.secondary)
                 } else {
                     Text("Waiting for a token from Apple.").foregroundStyle(.secondary)
                 }

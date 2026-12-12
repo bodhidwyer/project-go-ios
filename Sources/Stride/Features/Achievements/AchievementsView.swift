@@ -325,7 +325,7 @@ private struct BadgeDetail: View {
                     withAnimation(.spring(response: 0.85, dampingFraction: 0.62).delay(0.12)) { turned = true }
                 }
             Text(definition.title)
-                .font(.system(.title2, weight: .bold))
+                .font(.app(.title2, weight: .bold))
                 .foregroundStyle(theme.primaryText)
             Text(definition.detail)
                 .font(Typography.body)
@@ -341,7 +341,7 @@ private struct BadgeDetail: View {
                         .foregroundStyle(theme.secondaryText)
                 }
             }
-            .font(.system(.subheadline, weight: .semibold))
+            .font(.app(.subheadline, weight: .semibold))
             .padding(.horizontal, Space.m)
             .padding(.vertical, Space.xs)
             .glassSurface(in: Capsule(), fallback: theme.cardRaised)

@@ -28,12 +28,12 @@ struct ShareCard: View {
                 dayHero
             } else {
                 Text(headline)
-                    .font(.system(size: 58, weight: .semibold, design: .rounded).monospacedDigit())
+                    .font(.app(size: 58, weight: .semibold).monospacedDigit())
                     .foregroundStyle(theme.primaryText)
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
                 Text(headlineCaption)
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.app(size: 15, weight: .medium))
                     .foregroundStyle(theme.secondaryText)
                 bars
                     .frame(height: 92)
@@ -62,12 +62,12 @@ struct ShareCard: View {
             }
             .frame(width: 15, height: 15)
             Text(AppConfiguration.productName)
-                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .font(.app(size: 12, weight: .bold))
                 .tracking(1.2)
                 .foregroundStyle(theme.primaryText)
             Spacer()
             Text(periodLabel)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.app(size: 12, weight: .semibold))
                 .foregroundStyle(theme.secondaryText)
         }
     }
@@ -97,7 +97,7 @@ struct ShareCard: View {
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(theme.activity)
                     Text("\(progress.percent)%")
-                        .font(.system(size: 24, weight: .semibold, design: .rounded).monospacedDigit())
+                        .font(.app(size: 24, weight: .semibold).monospacedDigit())
                         .foregroundStyle(theme.primaryText)
                 }
             }
@@ -105,12 +105,12 @@ struct ShareCard: View {
             .frame(width: 128, height: 128)
             VStack(alignment: .leading, spacing: 2) {
                 Text(headline)
-                    .font(.system(size: 40, weight: .semibold, design: .rounded).monospacedDigit())
+                    .font(.app(size: 40, weight: .semibold).monospacedDigit())
                     .foregroundStyle(theme.primaryText)
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
                 Text("steps of \(stepGoal.formatted())")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.app(size: 14, weight: .medium))
                     .foregroundStyle(theme.secondaryText)
             }
         }
@@ -124,10 +124,10 @@ struct ShareCard: View {
                         .frame(width: 40, height: 40)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(kind.title)
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.app(size: 11, weight: .semibold))
                             .foregroundStyle(theme.primaryText)
                         Text(isDay ? "today" : "average")
-                            .font(.system(size: 10, weight: .medium))
+                            .font(.app(size: 10, weight: .medium))
                             .foregroundStyle(theme.secondaryText)
                     }
                     .lineLimit(1)
@@ -143,12 +143,12 @@ struct ShareCard: View {
             ForEach(stats, id: \.label) { stat in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(stat.value)
-                        .font(.system(size: 19, weight: .semibold, design: .rounded).monospacedDigit())
+                        .font(.app(size: 19, weight: .semibold).monospacedDigit())
                         .foregroundStyle(theme.primaryText)
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
                     Text(stat.label)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.app(size: 11, weight: .medium))
                         .foregroundStyle(theme.secondaryText)
                         .lineLimit(1)
                 }
@@ -222,7 +222,7 @@ struct ShareCard: View {
                             .frame(height: 4)
                     }
                     Text(bucket.start.startDate().formatted(isYear ? .dateTime.month(.narrow) : .dateTime.weekday(.narrow)))
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.app(size: 10, weight: .semibold))
                         .foregroundStyle(theme.secondaryText)
                 }
                 .frame(maxWidth: .infinity)

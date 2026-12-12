@@ -12,7 +12,7 @@ struct PrimaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.headline, weight: .bold))
+            .font(.app(.headline, weight: .bold))
             .foregroundStyle(label ?? theme.onAccent)
             .frame(maxWidth: .infinity, minHeight: 54)
             .glassSurface(in: Capsule(), tint: tint.opacity(isEnabled ? 1 : 0.4), interactive: true, fallback: tint.opacity(isEnabled ? 1 : 0.4))
@@ -31,7 +31,7 @@ struct ChipButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.subheadline, weight: .bold).monospacedDigit())
+            .font(.app(.subheadline, weight: .bold).monospacedDigit())
             .padding(.horizontal, Space.m)
             .frame(minHeight: 44)
             .foregroundStyle(isSelected ? (label ?? theme.onAccent) : tint)

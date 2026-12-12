@@ -520,7 +520,7 @@ private struct MeasurePicker: View {
                             withAnimation(Motion.resolve(Motion.glide, reduceMotion)) { selection = measure }
                         } label: {
                             Label(measure.title, systemImage: measure.symbol)
-                                .font(.system(.subheadline, weight: .semibold))
+                                .font(.app(.subheadline, weight: .semibold))
                                 .foregroundStyle(isSelected ? theme.primaryText : theme.secondaryText)
                                 .padding(.horizontal, Space.s)
                                 .frame(minHeight: 40)

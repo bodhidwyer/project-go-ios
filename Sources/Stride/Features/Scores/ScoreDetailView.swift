@@ -35,7 +35,7 @@ struct ScoreDetailView: View {
                     .accessibilityValue(pending ? "Loading" : value(for: entry).map { "\($0) percent" } ?? "No data")
                 VStack(spacing: 2) {
                     Text(pending ? " " : caption(for: entry))
-                        .font(.system(.headline, weight: .semibold))
+                        .font(.app(.headline, weight: .semibold))
                         .foregroundStyle(kind.tint(theme))
                     if !isToday {
                         Text(shownDay.startDate(), format: .dateTime.weekday(.wide).day().month(.wide))
@@ -299,7 +299,7 @@ private struct StageBreakdown: View {
                         .frame(width: 56, alignment: .leading)
                     ProgressCapsule(fraction: duration / total, tint: stage.color(theme), fillsOnAppear: true, delay: 0.45 + Double(index) * 0.08)
                     Text(ScoreCopy.duration(duration))
-                        .font(.system(.subheadline, design: .rounded, weight: .medium).monospacedDigit())
+                        .font(.app(.subheadline, weight: .medium).monospacedDigit())
                         .foregroundStyle(theme.secondaryText)
                         .frame(width: 64, alignment: .trailing)
                 }
@@ -497,7 +497,7 @@ private struct TrendLineCard: View {
                     if let shown {
                         HStack(alignment: .firstTextBaseline, spacing: 2) {
                             Text("\(Int(shown.rounded()))")
-                                .font(.system(.headline, design: .rounded, weight: .semibold).monospacedDigit())
+                                .font(.app(.headline, weight: .semibold).monospacedDigit())
                                 .foregroundStyle(theme.primaryText)
                             Text(unit)
                                 .font(Typography.caption)
@@ -741,7 +741,7 @@ private struct ZoneList: View {
                     .frame(width: 132, alignment: .leading)
                     ProgressCapsule(fraction: minutes[index] / total, tint: theme.zone(index + 1), fillsOnAppear: true, delay: 0.45 + Double(minutes.count - 1 - index) * 0.08)
                     Text("\(Int(minutes[index].rounded())) min")
-                        .font(.system(.subheadline, design: .rounded, weight: .medium).monospacedDigit())
+                        .font(.app(.subheadline, weight: .medium).monospacedDigit())
                         .foregroundStyle(theme.secondaryText)
                         .frame(width: 60, alignment: .trailing)
                 }
@@ -793,7 +793,7 @@ private struct SessionsCard: View {
                             Spacer()
                             VStack(alignment: .trailing, spacing: 1) {
                                 Text(ScoreCopy.duration(session.duration))
-                                    .font(.system(.subheadline, design: .rounded, weight: .semibold).monospacedDigit())
+                                    .font(.app(.subheadline, weight: .semibold).monospacedDigit())
                                     .foregroundStyle(theme.primaryText)
                                 Text("\(Int(session.averageBPM.rounded())) bpm avg")
                                     .font(Typography.caption)

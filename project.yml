@@ -43,6 +43,12 @@ targets:
       # Resources/Stride are xtool's copies of the same art, so leave them out.
       - path: Resources/Assets.xcassets
       - path: Resources/Stride/PrivacyInfo.xcprivacy
+      # Geist, the app typeface. Listed in Info.plist UIAppFonts; extensions
+      # register the same files from the app bundle (StrideFonts.swift).
+      - path: Resources/Fonts/Geist-Regular.ttf
+      - path: Resources/Fonts/Geist-Medium.ttf
+      - path: Resources/Fonts/Geist-SemiBold.ttf
+      - path: Resources/Fonts/Geist-Bold.ttf
     dependencies:
       - package: ProjectGoKit
       - target: StrideShared
@@ -116,6 +122,7 @@ targets:
       - path: Sources/Stride/Components/ScoreRing.swift
       - path: Sources/Stride/Components/VolumeFormat.swift
       - path: Sources/Stride/Configuration/AppConfiguration.swift
+      - path: Sources/StrideShared/StrideFonts.swift
     dependencies:
       - package: ProjectGoKit
       - sdk: HealthKit.framework
@@ -148,6 +155,11 @@ targets:
       - path: Watch
       - path: Sources/Stride/WatchShared
       - path: WatchResources
+      - path: Sources/StrideShared/StrideFonts.swift
+      - path: Resources/Fonts/Geist-Regular.ttf
+      - path: Resources/Fonts/Geist-Medium.ttf
+      - path: Resources/Fonts/Geist-SemiBold.ttf
+      - path: Resources/Fonts/Geist-Bold.ttf
       - path: Sources/Stride/DesignSystem/Theme.swift
       - path: Sources/Stride/DesignSystem/Tokens.swift
       - path: Sources/Stride/Components/TrackBar.swift

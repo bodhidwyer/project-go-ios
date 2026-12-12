@@ -67,7 +67,7 @@ private struct WaterSmall: View {
             Spacer(minLength: 6)
             Button(intent: LogWaterIntent(millilitres: serving)) {
                 Label(VolumeFormat.short(Double(serving), unit), systemImage: "plus")
-                    .font(.system(.footnote, design: .rounded, weight: .bold).monospacedDigit())
+                    .font(.app(.footnote, weight: .bold).monospacedDigit())
                     .frame(maxWidth: .infinity, minHeight: 34)
             }
             .buttonStyle(.plain)

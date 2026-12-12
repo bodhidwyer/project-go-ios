@@ -57,7 +57,7 @@ private struct ToolRow: View {
             Text(title)
         } icon: {
             Image(systemName: symbol)
-                .font(.footnote.weight(.semibold))
+                .font(.system(.footnote, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 28, height: 28)
                 .background(tint, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
@@ -112,7 +112,7 @@ struct LiveActivityView: View {
                     }
                     .disabled(!live.isEnabled)
                 }
-                if let error { Text(error).font(.footnote).foregroundStyle(.secondary) }
+                if let error { Text(error).font(.app(.footnote)).foregroundStyle(.secondary) }
             } footer: {
                 Text(live.isEnabled
                      ? "Shows your walk on the Lock Screen and in the Dynamic Island."
@@ -135,7 +135,7 @@ struct SharedInboxView: View {
             ForEach(items) { item in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(item.text).lineLimit(4)
-                    Text(item.receivedAt, style: .relative).font(.caption).foregroundStyle(.secondary)
+                    Text(item.receivedAt, style: .relative).font(.app(.caption)).foregroundStyle(.secondary)
                 }
             }
         }
@@ -158,17 +158,17 @@ struct CapabilitiesView: View {
         List(Capability.allCases) { capability in
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    Text(capability.title).font(.headline)
+                    Text(capability.title).font(.app(.headline))
                     if capability.needsPaidTeam {
                         Text("Paid team")
-                            .font(.caption2.weight(.semibold))
+                            .font(.app(.caption2, weight: .semibold))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(.orange.opacity(0.2), in: Capsule())
                     }
                 }
-                Text(capability.purpose).font(.subheadline)
-                Text(capability.declaration).font(.caption).foregroundStyle(.secondary)
+                Text(capability.purpose).font(.app(.subheadline))
+                Text(capability.declaration).font(.app(.caption)).foregroundStyle(.secondary)
             }
             .padding(.vertical, 2)
         }

@@ -61,7 +61,7 @@ struct WalkWindowsList: View {
             ForEach(windows) { window in
                 HStack(spacing: Space.s) {
                     Image(systemName: window.reason.symbol)
-                        .font(.title3)
+                        .font(.system(.title3))
                         .foregroundStyle(theme.primaryText)
                         .frame(width: 32)
                         .accessibilityHidden(true)

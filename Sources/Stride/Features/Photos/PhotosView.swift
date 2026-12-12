@@ -23,7 +23,7 @@ struct PhotosView: View {
                     Button("Allow full library access") {
                         Task { await services.photos.requestAccess() }
                     }
-                    .font(.footnote)
+                    .font(.app(.footnote))
                 }
 
                 if images.isEmpty {

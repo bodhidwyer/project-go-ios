@@ -16,7 +16,7 @@ struct NFCView: View {
                 }
                 .disabled(!reader.isAvailable)
                 if let message = reader.message {
-                    Text(message).font(.footnote).foregroundStyle(.secondary)
+                    Text(message).font(.app(.footnote)).foregroundStyle(.secondary)
                 }
             } footer: {
                 Text(reader.isAvailable
@@ -28,7 +28,7 @@ struct NFCView: View {
                 Section("Payload") {
                     ForEach(reader.records) { record in
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(record.type).font(.caption).foregroundStyle(.secondary)
+                            Text(record.type).font(.app(.caption)).foregroundStyle(.secondary)
                             Text(record.value).textSelection(.enabled)
                         }
                     }

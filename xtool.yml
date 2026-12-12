@@ -18,6 +18,10 @@ resources:
   - Resources/Stride/LaunchLogo.png
   - Resources/Stride/LaunchLogo@2x.png
   - Resources/Stride/LaunchLogo@3x.png
+  - Resources/Fonts/Geist-Regular.ttf
+  - Resources/Fonts/Geist-Medium.ttf
+  - Resources/Fonts/Geist-SemiBold.ttf
+  - Resources/Fonts/Geist-Bold.ttf
 extensions:
   - product: StrideWidgets
     bundleID: dev.projectgo.stride.widgets

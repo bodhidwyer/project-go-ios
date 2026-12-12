@@ -124,7 +124,7 @@ struct StreaksView: View {
             .accessibilityValue("\(summary.current) days. Today's steps are \(todayProgress.percent) percent of the goal.")
 
             Text(pending ? " " : statusLine(summary))
-                .font(.system(.headline, weight: .semibold))
+                .font(.app(.headline, weight: .semibold))
                 .foregroundStyle(summary.isAtRiskToday ? theme.primaryText : theme.success)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -201,7 +201,7 @@ struct StreaksView: View {
                             withAnimation(Motion.resolve(Motion.swap, reduceMotion)) { showsAllRuns.toggle() }
                         } label: {
                             Text(showsAllRuns ? "Show fewer" : "Show all \(summary.history.count)")
-                                .font(.system(.subheadline, weight: .semibold))
+                                .font(.app(.subheadline, weight: .semibold))
                                 .foregroundStyle(theme.primaryText)
                                 .frame(maxWidth: .infinity, minHeight: 44)
                                 .glassSurface(in: Capsule(), interactive: true, fallback: theme.cardRaised)
