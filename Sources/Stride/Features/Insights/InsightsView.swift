@@ -63,6 +63,7 @@ struct InsightsView: View {
     @Environment(ActivityStore.self) private var activity
     @Environment(HydrationStore.self) private var hydration
     @Environment(ScoresStore.self) private var scores
+    @Environment(TabRouter.self) private var router
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -78,6 +79,7 @@ struct InsightsView: View {
     private var today: DayKey { DayKey(.now, calendar: calendar) }
 
     var body: some View {
+        @Bindable var router = router
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.m) {
@@ -168,6 +170,23 @@ struct InsightsView: View {
                     }
                     .buttonStyle(.plain)
                     NavigationLink {
+                        ChallengesView()
+                    } label: {
+                        Card {
+                            HStack(spacing: Space.s) {
+                                Image(systemName: "person.2").foregroundStyle(theme.strain)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Challenges with friends · Plus").font(Typography.label.weight(.semibold))
+                                    Text("Private step challenges, shared by link")
+                                        .font(Typography.caption).foregroundStyle(theme.secondaryText)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(theme.tertiaryText)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    NavigationLink {
                         RouteHistoryView()
                     } label: {
                         Card {
@@ -207,6 +226,7 @@ struct InsightsView: View {
             }
             .scrollIndicators(.hidden)
             .fixtureScrollAnchor()
+            .navigationDestination(isPresented: $router.showChallenges) { ChallengesView() }
             .background { AmbientBackdrop(tints: [metric.tint(theme), theme.recovery, theme.sleep]) }
             .navigationTitle("Trends")
             .toolbar {

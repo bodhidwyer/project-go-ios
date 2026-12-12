@@ -22,6 +22,8 @@ final class FeatureServices {
     let plus: PlusAccess
     /// Walks and their routes from Apple Health (Plus route history).
     let routes: any WalkRouteProviding
+    /// Private step challenges with friends (Plus).
+    let challenges: ChallengeStore
 
     init(
         notifications: any NotificationServicing,
@@ -36,7 +38,8 @@ final class FeatureServices {
         nfc: any NFCReading,
         classifier: any ImageClassifying,
         liveActivity: any LiveActivityControlling,
-        routes: any WalkRouteProviding = HealthKitService()
+        routes: any WalkRouteProviding = HealthKitService(),
+        challenges: ChallengeStore = ChallengeStore()
     ) {
         self.notifications = notifications
         self.purchases = purchases
@@ -52,6 +55,7 @@ final class FeatureServices {
         self.liveActivity = liveActivity
         self.plus = PlusAccess(purchases: purchases)
         self.routes = routes
+        self.challenges = challenges
     }
 
     /// The real implementations.

@@ -12,6 +12,8 @@ enum AppTab: Hashable {
 final class TabRouter {
     var tab: AppTab = .today
     var todayPath: [TodayRoute] = []
+    /// Set when a challenge link opens, so Trends shows the challenges.
+    var showChallenges = false
 
     func open(_ link: AppConfiguration.DeepLink) {
         switch link {

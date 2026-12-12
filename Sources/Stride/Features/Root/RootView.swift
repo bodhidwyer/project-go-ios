@@ -60,6 +60,13 @@ struct RootView: View {
             #endif
         }
         .onOpenURL { url in
+            // Challenge invites and progress links from friends.
+            if let challengeLink = ChallengeLink.parse(url) {
+                services.challenges.open(challengeLink)
+                router.tab = .trends
+                router.showChallenges = true
+                return
+            }
             guard let link = url.host().flatMap(AppConfiguration.DeepLink.init(rawValue:)) else { return }
             if link == .plus {
                 services.plus.present()
