@@ -61,7 +61,7 @@ enum Capability: String, CaseIterable, Identifiable, Sendable {
         case .healthKit: "Reads steps, sleep, heart and water; saves the water you log."
         case .pushNotifications: "Registers with APNs at launch and shows a test notification."
         case .appGroups: "Shares today's numbers with the widget and receives items from the share extension."
-        case .inAppPurchase: "Unlocks the one-time Stride Plus purchase."
+        case .inAppPurchase: "Sells Stride Plus: monthly, yearly or lifetime."
         case .nfcTagReading: "Reads NDEF tags and shows their payload."
         case .weatherKit: "Hourly forecast for walk suggestions."
         case .backgroundModes: "Location updates during a walk and remote notifications."

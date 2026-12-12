@@ -9,11 +9,13 @@ struct RootView: View {
     @Environment(WalkConditionsStore.self) private var conditions
     @Environment(ScoresStore.self) private var scores
     @Environment(TabRouter.self) private var router
+    @Environment(FeatureServices.self) private var services
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var systemScheme
 
     var body: some View {
         @Bindable var router = router
+        @Bindable var plus = services.plus
         let theme = Theme.resolve(preferences.snapshot.themeID, systemScheme: systemScheme)
         Group {
             if let screen = fixtureScreen {
@@ -34,6 +36,12 @@ struct RootView: View {
             } else {
                 OnboardingView()
             }
+        }
+        // One paywall for the whole app. Any locked feature opens it
+        // through `services.plus.present(_:)`.
+        .sheet(item: $plus.paywall) { request in
+            PaywallView(feature: request.feature)
+                .presentationDragIndicator(.visible)
         }
         .environment(\.theme, theme)
         .preferredColorScheme(preferences.snapshot.themeID.preferredScheme)
@@ -98,7 +106,7 @@ struct RootView: View {
     }
 
     private var widgetSnapshot: WidgetSnapshot {
-        WidgetBridge.snapshot(preferences: preferences, activity: activity, hydration: hydration, plans: plans, scores: scores)
+        WidgetBridge.snapshot(preferences: preferences, activity: activity, hydration: hydration, plans: plans, scores: scores, isPlus: services.plus.isUnlocked)
     }
 }
 

@@ -28,6 +28,10 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
     var activeEnergyKilocalories: Int? = nil
     var flights: Int? = nil
     var averageSteps: Int? = nil
+    /// Whether Stride Plus is unlocked. Plus widgets show a lock otherwise.
+    var isPlus: Bool? = nil
+    /// Steps for the last seven days, oldest first, today last.
+    var weekSteps: [Int?]? = nil
 
     static let placeholder = WidgetSnapshot(
         day: DayKey(.now), steps: nil, stepGoal: GoalLimits.defaultSteps,

@@ -9,7 +9,7 @@ struct CorrelationExplorerView: View {
     @Environment(\.theme) private var theme
     @State private var measure: CorrelationMeasure = .stepsSleep
 
-    private var isPlus: Bool { services.purchases.isSupporter }
+    private var isPlus: Bool { services.plus.isUnlocked }
     private var points: [CorrelationPoint] {
         let today = activity.today
         let range = today.adding(days: -89)...today.adding(days: -1)
@@ -88,7 +88,7 @@ struct CorrelationExplorerView: View {
                             Label("Personal correlations · Plus", systemImage: "lock.fill").font(Typography.sectionTitle)
                             Text("Explore how your recorded sleep, steps and recovery scores move together across up to 90 days.")
                                 .font(Typography.label).foregroundStyle(theme.secondaryText)
-                            NavigationLink { StoreView() } label: { Label("See Stride Plus", systemImage: "sparkles") }
+                            NavigationLink { StoreView(feature: .correlations) } label: { Label("See Stride Plus", systemImage: "sparkles") }
                         }
                     }
                 }

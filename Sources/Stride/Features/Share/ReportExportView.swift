@@ -13,7 +13,7 @@ struct ReportExportView: View {
     @State private var pdfURL: URL?
     @State private var errorMessage: String?
 
-    private var isPlus: Bool { services.purchases.isSupporter }
+    private var isPlus: Bool { services.plus.isUnlocked }
 
     var body: some View {
         ScrollView {
@@ -38,7 +38,7 @@ struct ReportExportView: View {
                             }
                         } else {
                             NavigationLink {
-                                StoreView()
+                                StoreView(feature: .pdfReports)
                             } label: {
                                 Label("See Stride Plus", systemImage: "lock.fill")
                             }

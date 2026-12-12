@@ -8,7 +8,7 @@ struct SleepRoutineSection: View {
     @Environment(\.theme) private var theme
     @State private var feedback: String?
 
-    private var isPlus: Bool { services.purchases.isSupporter }
+    private var isPlus: Bool { services.plus.isUnlocked }
     private var bedtime: Binding<Date> {
         Binding(
             get: {
@@ -35,7 +35,7 @@ struct SleepRoutineSection: View {
                 ), in: 0...180, step: 15)
             } else {
                 NavigationLink {
-                    StoreView()
+                    StoreView(feature: .windDown)
                 } label: {
                     Label("Sleep schedule and wind-down · Plus", systemImage: "lock.fill")
                 }

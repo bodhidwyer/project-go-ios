@@ -157,7 +157,7 @@ struct ProgressCalendarView: View {
     }
 
     private var availableMetrics: [CalendarMetric] {
-        services.purchases.isSupporter ? CalendarMetric.allCases : [.steps, .water]
+        services.plus.isUnlocked ? CalendarMetric.allCases : [.steps, .water]
     }
 
     private var monthAnnotationDays: [DayKey]? {

@@ -18,6 +18,8 @@ final class FeatureServices {
     let nfc: any NFCReading
     let classifier: any ImageClassifying
     let liveActivity: any LiveActivityControlling
+    /// Whether Stride Plus is unlocked, and the paywall sheet.
+    let plus: PlusAccess
 
     init(
         notifications: any NotificationServicing,
@@ -45,6 +47,7 @@ final class FeatureServices {
         self.nfc = nfc
         self.classifier = classifier
         self.liveActivity = liveActivity
+        self.plus = PlusAccess(purchases: purchases)
     }
 
     /// The real implementations.

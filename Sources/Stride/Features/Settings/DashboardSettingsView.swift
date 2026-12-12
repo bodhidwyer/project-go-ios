@@ -5,7 +5,7 @@ struct DashboardSettingsView: View {
     @Environment(FeatureServices.self) private var services
     @Environment(\.theme) private var theme
 
-    private var isPlus: Bool { services.purchases.isSupporter }
+    private var isPlus: Bool { services.plus.isUnlocked }
 
     var body: some View {
         Form {
@@ -46,7 +46,7 @@ struct DashboardSettingsView: View {
             } footer: {
                 if !isPlus {
                     NavigationLink {
-                        StoreView()
+                        StoreView(feature: .dashboardOrder)
                     } label: {
                         Label("Unlock custom order and saved layouts", systemImage: "sparkles")
                     }
@@ -75,7 +75,7 @@ struct DashboardSettingsView: View {
                     }
                 } else {
                     NavigationLink {
-                        StoreView()
+                        StoreView(feature: .savedLayouts)
                     } label: {
                         Label("Save dashboard layouts · Plus", systemImage: "lock.fill")
                     }

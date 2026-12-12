@@ -164,3 +164,11 @@ extension EnvironmentValues {
         set { self[ThemeKey.self] = newValue }
     }
 }
+
+extension Theme {
+    /// The Plus look, from the Glacier board: a deep blue, an ice cyan and a
+    /// violet. Used for the paywall backdrop and Plus badges.
+    var plusTints: [Color] { [Color(hex: 0x2F6BFF), Color(hex: 0x6FD3FF), Color(hex: 0x8C7BFF)] }
+    /// Plus buttons and badges. Lighter on dark so it passes contrast.
+    var plusAccent: Color { colorScheme == .dark ? Color(hex: 0x7FA8FF) : Color(hex: 0x2F5FE0) }
+}

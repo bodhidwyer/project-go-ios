@@ -8,7 +8,7 @@ struct HydrationGoalSuggestionView: View {
     @Environment(\.theme) private var theme
     @State private var applied = false
 
-    private var isPlus: Bool { services.purchases.isSupporter }
+    private var isPlus: Bool { services.plus.isUnlocked }
     private var recentDays: [DayKey] {
         let today = DayKey(.now)
         return (today.adding(days: -7)...today.adding(days: -1)).days()
@@ -57,7 +57,7 @@ struct HydrationGoalSuggestionView: View {
                             }
                         } else {
                             NavigationLink {
-                                StoreView()
+                                StoreView(feature: .hydrationSuggestions)
                             } label: {
                                 Label("Unlock with Stride Plus", systemImage: "lock.fill")
                             }

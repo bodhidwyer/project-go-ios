@@ -162,7 +162,7 @@ private struct ActivePlanSection: View {
             .padding(Space.page)
             .background(theme.sheet, in: RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous))
 
-            if services.purchases.isSupporter, let week = schedule.week(containing: today, calendar: calendar) {
+            if services.plus.isUnlocked, let week = schedule.week(containing: today, calendar: calendar) {
                 recoveryBlock(plan: plan, week: week)
             }
         }
@@ -376,7 +376,7 @@ struct PlanBuilder: View {
                 }
 
                 Section {
-                    if services.purchases.isSupporter {
+                    if services.plus.isUnlocked {
                         ForEach(preferences.snapshot.savedWalkPresets) { preset in
                             Button {
                                 apply(preset)
@@ -396,7 +396,7 @@ struct PlanBuilder: View {
                             .disabled(preferences.snapshot.savedWalkPresets.count >= 5)
                     } else {
                         NavigationLink {
-                            StoreView()
+                            StoreView(feature: .savedPlans)
                         } label: {
                             Label("Save up to five walking presets", systemImage: "lock.fill")
                         }
@@ -404,7 +404,7 @@ struct PlanBuilder: View {
                 } header: {
                     Text("Saved plan presets · Plus")
                 } footer: {
-                    if services.purchases.isSupporter {
+                    if services.plus.isUnlocked {
                         Text("Presets save your target, duration, available time and pace on this iPhone.")
                     }
                 }

@@ -18,7 +18,7 @@ struct WeeklyAIRecapView: View {
     @State private var generating = false
     @State private var period: RecapPeriod = .week
 
-    private var isPlus: Bool { services.purchases.isSupporter }
+    private var isPlus: Bool { services.plus.isUnlocked }
     private var dateRange: ClosedRange<DayKey> { Period.containing(activity.today, kind: period.kind).days }
     private var stepValues: [Double] { dateRange.days().compactMap { $0 < activity.today ? activity.dailySteps[$0] : nil } }
     private var waterValues: [Double] { dateRange.days().filter { $0 < activity.today }.map { hydration.total(on: $0) }.filter { $0 > 0 } }
@@ -58,7 +58,7 @@ struct WeeklyAIRecapView: View {
                             .disabled(generating || !preferences.snapshot.coachSharesHealthSummary)
                         } else {
                             NavigationLink {
-                                StoreView()
+                                StoreView(feature: .weeklyRecap)
                             } label: {
                                 Label("Unlock weekly AI recap · Plus", systemImage: "lock.fill")
                             }

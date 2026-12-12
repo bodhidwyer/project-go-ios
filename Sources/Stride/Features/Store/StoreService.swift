@@ -6,12 +6,14 @@ import StoreKit
 ///
 /// REQUIRES A PAID TEAM AND APP STORE CONNECT: products only load once the
 /// app is signed with your team, the App ID has In-App Purchase enabled,
-/// and the product below exists in App Store Connect (or a sandbox tester
-/// is signed in). Until then `products` stays empty and the screen says so.
+/// and the products below exist in App Store Connect (or a sandbox tester
+/// is signed in). Until then `products` stays empty and the paywall says so.
 @MainActor
 protocol PurchaseServicing: AnyObject {
     var products: [Product] { get }
-    var isSupporter: Bool { get }
+    /// Product IDs the person owns right now: active subscriptions, the
+    /// lifetime unlock and the old supporter purchase.
+    var ownedProductIDs: Set<String> { get }
     var isLoading: Bool { get }
     var lastError: String? { get }
     func load() async
@@ -19,12 +21,33 @@ protocol PurchaseServicing: AnyObject {
     func restore() async
 }
 
+extension PurchaseServicing {
+    /// Any plan, or the old one-time supporter purchase, unlocks Plus.
+    var isPlus: Bool { !ownedProductIDs.isDisjoint(with: StrideProducts.unlocksPlus) }
+
+    func product(_ id: String) -> Product? {
+        products.first { $0.id == id }
+    }
+}
+
 enum StrideProducts {
-    /// Existing non-consumable ID. Keep it stable for restored purchases.
+    /// Non-consumable from before subscriptions existed (sold as the
+    /// one-time Stride Plus purchase). Keep the ID so it still restores.
     static let supporter = "dev.projectgo.stride.supporter"
-    static let all: Set<String> = [supporter]
-    /// Keep the in-app purchase path live. StoreKit only returns this product
-    /// after it has been configured and approved in App Store Connect.
+    /// Auto-renewable subscriptions in one group ("Stride Plus"), monthly
+    /// and yearly, plus a non-consumable lifetime unlock. Create all three
+    /// in App Store Connect with these IDs.
+    static let plusMonthly = "dev.projectgo.stride.plus.monthly"
+    static let plusYearly = "dev.projectgo.stride.plus.yearly"
+    static let plusLifetime = "dev.projectgo.stride.plus.lifetime"
+
+    static let unlocksPlus: Set<String> = [plusMonthly, plusYearly, plusLifetime, supporter]
+    /// The plans the paywall sells. The old supporter product isn't sold
+    /// any more, but it is still restored and still unlocks Plus.
+    static let forSale: Set<String> = [plusMonthly, plusYearly, plusLifetime]
+    static let all: Set<String> = unlocksPlus
+    /// Keep the in-app purchase path live. StoreKit only returns products
+    /// after they have been configured in App Store Connect.
     static let plusPurchasesAvailable = true
 }
 
@@ -32,15 +55,15 @@ enum StrideProducts {
 @Observable
 final class StoreService: PurchaseServicing {
     private(set) var products: [Product] = []
-    private(set) var isSupporter = false
+    private(set) var ownedProductIDs: Set<String> = []
     private(set) var isLoading = false
     private(set) var lastError: String?
 
     private var updates: Task<Void, Never>?
 
     init() {
-        // Purchases made elsewhere (another device, Ask to Buy, refunds)
-        // arrive here.
+        // Purchases made elsewhere (another device, Ask to Buy, refunds,
+        // renewals and expiries) arrive here.
         updates = Task { [weak self] in
             for await result in Transaction.updates {
                 if case .verified(let transaction) = result {
@@ -49,6 +72,7 @@ final class StoreService: PurchaseServicing {
                 await self?.refreshEntitlements()
             }
         }
+        Task { [weak self] in await self?.refreshEntitlements() }
     }
 
     func load() async {
@@ -56,7 +80,9 @@ final class StoreService: PurchaseServicing {
         defer { isLoading = false }
         do {
             products = try await Product.products(for: StrideProducts.all)
-            lastError = products.isEmpty ? "Stride Plus is temporarily unavailable. Please try again later." : nil
+                .filter { StrideProducts.forSale.contains($0.id) }
+                .sorted { $0.price < $1.price }
+            lastError = products.isEmpty ? "Stride Plus prices aren't available right now. Please try again later." : nil
         } catch {
             lastError = error.localizedDescription
         }
@@ -94,15 +120,14 @@ final class StoreService: PurchaseServicing {
         await refreshEntitlements()
     }
 
+    /// Only verified, unrevoked and unexpired transactions count.
     private func refreshEntitlements() async {
-        var owned = false
+        var owned: Set<String> = []
         for await result in Transaction.currentEntitlements {
-            if case .verified(let transaction) = result,
-               transaction.productID == StrideProducts.supporter,
-               transaction.revocationDate == nil {
-                owned = true
-            }
+            guard case .verified(let transaction) = result, transaction.revocationDate == nil else { continue }
+            if let expiry = transaction.expirationDate, expiry < .now { continue }
+            owned.insert(transaction.productID)
         }
-        isSupporter = owned
+        ownedProductIDs = owned
     }
 }

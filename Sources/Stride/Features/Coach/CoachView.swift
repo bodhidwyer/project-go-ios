@@ -47,10 +47,10 @@ struct CoachView: View {
             }
             .task {
                 await services.purchases.load()
-                coach.setHistoryEnabled(preferences.snapshot.coachHistoryEnabled && services.purchases.isSupporter)
+                coach.setHistoryEnabled(preferences.snapshot.coachHistoryEnabled && services.plus.isUnlocked)
             }
             .onChange(of: preferences.snapshot.coachHistoryEnabled) { _, enabled in
-                coach.setHistoryEnabled(enabled && services.purchases.isSupporter)
+                coach.setHistoryEnabled(enabled && services.plus.isUnlocked)
             }
         }
     }
@@ -288,7 +288,7 @@ private struct CoachSettingsSheet: View {
                     Text("When on, today's scores, steps, water, HRV and resting heart rate are included in the prompt sent only to Apple's on-device model. Nothing is sent to Stride or another AI service.")
                 }
                 Section {
-                    if services.purchases.isSupporter {
+                    if services.plus.isUnlocked {
                         Toggle("Save conversations on this iPhone", isOn: Binding(
                             get: { preferences.snapshot.coachHistoryEnabled },
                             set: { enabled in
@@ -298,7 +298,7 @@ private struct CoachSettingsSheet: View {
                         ))
                     } else {
                         NavigationLink {
-                            StoreView()
+                            StoreView(feature: .coachLibrary)
                         } label: {
                             Label("Save up to 80 messages · Plus", systemImage: "lock.fill")
                         }

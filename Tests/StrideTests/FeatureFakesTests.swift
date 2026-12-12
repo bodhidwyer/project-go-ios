@@ -24,7 +24,7 @@ final class FeatureFakesTests: XCTestCase {
     func testKeychainFakeRoundTrips() {
         let keychain = FakeKeychain()
         XCTAssertNil(keychain.string(for: "note"))
-        keychain.set("hello", for: "note")
+        XCTAssertTrue(keychain.set("hello", for: "note"))
         XCTAssertEqual(keychain.string(for: "note"), "hello")
         keychain.remove("note")
         XCTAssertNil(keychain.string(for: "note"))

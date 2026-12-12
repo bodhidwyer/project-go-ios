@@ -4,34 +4,11 @@ import StrideShared
 import SwiftUI
 import WidgetKit
 
-private struct WidgetPendingWater: Codable {
-    let id: UUID
-    let millilitres: Double
-    let date: Date
-}
-
 private struct WidgetLogWaterIntent: AppIntent {
     static var title: LocalizedStringResource { "Log a glass of water" }
     static var description: IntentDescription { "Adds 250 ml to today's water log." }
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let defaults = StrideShared.defaults
-        let key = "water.pending.v1"
-        var pending = defaults?.data(forKey: key).flatMap { try? JSONDecoder().decode([WidgetPendingWater].self, from: $0) } ?? []
-        pending.append(WidgetPendingWater(id: UUID(), millilitres: 250, date: .now))
-        if let data = try? JSONEncoder().encode(pending) { defaults?.set(data, forKey: key) }
-
-        var state = StrideWidgetState.load()
-        let isToday = state.isFromToday()
-        let current = isToday ? state.waterMillilitres : 0
-        if !isToday {
-            state.steps = nil
-            state.distanceMetres = nil
-            state.activeEnergyKilocalories = nil
-            state.flights = nil
-        }
-        state.waterMillilitres = current + 250
-        state.updatedAt = .now
-        state.save()
+        StridePendingWater.enqueue(millilitres: 250)
         WidgetCenter.shared.reloadAllTimelines()
         return .result(dialog: "Logged 250 ml of water.")
     }
@@ -100,7 +77,7 @@ struct StrideStatusView: View {
     @Environment(\.widgetFamily) private var family
 
     private var state: StrideWidgetState {
-        entry.state.isFromToday() ? entry.state : StrideWidgetState(steps: nil, stepGoal: entry.state.stepGoal, waterMillilitres: 0, waterGoal: entry.state.waterGoal, streak: entry.state.streak, updatedAt: entry.state.updatedAt)
+        entry.state.current()
     }
     private var largeMetrics: [WidgetMetricValue] {
         let all = [

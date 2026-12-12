@@ -18,6 +18,13 @@ enum AppConfiguration {
     }()
     static let urlScheme = "stride"
 
+    /// Served from the repo's GitHub Pages site (web/).
+    static let privacyURL = URL(string: "https://bodhidwyer.github.io/project-go-ios/privacy/")!
+    static let supportURL = URL(string: "https://bodhidwyer.github.io/project-go-ios/support/")!
+    /// Apple's standard licence agreement, which subscriptions use unless
+    /// App Store Connect has a custom one.
+    static let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
+
     enum DeepLink: String {
         case today, water, plan, insights, settings
         case sleep, recovery, strain, coach

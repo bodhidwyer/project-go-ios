@@ -11,7 +11,7 @@ struct WeeklyHabitExperimentView: View {
     @Environment(\.theme) private var theme
     @State private var generating = false
 
-    private var isPlus: Bool { services.purchases.isSupporter }
+    private var isPlus: Bool { services.plus.isUnlocked }
     private var week: ClosedRange<DayKey> { Period.containing(activity.today, kind: .week).days }
     private var completedSteps: [Double] {
         week.days().filter { $0 < activity.today }.compactMap { activity.dailySteps[$0] }
@@ -50,7 +50,7 @@ struct WeeklyHabitExperimentView: View {
                             .disabled(generating || !preferences.snapshot.coachSharesHealthSummary)
                         } else {
                             NavigationLink {
-                                StoreView()
+                                StoreView(feature: .habitExperiment)
                             } label: {
                                 Label("Unlock habit experiments · Plus", systemImage: "lock.fill")
                             }

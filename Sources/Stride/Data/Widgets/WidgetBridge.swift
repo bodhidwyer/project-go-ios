@@ -19,7 +19,7 @@ enum WidgetBridge {
 
     /// The state widgets should show. `updatedAt` is left fixed so two
     /// snapshots with the same numbers compare equal.
-    static func snapshot(preferences: Preferences, activity: ActivityStore, hydration: HydrationStore, plans: PlanStore, scores: ScoresStore) -> WidgetSnapshot {
+    static func snapshot(preferences: Preferences, activity: ActivityStore, hydration: HydrationStore, plans: PlanStore, scores: ScoresStore, isPlus: Bool) -> WidgetSnapshot {
         StrideShared.defaults?.set(preferences.snapshot.widgetRefreshMinutes, forKey: StrideShared.widgetRefreshMinutesKey)
         StrideShared.defaults?.set(preferences.snapshot.widgetAppearance.rawValue, forKey: StrideShared.widgetAppearanceKey)
         StrideShared.defaults?.set(preferences.snapshot.widgetDetailMetrics.map(\.rawValue), forKey: StrideShared.widgetMetricsKey)
@@ -35,6 +35,9 @@ enum WidgetBridge {
         let recentRange = today.adding(days: -6)...today
         let recentSteps = activity.dailySteps.filter { recentRange.contains($0.key) }.values
         let averageSteps = recentSteps.isEmpty ? nil : Int((recentSteps.reduce(0, +) / Double(recentSteps.count)).rounded())
+        let weekSteps: [Int?] = (0..<7).map { offset in
+            activity.steps(on: today.adding(days: offset - 6)).map { Int($0.rounded()) }
+        }
         return WidgetSnapshot(
             day: today,
             steps: activity.todaySteps,
@@ -54,7 +57,9 @@ enum WidgetBridge {
             distanceMetres: activity.todayDistanceMetres.map { Int($0.rounded()) },
             activeEnergyKilocalories: activity.todayEnergy.map { Int($0.rounded()) },
             flights: activity.todayFlights.map { Int($0.rounded()) },
-            averageSteps: averageSteps
+            averageSteps: averageSteps,
+            isPlus: isPlus,
+            weekSteps: weekSteps
         )
     }
 
@@ -77,7 +82,13 @@ enum WidgetBridge {
             distanceMetres: snapshot.distanceMetres,
             activeEnergyKilocalories: snapshot.activeEnergyKilocalories,
             flights: snapshot.flights,
-            averageSteps: snapshot.averageSteps
+            averageSteps: snapshot.averageSteps,
+            isPlus: snapshot.isPlus,
+            sleepScore: snapshot.sleepScore,
+            recoveryScore: snapshot.recoveryScore,
+            strainScore: snapshot.strainScore,
+            brief: snapshot.brief,
+            weekSteps: snapshot.weekSteps
         ).save()
         WidgetCenter.shared.reloadAllTimelines()
         PhoneWatchLink.shared.send(WatchSettings(
@@ -89,7 +100,9 @@ enum WidgetBridge {
             sleepScore: snapshot.sleepScore,
             recoveryScore: snapshot.recoveryScore,
             strainScore: snapshot.strainScore,
-            brief: snapshot.brief
+            brief: snapshot.brief,
+            isPlus: snapshot.isPlus,
+            streak: snapshot.streak
         ))
     }
 }

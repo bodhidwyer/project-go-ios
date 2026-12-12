@@ -48,7 +48,7 @@ struct YearOverYearView: View {
         guard previousTotal > 0 else { return nil }
         return currentTotal / previousTotal - 1
     }
-    private var ready: Bool { services.purchases.isSupporter }
+    private var ready: Bool { services.plus.isUnlocked }
 
     var body: some View {
         ScrollView {
@@ -60,7 +60,7 @@ struct YearOverYearView: View {
                         Text("Compare the same dates this year with last year, or compare this season with its match last year. Only your own Health and water-log records are used.")
                             .font(Typography.label).foregroundStyle(theme.secondaryText)
                         if !ready {
-                            NavigationLink { StoreView() } label: {
+                            NavigationLink { StoreView(feature: .yearOverYear) } label: {
                                 Label("Unlock long-range comparisons · Plus", systemImage: "lock.fill")
                             }
                         }

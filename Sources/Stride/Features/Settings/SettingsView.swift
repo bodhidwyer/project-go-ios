@@ -145,7 +145,7 @@ struct SettingsView: View {
                 Text("Every 30 minutes").tag(30)
                 Text("Every hour").tag(60)
             }
-            if services.purchases.isSupporter {
+            if services.plus.isUnlocked {
                 Picker("Widget look", selection: binding(\.widgetAppearance)) {
                     ForEach(WidgetAppearance.allCases) { appearance in
                         Text(appearance.title).tag(appearance)
@@ -167,7 +167,7 @@ struct SettingsView: View {
                 }
             } else {
                 NavigationLink {
-                    StoreView()
+                    StoreView(feature: .widgetPacks)
                 } label: {
                     Label("Unlock widget color packs · Plus", systemImage: "sparkles")
                 }
