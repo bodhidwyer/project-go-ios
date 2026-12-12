@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stride website</title>
+<meta name="claude:search" content="The marketing website for Stride, an iPhone and Apple Watch app that turns Apple Health data into daily sleep, recovery and strain scores, with steps, water and an AI coach. A dark, poster-like landing page with a giant headline, a drawn iPhone showing the app, a feature grid, widgets and Watch section, free and Pro plans, privacy notes and an FAQ. Also called a product landing page or app homepage.">
+<meta name="description" content="Stride reads Apple Health and tells you every morning how ready you are: sleep, recovery and strain, with steps, water and a coach that explains it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#050505;--panel:#0e0f10;--line:#1d1f22;--ink:#f4f4f2;--dim:#8b8e93;--volt:#d4ff3a;--sleep:#8f8cff;--rec:#3ee08f;--strain:#ff6b3d;--water:#5cc8ff;--sans:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img,svg{max-width:100%}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(5vw,16px)}
+.band{padding-block:clamp(56px,8vw,120px);border-top:1px solid var(--line);position:relative}
+.mono{font-family:var(--mono);font-size:13px;color:var(--dim);letter-spacing:.02em}
+.br{color:var(--dim);font-weight:300}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.035em;line-height:1.02}
+h2{font-size:clamp(34px,5.4vw,68px)}
+h3{font-size:20px;letter-spacing:-.02em;line-height:1.2}
+p{margin:0}
+.lead{color:var(--dim);font-size:clamp(16px,1.4vw,18px);max-width:58ch}
+
+/* grid paper behind everything */
+.grid{position:fixed;inset:0;z-index:-1;background:
+ linear-gradient(var(--line) 1px,transparent 1px) 0 0/80px 80px,
+ linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/80px 80px;opacity:.45;
+ mask-image:radial-gradient(ellipse 90% 70% at 60% 20%,#000 30%,transparent 80%)}
+
+/* nav */
+nav{position:sticky;top:0;z-index:10;backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);background:rgba(5,5,5,.72);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:24px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:19px;letter-spacing:-.03em}
+.tile{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#000;border:1px solid #2a2c30}
+.tile svg{width:62%;height:62%}
+nav ul{display:flex;gap:28px;list-style:none;margin:0 0 0 auto;padding:0}
+nav ul a{text-decoration:none;font-size:14px;color:var(--dim)}
+nav ul a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 20px;border-radius:999px;font:500 15px var(--sans);text-decoration:none;border:1px solid #2c2e32;background:rgba(255,255,255,.04);color:var(--ink);cursor:pointer;transition:transform .2s,background .2s}
+.btn:hover{background:rgba(255,255,255,.09)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--ink);color:#000;border-color:var(--ink)}
+.btn.primary:hover{background:#fff}
+.btn:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--volt);outline-offset:3px}
+@media(max-width:820px){nav ul{display:none}nav .btn{margin-left:auto}}
+
+/* hero */
+.hero{padding-block:clamp(40px,7vw,96px) clamp(48px,6vw,80px);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(24px,4vw,64px);align-items:center}
+.hero h1{font-size:clamp(48px,7.4vw,112px);line-height:.92;letter-spacing:-.055em;font-weight:700}
+.hero h1 .br{font-weight:300}
+.hero .lead{margin-top:28px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-top:48px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.facts div{background:var(--bg);padding:16px 18px}
+.facts b{display:block;font-size:26px;font-weight:600;letter-spacing:-.03em}
+.facts span{font-size:13px;color:var(--dim)}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+
+/* phone */
+.stage{position:relative;display:grid;place-items:center;padding:20px 0}
+.stage::before{content:"";position:absolute;inset:8% 4%;background:radial-gradient(circle at 30% 30%,rgba(143,140,255,.45),transparent 60%),radial-gradient(circle at 75% 70%,rgba(62,224,143,.32),transparent 60%),radial-gradient(circle at 70% 25%,rgba(255,107,61,.3),transparent 55%);filter:blur(40px);z-index:-1}
+.phone{width:min(330px,82vw);aspect-ratio:9/19.3;border-radius:54px;padding:11px;background:linear-gradient(145deg,#3a3c40,#121315 40%,#2b2d31);box-shadow:0 40px 90px rgba(0,0,0,.7),inset 0 0 0 1px #4a4c51}
+.screen{position:relative;height:100%;border-radius:44px;overflow:hidden;background:radial-gradient(120% 60% at 20% 0%,#25234a 0%,#0b0b12 55%,#070708 100%);padding:52px 16px 16px;display:flex;flex-direction:column;gap:10px}
+.island{position:absolute;top:12px;left:50%;translate:-50% 0;width:34%;height:30px;border-radius:20px;background:#000}
+.sb{position:absolute;top:16px;left:26px;right:26px;display:flex;justify-content:space-between;font:600 13px var(--sans)}
+.hello{font-size:12px;color:var(--dim)}
+.hello b{display:block;color:var(--ink);font-size:21px;letter-spacing:-.03em;font-weight:600;margin-top:2px}
+.rings{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px}
+.ring{position:relative;text-align:center;font-size:10px;color:var(--dim)}
+.ring svg{display:block;width:100%;height:auto;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9;stroke-linecap:round}
+.ring .n{position:absolute;inset:0 0 18px;display:grid;place-items:center;font:600 19px var(--sans);color:var(--ink);letter-spacing:-.03em}
+.glass{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:12px 14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.glass small{display:block;font-size:10px;color:var(--dim)}
+.glass strong{font-size:15px;font-weight:600;letter-spacing:-.02em}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bar{height:6px;border-radius:6px;background:rgba(255,255,255,.1);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px}
+.dock{margin-top:auto;display:flex;justify-content:space-around;align-items:center;padding:10px 6px;border-radius:30px}
+.dock span{display:grid;justify-items:center;gap:2px;font-size:9px;color:var(--dim)}
+.dock span.on{color:var(--ink)}
+.dock svg{width:19px;height:19px}
+.tag{position:absolute;font:500 12px var(--mono);color:var(--ink);background:rgba(10,10,11,.85);border:1px solid #2a2c30;padding:6px 10px;border-radius:8px;white-space:nowrap}
+.tag::before{content:"";position:absolute;width:26px;height:1px;background:#3a3c40;top:50%}
+.tag.l{left:-4%;top:9%}.tag.l::before{right:-26px}
+.tag.r{right:-4%;top:62%}.tag.r::before{left:-26px}
+@media(max-width:560px){.tag{display:none}}
+
+/* ticker */
+.ticker{border-block:1px solid var(--line);overflow:hidden;white-space:nowrap}
+.ticker div{display:inline-flex;gap:48px;padding:16px 0;animation:roll 40s linear infinite}
+.ticker span{font:500 14px var(--mono);color:var(--dim)}
+.ticker span b{color:var(--ink);font-weight:500}
+@keyframes roll{to{transform:translateX(-50%)}}
+
+/* bento */
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:24px 48px;align-items:end;margin-bottom:48px}
+@media(max-width:820px){.head{grid-template-columns:minmax(0,1fr)}}
+.bento{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.cell{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:24px;overflow:hidden;display:flex;flex-direction:column;gap:10px;min-height:220px}
+.cell p{color:var(--dim);font-size:15px}
+.cell .big{font-size:clamp(48px,6vw,84px);font-weight:600;letter-spacing:-.05em;line-height:1;margin-top:auto}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c4{grid-column:span 4}.c6{grid-column:span 6}
+@media(max-width:900px){.c2,.c3,.c4{grid-column:span 3}}
+@media(max-width:600px){.bento{grid-template-columns:minmax(0,1fr)}.c2,.c3,.c4,.c6{grid-column:auto}}
+.ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#17181a;border:1px solid #26282b}
+.ico svg{width:20px;height:20px}
+.spark{display:flex;align-items:flex-end;gap:4px;height:90px;margin-top:auto}
+.spark i{flex:1;border-radius:4px 4px 2px 2px;background:linear-gradient(var(--strain),rgba(255,107,61,.25))}
+.chat{display:grid;gap:8px;margin-top:auto}
+.bub{max-width:88%;padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.4}
+.bub.me{justify-self:end;background:#25272b;border-bottom-right-radius:6px}
+.bub.ai{background:rgba(212,255,58,.1);border:1px solid rgba(212,255,58,.25);border-bottom-left-radius:6px}
+
+/* platforms */
+.devices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:820px){.devices{grid-template-columns:minmax(0,1fr)}}
+.dev{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:28px 24px;display:grid;gap:18px;align-content:start}
+.dev .art{height:190px;display:grid;place-items:center}
+.widget{width:150px;height:150px;border-radius:32px;background:#000;border:1px solid #2a2c30;padding:16px;display:flex;flex-direction:column;box-shadow:0 20px 40px rgba(0,0,0,.6)}
+.widget small{font:600 11px var(--sans);color:var(--dim)}
+.widget b{font-size:30px;font-weight:600;letter-spacing:-.04em;margin-top:auto;line-height:1}
+.watch{width:128px;height:156px;border-radius:40px;background:linear-gradient(150deg,#3a3c40,#151618);padding:9px;box-shadow:0 20px 40px rgba(0,0,0,.6);position:relative}
+.watch::after{content:"";position:absolute;right:-6px;top:44px;width:7px;height:28px;border-radius:4px;background:#45474c}
+.watch div{height:100%;border-radius:32px;background:#000;display:grid;place-items:center;position:relative}
+.island2{width:220px;border-radius:40px;background:#000;border:1px solid #23252a;padding:16px 18px;display:grid;gap:10px;box-shadow:0 20px 40px rgba(0,0,0,.6)}
+.island2 .t{display:flex;justify-content:space-between;font:600 14px var(--sans)}
+
+/* pricing */
+.toggle{display:inline-flex;border:1px solid #2a2c30;border-radius:999px;padding:4px;margin-top:24px}
+.toggle button{min-height:40px;padding:0 18px;border-radius:999px;border:0;background:none;color:var(--dim);font:500 14px var(--sans);cursor:pointer}
+.toggle button[aria-pressed=true]{background:var(--ink);color:#000}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:40px}
+@media(max-width:820px){.plans{grid-template-columns:minmax(0,1fr)}}
+.plan{border:1px solid var(--line);border-radius:28px;padding:32px;background:var(--panel);display:grid;gap:20px;align-content:start}
+.plan.pro{background:radial-gradient(120% 90% at 100% 0%,rgba(212,255,58,.14),transparent 55%),var(--panel);border-color:rgba(212,255,58,.35)}
+.plan .price{font-size:52px;font-weight:600;letter-spacing:-.05em;line-height:1}
+.plan .price span{font-size:16px;color:var(--dim);font-weight:400;letter-spacing:0}
+.plan ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.plan li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;font-size:15px}
+.plan li svg{width:18px;height:18px;margin-top:3px}
+.badge{justify-self:start;font:500 12px var(--mono);color:#000;background:var(--volt);padding:4px 10px;border-radius:999px}
+
+/* privacy strip */
+.priv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:24px;overflow:hidden;margin-top:48px}
+@media(max-width:820px){.priv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.priv{grid-template-columns:minmax(0,1fr)}}
+.priv div{background:var(--bg);padding:24px;display:grid;gap:8px}
+.priv p{color:var(--dim);font-size:14px}
+
+/* faq */
+details{border-top:1px solid var(--line)}
+details:last-child{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:16px;padding:22px 0;font-size:19px;font-weight:500;letter-spacing:-.02em;min-height:44px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font:300 28px/1 var(--sans);color:var(--dim);transition:transform .25s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{color:var(--dim);padding:0 0 22px;max-width:70ch}
+
+/* finale */
+.finale{text-align:center;display:grid;justify-items:center;gap:28px}
+.finale h2{font-size:clamp(56px,12vw,170px);letter-spacing:-.06em;line-height:.9}
+footer{border-top:1px solid var(--line);padding-block:32px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between}
+footer nav{position:static;background:none;border:0;backdrop-filter:none}
+
+/* motion */
+.ring circle.v{stroke-dasharray:var(--c) var(--c);stroke-dashoffset:var(--c);animation:fill 1.6s cubic-bezier(.2,.8,.2,1) .3s forwards}
+@keyframes fill{to{stroke-dashoffset:var(--o)}}
+.float{animation:bob 6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-10px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.ring circle.v{stroke-dashoffset:var(--o)}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="grid" aria-hidden="true"></div>
+
+<nav aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="tile"><svg viewBox="-43.35 -82.84 2133.78 2127.43" aria-hidden="true"><use href="#mark"/></svg></span>Stride</a>
+    <ul>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#everywhere">Watch &amp; widgets</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a href="#privacy">Privacy</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+    <a class="btn primary" href="#download">Get Stride</a>
+  </div>
+</nav>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="mark" fill="currentColor">
+      <path d="M 2048 1446.52 C 2046.04 1458.35 2045.9 1471.79 2044.55 1483.84 C 2013.44 1761.51 1786.37 1999.32 1507.26 2033.35 C 1455.89 2039.61 1400.66 2037.15 1348.54 2037.15 L 1108 2037.14 L 913.266 2036.9 C 829.044 2036.65 768.147 2044.59 697.271 1987.74 C 644.853 1945.11 611.19 1883.66 603.479 1816.53 C 590.434 1700.77 661.131 1587 774.068 1552.98 C 808.173 1542.7 840.825 1544.08 875.786 1544.1 L 942.685 1544.15 L 1266.59 1544.21 L 1358.05 1544.17 C 1373.07 1544.19 1398.29 1545 1412.08 1543.34 C 1453.78 1538.35 1489.52 1517.73 1515.62 1485.03 C 1539.67 1455.3 1550.71 1417.13 1546.25 1379.14 C 1539.81 1325.11 1504.98 1278.45 1454.33 1257.19 C 1419.73 1242.66 1379.9 1244.84 1343.05 1244.86 L 1240.5 1244.92 L 794.98 1243.12 L 672.916 1243.06 C 607.257 1243.03 558.612 1243.38 493.368 1228.88 C 403.172 1208.84 318.731 1169.74 246.122 1113.37 C 112.421 1009.59 22.9074 856.465 5.21209 687.638 C 2.00594 661.995 2.08888 636.667 1.59543 610.924 C -0.907655 480.339 42.6122 337.233 124.647 234.419 C 149.37 202.834 177.149 173.765 207.581 147.635 C 304.538 65.4105 432.123 14.2075 559.635 14.713 C 596.17 14.8578 632.735 14.5945 669.276 14.5878 L 945.419 14.5723 L 1142.74 14.4337 C 1228.61 14.3399 1294.97 5.94717 1367.09 63.9184 C 1417.5 105.054 1449.67 164.398 1456.63 229.089 C 1469.43 349.151 1386.46 466.78 1265.81 489.586 C 1244.19 493.673 1216.99 492.063 1194.7 492.059 L 1118.41 492.021 L 782.148 492.034 L 679.455 491.959 C 665.392 491.943 651.317 491.95 637.265 491.974 C 594.72 492.047 549.261 511.372 522.164 544.658 C 500.281 571.541 487.887 608.584 491.667 643.241 C 497.434 700.114 536.614 748.043 591.205 765.004 C 626.58 776.312 676.535 770.538 714.48 771.914 C 743.069 772.951 772.698 772.914 801.299 772.915 L 1189.07 773.02 L 1336.5 773.36 C 1376.82 773.391 1417.93 772.789 1457.86 776.334 C 1747.67 802.065 1987.46 1029.32 2037.78 1314.6 C 2042.95 1343.87 2044.7 1370.68 2048 1400.2 L 2048 1446.52 z"/>
+      <path d="M 251.235 2042 C 236.099 2040.49 210.73 2037.19 195.963 2032.54 C 145.926 2016.81 102.51 1989.86 69.2133 1949.38 C 25.6512 1896.42 3.33866 1830.02 10.2409 1761.61 C 17.1549 1693.08 53.7756 1629.59 107.175 1586.62 C 161.354 1543.69 230.472 1524.27 299.079 1532.68 C 365.167 1540.38 425.007 1578.27 465.745 1629.72 C 584.79 1780.09 499.032 2001.21 312.611 2037.58 C 301.695 2039.71 291.163 2040.32 280.529 2042 L 251.235 2042 z"/>
+      <path d="M 2048 271.771 C 2039.73 325.36 2030.59 357.385 1997.85 402.702 C 1960.31 454.646 1900.07 492.714 1836.62 502.76 C 1770.97 513.6 1703.7 497.973 1649.54 459.302 C 1597.87 421.821 1552.58 356.632 1544.24 291.987 C 1515.79 71.4197 1765.61 -82.842 1948.07 55.5875 C 1994.2 91.3009 2026.84 141.627 2040.62 198.317 C 2044.09 212.185 2046.06 227.019 2048 241.221 L 2048 271.771 z"/>
+    </g>
+  </defs>
+</svg>
+
+<main id="top">
+  <section class="wrap hero">
+    <div>
+      <p class="mono">[ sleep · recovery · strain ]</p>
+      <h1>Know how ready you are. <span class="br">[Every morning.]</span></h1>
+      <p class="lead">Stride turns what Apple Health already knows into three scores, a plain read of the day and a plan for how hard to push. Steps, water and a coach that explains it all sit alongside.</p>
+      <div class="cta">
+        <a class="btn primary" href="#download">Get Stride for iPhone</a>
+        <a class="btn" href="#features">See what it does</a>
+      </div>
+      <div class="facts">
+        <div><b>3</b><span>daily scores</span></div>
+        <div><b>On-device</b><span>scores worked out on your iPhone</span></div>
+        <div><b>No account</b><span>open it and go</span></div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="phone float" role="img" aria-label="Stride's Today screen on an iPhone: sleep 84, recovery 68 and strain 42, with steps and water below">
+        <div class="screen">
+          <div class="island"></div>
+          <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="hello">Wednesday<b>Good morning</b></div>
+          <div class="rings" id="rings"></div>
+          <div class="glass">
+            <small>Today's read</small>
+            <strong>Well recovered. Room for a hard session.</strong>
+          </div>
+          <div class="row2">
+            <div class="glass"><small>Steps</small><strong>6,482</strong><div class="bar"><i style="width:81%;background:var(--volt)"></i></div></div>
+            <div class="glass"><small>Water</small><strong>1.3 L</strong><div class="bar"><i style="width:52%;background:var(--water)"></i></div></div>
+          </div>
+          <div class="glass"><small>Best time to walk</small><strong>4:00 PM · about 15 min</strong></div>
+          <div class="dock glass">
+            <span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg>Today</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 19V10M12 19V5M19 19v-7"/></svg>Trends</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l1.8 4.6L18 9.5l-4.2 1.9L12 16l-1.8-4.6L6 9.5l4.2-1.9z"/></svg>Coach</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.5-3.5 4-5 7-5s5.5 1.5 7 5"/></svg>You</span>
+          </div>
+        </div>
+      </div>
+      <span class="tag l">recovery · hrv 61 ms</span>
+      <span class="tag r">live activity · 4:00 pm walk</span>
+    </div>
+  </section>
+
+  <div class="ticker" aria-hidden="true"><div id="ticker"></div></div>
+
+  <section class="band" id="features">
+    <div class="wrap">
+      <div class="head">
+        <h2>One glance. <span class="br">[The whole day.]</span></h2>
+        <p class="lead">Your Watch measures sleep stages, heart rate and HRV all night. Stride reads them through Apple Health and turns them into something you can act on before breakfast.</p>
+      </div>
+      <div class="bento" id="bento"></div>
+    </div>
+  </section>
+
+  <section class="band" id="everywhere">
+    <div class="wrap">
+      <div class="head">
+        <h2>Off the app, <span class="br">[still there.]</span></h2>
+        <p class="lead">Home Screen and Lock Screen widgets, a Live Activity for walks, complications on Apple Watch and Siri shortcuts, so you rarely need to open the app at all.</p>
+      </div>
+      <div class="devices">
+        <div class="dev">
+          <div class="art"><div class="widget float">
+            <small>Stride</small>
+            <b>6,482</b>
+            <small style="font-weight:400">of 8,000 steps</small>
+            <div class="bar"><i style="width:81%;background:var(--volt)"></i></div>
+          </div></div>
+          <h3>Widgets</h3>
+          <p class="lead">Steps, water and today's scores on your Home Screen. Tap to log a drink without opening the app.</p>
+        </div>
+        <div class="dev">
+          <div class="art"><div class="watch float"><div>
+            <svg viewBox="0 0 100 100" width="86" height="86" aria-hidden="true" style="transform:rotate(-90deg)">
+              <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(143,140,255,.2)" stroke-width="9"/>
+              <circle cx="50" cy="50" r="42" fill="none" stroke="var(--sleep)" stroke-width="9" stroke-linecap="round" stroke-dasharray="264 264" stroke-dashoffset="42"/>
+              <circle cx="50" cy="50" r="29" fill="none" stroke="rgba(62,224,143,.2)" stroke-width="9"/>
+              <circle cx="50" cy="50" r="29" fill="none" stroke="var(--rec)" stroke-width="9" stroke-linecap="round" stroke-dasharray="182 182" stroke-dashoffset="58"/>
+            </svg>
+          </div></div></div>
+          <h3>Apple Watch</h3>
+          <p class="lead">An app and complications with today's progress, and water you can log from your wrist.</p>
+        </div>
+        <div class="dev">
+          <div class="art"><div class="island2 float">
+            <div class="t"><span>6,482 steps</span><span class="mono" style="color:var(--ink)">12:04</span></div>
+            <div class="bar" style="margin:0"><i style="width:81%;background:var(--rec)"></i></div>
+            <span class="mono">81% of 8,000 · 1.3 L water</span>
+          </div></div>
+          <h3>Live Activity</h3>
+          <p class="lead">Your walk on the Lock Screen and in the Dynamic Island, with time, steps and progress to goal.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="pricing">
+    <div class="wrap">
+      <div class="head">
+        <h2>Free to start. <span class="br">[Pro to go further.]</span></h2>
+        <p class="lead">Everything you need every day is free and stays free. Pro adds the deeper analysis, the coach without limits and the extras.</p>
+      </div>
+      <div class="toggle" role="group" aria-label="Billing">
+        <button type="button" id="bm" aria-pressed="false">Monthly</button>
+        <button type="button" id="by" aria-pressed="true">Yearly</button>
+      </div>
+      <div class="plans">
+        <div class="plan">
+          <h3>Stride</h3>
+          <div class="price">Free</div>
+          <p class="lead">The daily essentials, no account and no ads.</p>
+          <ul id="freeList"></ul>
+          <a class="btn" href="#download">Get started for free</a>
+        </div>
+        <div class="plan pro">
+          <span class="badge">Pro</span>
+          <h3>Stride Pro</h3>
+          <div class="price" id="price">Pricing at launch <span id="per"></span></div>
+          <p class="lead" id="billNote">Billed yearly through the App Store, with a free trial. Cancel any time in Settings.</p>
+          <ul id="proList"></ul>
+          <a class="btn primary" href="#download">Try Stride Pro</a>
+        </div>
+      </div>
+      <p class="mono" style="margin-top:16px">Prices are set in App Store Connect and shown in your local currency in the app.</p>
+    </div>
+  </section>
+
+  <section class="band" id="privacy">
+    <div class="wrap">
+      <div class="head">
+        <h2>Your health stays <span class="br">[yours.]</span></h2>
+        <p class="lead">Scores are worked out on your iPhone from Apple Health. There's no Stride account and no server holding your data.</p>
+      </div>
+      <div class="priv" id="priv"></div>
+    </div>
+  </section>
+
+  <section class="band" id="faq">
+    <div class="wrap">
+      <div class="head"><h2>Questions</h2></div>
+      <div id="faqList"></div>
+    </div>
+  </section>
+
+  <section class="band" id="download">
+    <div class="wrap finale">
+      <span class="tile" style="width:96px;height:96px;border-radius:26px"><svg viewBox="-43.35 -82.84 2133.78 2127.43" aria-hidden="true" style="color:#fff"><use href="#mark"/></svg></span>
+      <h2>Stride</h2>
+      <p class="lead">For iPhone and Apple Watch, iOS 26 and later. Coming soon to the App Store.</p>
+      <a class="btn primary" href="#top">Back to top</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="tile"><svg viewBox="-43.35 -82.84 2133.78 2127.43" aria-hidden="true"><use href="#mark"/></svg></span>Stride</a>
+    <span class="mono">Stride is not a medical device. Scores are guidance, not diagnosis.</span>
+    <span class="mono">© 2026 Stride</span>
+  </div>
+</footer>
+
+<script>
+{
+  const check = '<svg viewBox="0 0 24 24" fill="none" stroke="var(--volt)" stroke-width="2.2" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  // Score rings in the phone.
+  const rings = [['Sleep', 84, 'var(--sleep)'], ['Recovery', 68, 'var(--rec)'], ['Strain', 42, 'var(--strain)']];
+  const C = 2 * Math.PI * 40;
+  document.getElementById('rings').innerHTML = rings.map(([name, v, col]) => `
+    <div class="ring">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="40" stroke="${col}" opacity=".18"/>
+        <circle class="v" cx="50" cy="50" r="40" stroke="${col}" style="--c:${C};--o:${C * (1 - v / 100)}"/>
+      </svg>
+      <span class="n">${v}</span>${name}
+    </div>`).join('');
+
+  // Ticker.
+  const tick = ['<b>Sleep</b> stages from Apple Watch', '<b>Recovery</b> from HRV and resting heart rate', '<b>Strain</b> from heart rate all day', '<b>Steps</b> and walking plans', '<b>Water</b> in one tap', '<b>Coach</b> that explains your day', '<b>Widgets</b>, Watch, Live Activity'];
+  const t = tick.map(x => `<span>[ ${x} ]</span>`).join('');
+  document.getElementById('ticker').innerHTML = t + t;
+
+  // Feature grid.
+  const icon = p => `<span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg></span>`;
+  const bars = [30, 22, 18, 26, 40, 72, 58, 35, 28, 44, 90, 62, 38, 30];
+  const bento = [
+    ['c4', icon('<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/>'), 'Sleep score', 'How long you slept against your need, how steady it was, and how much deep and REM sleep you got.', '<div class="big" style="color:var(--sleep)">84</div>'],
+    ['c2', icon('<path d="M3 12h4l2-5 4 10 2-5h6"/>'), 'Recovery', 'HRV and resting heart rate against your own baseline.', '<div class="big" style="color:var(--rec)">68</div>'],
+    ['c3', icon('<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>'), 'Strain', 'Effort from your heart rate across the day, including workouts it spots on its own.', `<div class="spark">${bars.map(b => `<i style="height:${b}%"></i>`).join('')}</div>`],
+    ['c3', icon('<path d="M12 3l1.8 4.6L18 9.5l-4.2 1.9L12 16l-1.8-4.6L6 9.5l4.2-1.9z"/>'), 'Coach', 'Ask about your numbers in plain words. It sees a summary of your scores only if you allow it.', '<div class="chat"><div class="bub me">Should I run today?</div><div class="bub ai">Recovery is 68 and you slept 7h 40m. An easy 30 minutes is a good fit; save intervals for tomorrow.</div></div>'],
+    ['c2', icon('<path d="M13 4a2 2 0 11-4 0 2 2 0 014 0zM9 21l2-7 3 3v4M7 12l3-4 3 2 3 1"/>'), 'Steps & walking plans', 'A plan that ramps toward your goal over weeks, with the best time to walk today.', '<div class="big">6,482</div>'],
+    ['c2', icon('<path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/>'), 'Water', 'Log a drink in one tap. It syncs with Apple Health both ways.', '<div class="big" style="color:var(--water)">1.3 L</div>'],
+    ['c2', icon('<path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 01-10 0zM17 6h3v2a3 3 0 01-3 3M7 6H4v2a3 3 0 003 3"/>'), 'Streaks & achievements', 'Streak history, badges and weekly and monthly recaps you can share.', '<div class="big">12<span style="font-size:.35em;color:var(--dim);letter-spacing:0"> days</span></div>'],
+    ['c6', icon('<path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/>'), 'Trends', 'Every score, steps and water by week, month and year, with your averages and how this period compares to the last.', ''],
+  ];
+  document.getElementById('bento').innerHTML = bento.map(([span, ic, h, p, extra]) =>
+    `<article class="cell ${span}">${ic}<h3>${h}</h3><p>${p}</p>${extra}</article>`).join('');
+
+  // Plans.
+  const free = ['Sleep, recovery and strain scores', 'Steps, water and goals', 'Walking plan and best time to walk', 'Streaks and achievements', 'Widgets, Watch app and Siri'];
+  const pro = ['Everything in Stride', 'Unlimited coach conversations', 'Long-range trends and comparisons', 'Sleep stage and HRV deep dives', 'Advanced walking plans and training load', 'Extra themes, app icons and widget styles'];
+  const li = a => a.map(x => `<li>${check}<span>${esc(x)}</span></li>`).join('');
+  document.getElementById('freeList').innerHTML = li(free);
+  document.getElementById('proList').innerHTML = li(pro);
+  const bm = document.getElementById('bm'), by = document.getElementById('by'), note = document.getElementById('billNote');
+  const bill = yearly => {
+    by.setAttribute('aria-pressed', yearly); bm.setAttribute('aria-pressed', !yearly);
+    note.textContent = yearly ? 'Billed yearly through the App Store, with a free trial. Cancel any time in Settings.' : 'Billed monthly through the App Store. Cancel any time in Settings.';
+  };
+  bm.addEventListener('click', () => bill(false));
+  by.addEventListener('click', () => bill(true));
+
+  // Privacy.
+  const priv = [['On your iPhone', 'Scores and trends are calculated on the device from Apple Health.'], ['No account', 'There is nothing to sign up for and no profile on a server.'], ['You choose', 'The coach only sees a summary of your scores, and only if you turn it on.'], ['No tracking', 'No ads, no tracking across apps or websites.']];
+  document.getElementById('priv').innerHTML = priv.map(([h, p]) => `<div><h3>${h}</h3><p>${p}</p></div>`).join('');
+
+  // FAQ.
+  const faq = [
+    ['Do I need an Apple Watch?', 'For the sleep, recovery and strain scores, yes: they come from the heart rate, HRV and sleep stages your Watch records. Steps, water, walking plans and streaks work with just an iPhone.'],
+    ['Where does my data go?', 'It stays in Apple Health and on your iPhone. Stride has no account and no server copy. If you use the coach and allow it, a short summary of your scores is sent with your question.'],
+    ['Which iPhones does it run on?', 'iPhones on iOS 26 or later. The Watch app needs watchOS 26 or later.'],
+    ['What does Pro cost?', 'Pricing is set at launch and shown in the app in your local currency, with monthly and yearly options and a free trial.'],
+    ['Is Stride a medical device?', 'No. Scores are guidance for training and recovery, not a diagnosis. Talk to a doctor about anything that worries you.'],
+  ];
+  document.getElementById('faqList').innerHTML = faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('');
+}
+</script>
+</body>
+</html>
