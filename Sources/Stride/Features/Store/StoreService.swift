@@ -6,12 +6,14 @@ import StoreKit
 ///
 /// REQUIRES A PAID TEAM AND APP STORE CONNECT: products only load once the
 /// app is signed with your team, the App ID has In-App Purchase enabled,
-/// and the product below exists in App Store Connect (or a sandbox tester
-/// is signed in). Until then `products` stays empty and the screen says so.
+/// and the products below exist in App Store Connect (or a sandbox tester
+/// is signed in). Until then `products` stays empty and the paywall says so.
 @MainActor
 protocol PurchaseServicing: AnyObject {
     var products: [Product] { get }
-    var isSupporter: Bool { get }
+    /// Product IDs the person owns right now: active subscriptions, the
+    /// lifetime unlock and the old supporter purchase.
+    var ownedProductIDs: Set<String> { get }
     var isLoading: Bool { get }
     var lastError: String? { get }
     func load() async
@@ -19,25 +21,43 @@ protocol PurchaseServicing: AnyObject {
     func restore() async
 }
 
+extension PurchaseServicing {
+    var isSupporter: Bool { ownedProductIDs.contains(StrideProducts.supporter) }
+    /// The old supporter purchase counts as Pro: those people paid first.
+    var isPro: Bool { !ownedProductIDs.isDisjoint(with: StrideProducts.unlocksPro) }
+
+    func product(_ id: String) -> Product? {
+        products.first { $0.id == id }
+    }
+}
+
 enum StrideProducts {
-    /// Non-consumable placeholder. Create it in App Store Connect with this ID.
+    /// Non-consumable from before Pro existed.
     static let supporter = "dev.projectgo.stride.supporter"
-    static let all: Set<String> = [supporter]
+    /// Auto-renewable subscriptions in one group ("Stride Pro"), monthly
+    /// and yearly, plus a non-consumable lifetime unlock. Create all three
+    /// in App Store Connect with these IDs.
+    static let proMonthly = "dev.projectgo.stride.pro.monthly"
+    static let proYearly = "dev.projectgo.stride.pro.yearly"
+    static let proLifetime = "dev.projectgo.stride.pro.lifetime"
+
+    static let unlocksPro: Set<String> = [proMonthly, proYearly, proLifetime, supporter]
+    static let all: Set<String> = unlocksPro
 }
 
 @MainActor
 @Observable
 final class StoreService: PurchaseServicing {
     private(set) var products: [Product] = []
-    private(set) var isSupporter = false
+    private(set) var ownedProductIDs: Set<String> = []
     private(set) var isLoading = false
     private(set) var lastError: String?
 
     private var updates: Task<Void, Never>?
 
     init() {
-        // Purchases made elsewhere (another device, Ask to Buy, refunds)
-        // arrive here.
+        // Purchases made elsewhere (another device, Ask to Buy, refunds,
+        // renewals and expiries) arrive here.
         updates = Task { [weak self] in
             for await result in Transaction.updates {
                 if case .verified(let transaction) = result {
@@ -46,6 +66,7 @@ final class StoreService: PurchaseServicing {
                 await self?.refreshEntitlements()
             }
         }
+        Task { [weak self] in await self?.refreshEntitlements() }
     }
 
     func load() async {
@@ -53,7 +74,8 @@ final class StoreService: PurchaseServicing {
         defer { isLoading = false }
         do {
             products = try await Product.products(for: StrideProducts.all)
-            lastError = products.isEmpty ? "No products yet. Create \(StrideProducts.supporter) in App Store Connect." : nil
+                .sorted { $0.price < $1.price }
+            lastError = products.isEmpty ? "Prices load from the App Store once the Pro products exist in App Store Connect." : nil
         } catch {
             lastError = error.localizedDescription
         }
@@ -91,15 +113,14 @@ final class StoreService: PurchaseServicing {
         await refreshEntitlements()
     }
 
+    /// Only verified, unrevoked and unexpired transactions count.
     private func refreshEntitlements() async {
-        var owned = false
+        var owned: Set<String> = []
         for await result in Transaction.currentEntitlements {
-            if case .verified(let transaction) = result,
-               transaction.productID == StrideProducts.supporter,
-               transaction.revocationDate == nil {
-                owned = true
-            }
+            guard case .verified(let transaction) = result, transaction.revocationDate == nil else { continue }
+            if let expiry = transaction.expirationDate, expiry < .now { continue }
+            owned.insert(transaction.productID)
         }
-        isSupporter = owned
+        ownedProductIDs = owned
     }
 }

@@ -16,6 +16,11 @@ struct WatchSettings: Codable, Equatable, Sendable {
     var strainScore: Int?
     /// The day's one-line read, such as "Well recovered".
     var brief: String?
+    /// Whether Stride Pro is unlocked on the iPhone. Score complications
+    /// need it. Optional so older contexts still decode.
+    var isPro: Bool?
+    /// The step streak, for the streak complication.
+    var streak: Int?
 
     static let contextKey = "settings"
 

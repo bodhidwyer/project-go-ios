@@ -24,6 +24,8 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
     var recoveryScore: Int? = nil
     var strainScore: Int? = nil
     var brief: String? = nil
+    /// Whether Stride Pro is unlocked. Pro widgets show a lock otherwise.
+    var isPro: Bool? = nil
 
     static let placeholder = WidgetSnapshot(
         day: DayKey(.now), steps: nil, stepGoal: GoalLimits.defaultSteps,
