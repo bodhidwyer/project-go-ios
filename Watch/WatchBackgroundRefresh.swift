@@ -7,6 +7,10 @@ import WatchKit
 /// only while one of Stride's complications is on the face.
 @MainActor
 enum WatchBackgroundRefresh {
+    /// Sent as the refresh's user info; SwiftUI hands the refresh to the
+    /// `.backgroundTask(.appRefresh(taskID))` with the same string.
+    static let taskID = "dev.projectgo.stride.watch.refresh"
+
     private static var model: WatchModel?
 
     /// Called from the app's `init`, which also runs for background launches.
@@ -19,7 +23,7 @@ enum WatchBackgroundRefresh {
     /// in the morning after a late night. A new request replaces the old one.
     static func schedule(now: Date = .now) {
         let date = RefreshSchedule.earliestBegin(after: now, calendar: .current)
-        WKApplication.shared().scheduleBackgroundRefresh(withPreferredDate: date, userInfo: nil, scheduledCompletion: ignoreResult)
+        WKApplication.shared().scheduleBackgroundRefresh(withPreferredDate: date, userInfo: taskID as NSString, scheduledCompletion: ignoreResult)
     }
 
     /// The scheduled refresh: book the next one, then apply what arrived.

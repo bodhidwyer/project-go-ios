@@ -18,7 +18,7 @@ struct ProjectGoWatchApp: App {
                 .environment(model)
                 .environment(\.theme, model.theme)
         }
-        .backgroundTask(.appRefresh) { _ in
+        .backgroundTask(.appRefresh(WatchBackgroundRefresh.taskID)) {
             await WatchBackgroundRefresh.handleScheduledRefresh()
         }
         .backgroundTask(.watchConnectivity) {
