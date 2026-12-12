@@ -64,6 +64,14 @@ struct ScoreDetailView: View {
                     HistoryCard(kind: kind, highlight: shownDay)
                         .entrance(4)
 
+                    ScoreExplainCard(
+                        kind: kind,
+                        value: value(for: entry),
+                        contributors: contributors(for: entry) ?? [],
+                        extra: explainExtra(for: entry)
+                    )
+                    .entrance(5)
+
                     if let contributors = contributors(for: entry), !contributors.isEmpty {
                         ContributorsCard(contributors: contributors, tint: kind.tint(theme))
                             .entrance(5)
@@ -109,6 +117,20 @@ struct ScoreDetailView: View {
         case .sleep: ScoreCopy.sleepCaption(day.sleep?.value)
         case .recovery: isToday ? ScoreCopy.recoveryCaption(scores.recoveryState) : ScoreCopy.recoveryCaption(value: day.recovery?.value)
         case .strain: ScoreCopy.strainCaption(day.strain?.value)
+        }
+    }
+
+    /// Numbers the explanation needs beyond the contributors.
+    private func explainExtra(for day: ScoresStore.Day) -> String {
+        switch kind {
+        case .sleep:
+            guard let night = day.night else { return "" }
+            return "Asleep \(ScoreCopy.duration(night.asleep)), awake \(ScoreCopy.duration(night.awake))"
+        case .recovery:
+            return ""
+        case .strain:
+            guard let strain = day.strain else { return "" }
+            return "Minutes in heart-rate zones 1 to 5: \(strain.zoneMinutes.map { String(Int($0)) }.joined(separator: ", "))"
         }
     }
 

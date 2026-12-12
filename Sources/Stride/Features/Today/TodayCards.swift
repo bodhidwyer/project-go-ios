@@ -4,6 +4,40 @@ import ProjectGoKit
 
 /// The plain-language read of the day, the strain to aim for, and a way
 /// into the coach.
+/// Apple Intelligence's read of the day, under the plain brief. It only
+/// reads today's numbers with the person's OK, which is the same switch the
+/// coach uses, and only on iPhones that can run the model.
+private struct AIDayRead: View {
+    @Environment(Preferences.self) private var preferences
+    @Environment(ActivityStore.self) private var activity
+    @Environment(HydrationStore.self) private var hydration
+    @Environment(ScoresStore.self) private var scores
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        if OnDeviceAI.isReady {
+            if preferences.snapshot.coachSharesHealthSummary {
+                AIWrittenText(
+                    task: "In two or three sentences, read the person's day so far: how they slept and recovered, what that means for how hard to push today, and one specific thing to do next. Address them as you.",
+                    prompt: HealthSummary.today(preferences: preferences, activity: activity, hydration: hydration, scores: scores, includeTime: false)
+                )
+                .padding(.top, Space.xxs)
+            } else {
+                Button {
+                    Haptics.tick()
+                    preferences.update { $0.coachSharesHealthSummary = true }
+                } label: {
+                    Label("Let Apple Intelligence read today's numbers on this iPhone", systemImage: "apple.intelligence")
+                        .font(.app(.footnote, weight: .semibold))
+                        .foregroundStyle(theme.secondaryText)
+                        .multilineTextAlignment(.leading)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
 struct BriefCard: View {
     @Environment(ScoresStore.self) private var scores
     @Environment(ActivityStore.self) private var activity
@@ -24,6 +58,7 @@ struct BriefCard: View {
                 } else {
                     brief
                         .transition(.opacity)
+                    AIDayRead()
                 }
                 Button {
                     router.tab = .coach

@@ -40,7 +40,7 @@ final class CoachStore {
         enum Role: String, Equatable, Codable { case user, assistant }
         let id: UUID
         let role: Role
-        let text: String
+        var text: String
         init(id: UUID = UUID(), role: Role, text: String) {
             self.id = id
             self.role = role
@@ -114,10 +114,17 @@ final class CoachStore {
         isSending = true
         defer { isSending = false }
 
-        let reply = await makeReply(to: question, healthSummary: healthSummary)
-        turns.append(Turn(role: .assistant, text: reply))
+        if await streamReply(to: question, healthSummary: healthSummary) {
+            persistHistory()
+            return
+        }
+        turns.append(Turn(role: .assistant, text: Self.quickTip(for: question, healthSummary: healthSummary)))
         persistHistory()
     }
+
+    /// True while the coach is thinking but hasn't written anything yet,
+    /// which is when the typing dots show.
+    var isThinking: Bool { isSending && turns.last?.role == .user }
 
     static func systemPrompt(_ summary: String?) -> String {
         var prompt = """
@@ -137,27 +144,43 @@ final class CoachStore {
         return prompt
     }
 
-    private func makeReply(to question: String, healthSummary: String?) async -> String {
+    /// Streams the on-device model's reply into a new turn as it's
+    /// written. Returns false when the model isn't available or produced
+    /// nothing, so the caller can answer with a quick tip instead.
+    private func streamReply(to question: String, healthSummary: String?) async -> Bool {
 #if canImport(FoundationModels)
-        if SystemLanguageModel.default.isAvailable {
-            do {
-                if localSession == nil || sessionHealthSummary != healthSummary {
-                    localSession = LanguageModelSession(instructions: Self.systemPrompt(healthSummary))
-                    sessionHealthSummary = healthSummary
-                }
-                if let localSession {
-                    let response = try await localSession.respond(to: question)
-                    let answer = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if !answer.isEmpty { return answer }
-                }
-            } catch {
-                // A model can become unavailable while generating. Keep the
-                // core coach useful without a network request or API key.
-                localSession = nil
-            }
+        guard OnDeviceAI.isReady else { return false }
+        if localSession == nil || sessionHealthSummary != healthSummary {
+            localSession = LanguageModelSession(instructions: Self.systemPrompt(healthSummary))
+            sessionHealthSummary = healthSummary
         }
+        guard let localSession else { return false }
+        let replyID = UUID()
+        do {
+            for try await snapshot in localSession.streamResponse(to: question) {
+                let partial = snapshot.content
+                if let index = turns.lastIndex(where: { $0.id == replyID }) {
+                    turns[index].text = partial
+                } else if !partial.isEmpty {
+                    turns.append(Turn(id: replyID, role: .assistant, text: partial))
+                }
+            }
+        } catch {
+            // The model can become unavailable mid-reply. Start a fresh
+            // session next time and keep whatever was already written.
+            self.localSession = nil
+        }
+        guard let index = turns.lastIndex(where: { $0.id == replyID }) else { return false }
+        let finished = turns[index].text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if finished.isEmpty {
+            turns.remove(at: index)
+            return false
+        }
+        turns[index].text = finished
+        return true
+#else
+        return false
 #endif
-        return Self.quickTip(for: question, healthSummary: healthSummary)
     }
 
     private static func quickTip(for question: String, healthSummary: String?) -> String {

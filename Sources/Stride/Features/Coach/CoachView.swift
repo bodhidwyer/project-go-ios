@@ -69,7 +69,7 @@ struct CoachView: View {
                             .id(turn.id)
                             .transition(RiseTransition(distance: 16, scale: 0.92, anchor: turn.role == .user ? .bottomTrailing : .bottomLeading))
                     }
-                    if coach.isSending {
+                    if coach.isThinking {
                         TypingIndicator()
                             .id("typing")
                             .transition(RiseTransition(distance: 8, scale: 0.6, anchor: .bottomLeading))
@@ -84,14 +84,19 @@ struct CoachView: View {
                 .padding(.horizontal, Space.m)
                 .padding(.vertical, Space.s)
                 .animation(Motion.resolve(Motion.rise, reduceMotion), value: coach.turns.count)
-                .animation(Motion.resolve(Motion.pop, reduceMotion), value: coach.isSending)
+                .animation(Motion.resolve(Motion.pop, reduceMotion), value: coach.isThinking)
             }
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: coach.turns.count) { _, _ in
                 if let id = coach.turns.last?.id { withAnimation { proxy.scrollTo(id, anchor: .bottom) } }
             }
-            .onChange(of: coach.isSending) { _, sending in
-                if sending { withAnimation { proxy.scrollTo("typing", anchor: .bottom) } }
+            .onChange(of: coach.isThinking) { _, thinking in
+                if thinking { withAnimation { proxy.scrollTo("typing", anchor: .bottom) } }
+            }
+            // Keep the newest words in view while a reply streams in.
+            .onChange(of: coach.turns.last?.text) { _, _ in
+                guard coach.isSending, let id = coach.turns.last?.id else { return }
+                proxy.scrollTo(id, anchor: .bottom)
             }
             .safeAreaInset(edge: .bottom) { inputBar }
         }
@@ -183,31 +188,7 @@ struct CoachView: View {
     /// Today's numbers in plain lines. Built only when sharing is on.
     private var summary: String? {
         guard preferences.snapshot.coachSharesHealthSummary else { return nil }
-        let today = scores.todayScores
-        var lines: [String] = []
-        lines.append("Date: \(Date.now.formatted(date: .complete, time: .shortened))")
-        if let steps = activity.todaySteps { lines.append("Steps so far: \(Int(steps)) of a \(preferences.stepGoal()) goal") }
-        let water = hydration.total(on: DayKey(.now))
-        lines.append("Water so far: \(Int(water)) ml of a \(Int(preferences.waterGoal())) ml goal")
-        if let sleep = today.sleep, let night = today.night {
-            lines.append("Sleep score: \(sleep.value)/100, asleep \(ScoreCopy.duration(night.asleep)) (need \(ScoreCopy.duration(sleep.need)))")
-            if night.hasStages {
-                lines.append("Deep \(ScoreCopy.duration(night.duration(of: .deep))), REM \(ScoreCopy.duration(night.duration(of: .rem))), awake \(ScoreCopy.duration(night.awake))")
-            }
-        } else {
-            lines.append("Sleep: no data for last night")
-        }
-        switch scores.recoveryState {
-        case .ready(let score): lines.append("Recovery: \(score.value)/99, target strain \(DailyBrief.targetStrain(recovery: score.value).lowerBound) to \(DailyBrief.targetStrain(recovery: score.value).upperBound)")
-        case .learning(let days): lines.append("Recovery: still learning the baseline (\(days) of \(RecoveryScore.minimumBaselineDays) days)")
-        case .noData: lines.append("Recovery: no heart data")
-        }
-        if let hrv = today.hrv { lines.append("HRV: \(Int(hrv)) ms" + (scores.hrvBaseline.map { ", usual \(Int($0)) ms" } ?? "")) }
-        if let rhr = today.restingHeartRate { lines.append("Resting heart rate: \(Int(rhr)) bpm" + (scores.restingBaseline.map { ", usual \(Int($0)) bpm" } ?? "")) }
-        if let strain = today.strain {
-            lines.append("Strain so far: \(strain.value)/100; zone minutes 1-5: \(strain.zoneMinutes.map { String(Int($0)) }.joined(separator: ", "))")
-        }
-        return lines.joined(separator: "\n")
+        return HealthSummary.today(preferences: preferences, activity: activity, hydration: hydration, scores: scores)
     }
 }
 
