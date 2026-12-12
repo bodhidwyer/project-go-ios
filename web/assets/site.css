@@ -425,3 +425,4 @@ footer .legal { font: 400 12px/1.6 var(--mono); color: var(--text-3); max-width:
 .ticker em { font-style: normal; margin-left: 6px; }
 .typing[hidden] { display: none; }
 .lab-ui .verdict { line-height: 1.5; max-width: 170px; margin-inline: auto; }
+.plan li .soon { font: 500 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); border: 1px solid var(--rule); border-radius: 4px; padding: 3px 5px; margin-left: 6px; vertical-align: 2px; }

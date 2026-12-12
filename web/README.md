@@ -34,7 +34,7 @@ Then open http://localhost:8000.
 ## Things to update at launch
 
 - The App Store link: replace the two "Get Stride" buttons' `#get` target and the "Join the beta" button in `index.html`, and the beta paragraph in `support/index.html`.
-- The Pro list in `index.html` if feature names change in the app (`Features/Store`).
+- The Stride Plus list in `index.html` if feature names change in the app (`Features/Store`).
 - The privacy policy whenever the app asks for a new permission or sends anything new off the phone. Keep its date current.
 
 ## Rules the pages follow

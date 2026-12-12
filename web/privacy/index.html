@@ -36,19 +36,18 @@
 
     <p>Stride has no server and no accounts. We, the people who make Stride, don't collect, receive or store your health data or anything else about you. This page explains what the app reads on your device, where it keeps things, and the few cases where something leaves your iPhone because you chose to send it.</p>
 
-    <div class="note">The short version: no tracking, no ads, no analytics, no account. Health data is read and worked out on your iPhone. The only things that leave it are a summary you send to Anthropic if you add your own Claude key and turn sharing on, a location you let Apple use for the forecast, and anything you share yourself.</div>
+    <div class="note">The short version: no tracking, no ads, no analytics, no account. Health data is read and worked out on your iPhone. The only things that leave it are a location you let Apple use for the forecast, and anything you share or export yourself.</div>
 
     <h2>Apple Health</h2>
-    <p>With your permission, Stride reads these from Apple Health: steps, walking and running distance, active energy, flights climbed, water, sleep, heart rate, resting heart rate, heart rate variability and date of birth. Date of birth is used only to estimate your maximum heart rate for the strain score. Newer versions may also read daylight time and body weight, and the permission sheet always lists exactly what's asked for.</p>
+    <p>With your permission, Stride reads these from Apple Health: steps, walking and running distance, active energy, flights climbed, water, sleep, heart rate, resting heart rate, heart rate variability and date of birth. Date of birth is used only to estimate your maximum heart rate for the strain score. The Health permission sheet always lists exactly what's asked for.</p>
     <p>Stride writes one thing to Apple Health: the water you log. Each drink is tagged with a sync identifier so editing or deleting it in Stride updates the same entry. Stride never writes steps.</p>
     <p>Health data is used only to show you your scores and charts. It's never used for advertising, never sold, and never sent to us. You can change or remove Stride's access at any time in Settings &gt; Health &gt; Data Access &amp; Devices &gt; Stride.</p>
 
     <h2>What Stride stores on your iPhone</h2>
-    <p>Some things don't belong in Apple Health, so Stride keeps them in files inside its own app container: your goals, your water log, walking plans, streak history, journal entries, mood check-ins, caffeine log, habits and settings. A small copy of today's numbers is shared with Stride's widgets and Watch app through an App Group on the same device. These files are covered by your iPhone's encryption and backups like any other app data. Deleting Stride deletes them.</p>
+    <p>Some things don't belong in Apple Health, so Stride keeps them in files inside its own app container: your goals, your water log, walking plans, streak history, calendar notes, saved coach conversations, layouts and settings. If you make a local backup, it's a file you choose where to keep. A small copy of today's numbers is shared with Stride's widgets and Watch app through an App Group on the same device. These files are covered by your iPhone's encryption and backups like any other app data. Deleting Stride deletes them.</p>
 
     <h2>The AI coach</h2>
-    <p>By default the coach uses Apple's on-device Foundation Models. Your questions, the answers and the numbers it looks at stay on your iPhone. On iPhones without Apple Intelligence, Stride writes summaries from built-in rules, also on the device.</p>
-    <p>You can choose to add your own Claude API key from Anthropic. The key is stored in your iPhone's Keychain. If you turn on "Share today's numbers", each question you ask is sent to Anthropic along with a short summary of the day's scores, steps and water. Anthropic handles that under <a href="https://www.anthropic.com/legal/privacy" rel="noopener">its own privacy policy</a>. If you don't add a key, nothing is sent.</p>
+    <p>By default the coach uses Apple's on-device Foundation Models. Your questions, the answers and the numbers it looks at stay on your iPhone. On iPhones without Apple Intelligence, Stride shows quick tips that ship with the app. Stride doesn't send your questions or your health data to any cloud AI service, and it doesn't contain a shared API key. If you keep past coach conversations, they're stored on your iPhone.</p>
 
     <h2>Location</h2>
     <p>If you allow it, Stride uses your location to show the map, work out sunset times and get the local forecast for walk suggestions. The forecast comes from Apple's WeatherKit, which receives an approximate location under <a href="https://www.apple.com/legal/privacy/" rel="noopener">Apple's privacy policy</a>. Background walk tracking is off unless you switch it on, and you can stop it at any time. Stride doesn't save a history of where you've been.</p>
@@ -68,13 +67,13 @@
     <p>Every permission is optional. If you say no, the feature that needs it is turned off and the rest of the app keeps working.</p>
 
     <h2>Purchases</h2>
-    <p>Stride Pro is sold through the App Store. Apple processes the payment and tells the app which plan you have. We never see your name, Apple Account or payment details.</p>
+    <p>Stride Plus is sold through the App Store, as a monthly or yearly subscription or a one-time Lifetime purchase. Apple processes the payment and tells the app which plan you have. We never see your name, Apple Account or payment details.</p>
 
     <h2>Tracking and analytics</h2>
     <p>Stride doesn't track you across apps or websites, doesn't use an advertising identifier, and contains no analytics or crash-reporting SDKs from third parties. If you've agreed to share analytics with app developers in iOS Settings, Apple may pass along anonymous crash reports.</p>
 
-    <h2>Sharing</h2>
-    <p>When you make a share card, Stride draws an image of the scores you picked and hands it to the iOS share sheet. Where it goes from there is up to you.</p>
+    <h2>Sharing and exports</h2>
+    <p>When you make a share card, a PDF report or a CSV export, Stride creates the file on your iPhone and hands it to the iOS share sheet. Where it goes from there is up to you.</p>
 
     <h2>Children</h2>
     <p>Stride isn't aimed at children under 13 and doesn't knowingly collect anything from them. Since it doesn't collect data from anyone, there's nothing for us to delete, but you can remove everything by deleting the app.</p>
@@ -82,7 +81,7 @@
     <h2>Your choices</h2>
     <ul>
       <li>Change Health access in Settings &gt; Health &gt; Data Access &amp; Devices &gt; Stride.</li>
-      <li>Remove your Claude key or turn sharing off in Stride's Coach settings.</li>
+      <li>Delete saved coach conversations in Stride's Coach settings.</li>
       <li>Turn location, camera, photos, Bluetooth and notifications on or off in Settings &gt; Stride.</li>
       <li>Delete the app to remove everything it stored. Water you logged stays in Apple Health until you delete it there.</li>
     </ul>

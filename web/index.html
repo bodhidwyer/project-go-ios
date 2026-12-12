@@ -198,9 +198,9 @@
       <p class="muted rv">The coach runs on Apple's on-device model, so your questions and your health data stay on the iPhone. It writes your morning brief and answers things like "why is my recovery low" by pointing at the numbers that actually moved.</p>
       <ul class="facts rv">
         <li><span class="tag">Model</span><span>Apple Foundation Models, on device. Needs iPhone 15 Pro or newer with Apple Intelligence turned on.</span></li>
-        <li><span class="tag">Older iPhones</span><span>You get plain summaries built from rules. Same scores, fewer words.</span></li>
+        <li><span class="tag">Older iPhones</span><span>You get quick tips by topic, written ahead of time and stored in the app. Same scores, fewer words.</span></li>
         <li><span class="tag">Cost</span><span>Free. There's no server, so there's nothing to pay for.</span></li>
-        <li><span class="tag">Own Claude key</span><span>Optional. If you paste one in and turn on sharing, a short summary of your day goes to Anthropic with each question. Otherwise nothing does.</span></li>
+        <li><span class="tag">Cloud</span><span>None. Stride doesn't send your questions or your health data to any AI service.</span></li>
       </ul>
     </div>
     <div class="chat rv" id="chat" role="img" aria-label="Example conversation with the coach about a low recovery score.">
@@ -228,7 +228,7 @@
       <article class="place watch rv">
         <span class="tag">Apple Watch</span>
         <h3>A full app on your wrist</h3>
-        <p>Scores, steps and water each get a page, with a one-tap water log, a breathing timer and complications for your watch face.</p>
+        <p>Scores, steps and water each get a page. There's a one-tap water log, a walk timer that taps your wrist at each split, water reminders and complications for your watch face.</p>
         <div class="watch-art"><div class="watch-case"><img src="assets/img/watch-scores.webp" width="422" height="514" alt="Stride on Apple Watch: well recovered, with sleep 84, recovery 72 and strain 31." loading="lazy"></div></div>
       </article>
       <article class="place widget rv">
@@ -282,7 +282,7 @@
     <dl class="spec rv">
       <div><dt>Account</dt><dd><b>None.</b> Open the app and go.</dd></div>
       <div><dt>Health data</dt><dd><b>Read on your iPhone.</b> Stride only writes the water you log back to Health. It never writes steps.</dd></div>
-      <div><dt>AI coach</dt><dd><b>On device.</b> Nothing is sent unless you add your own Claude key and turn on sharing.</dd></div>
+      <div><dt>AI coach</dt><dd><b>On device.</b> Your questions and answers never leave the iPhone.</dd></div>
       <div><dt>Tracking</dt><dd><b>None.</b> No ad IDs, no analytics SDKs, no third-party trackers.</dd></div>
       <div><dt>Location</dt><dd><b>Only if you allow it,</b> for sunset times and the forecast behind walk suggestions.</dd></div>
       <div><dt>Face ID</dt><dd><b>Optional,</b> to lock your private settings.</dd></div>
@@ -295,8 +295,8 @@
     <div class="sec-head">
       <div class="sec-num"><b>06</b>Pricing</div>
       <div>
-        <h2 class="rv">Free does the job. <span class="br">Pro goes deeper.</span></h2>
-        <p class="rv">Your scores, steps, water, streaks, widgets and the Watch app are free, and they stay free. Pro adds longer history, deeper AI reports and a few extras. Prices come from the App Store in your own currency, so you'll see them in the app.</p>
+        <h2 class="rv">Free does the job. <span class="br">Plus goes deeper.</span></h2>
+        <p class="rv">Your scores, steps, water, streaks, widgets and the Watch app are free, and they stay free. Stride Plus adds longer history, deeper AI reports and a few extras. Prices come from the App Store in your own currency, so you'll see them in the app.</p>
       </div>
     </div>
 
@@ -305,15 +305,15 @@
         <span class="tag">Free</span>
         <h3>Stride</h3>
         <p class="price">No trial and no time limit.</p>
-        <ul><li><b>Sleep, recovery and strain</b> scores every day</li><li>Steps with a pace line, distance, energy and flights</li><li>Water log with presets, synced to Apple Health</li><li>On-device AI coach and a daily brief</li><li>Mood check-in, journal and caffeine log</li><li>Box breathing, stretch and interval walk timers</li><li>Up to 3 habits</li><li>Daylight, weight and resting heart rate trends</li><li>Streaks, a goal heatmap, achievements and records</li><li>Home Screen and Lock Screen widgets</li><li>Control Center water button</li><li>Apple Watch app with complications and breathing</li></ul>
+        <ul><li><b>Sleep, recovery and strain</b> scores every day</li><li>Steps, water, streaks, achievements and records</li><li>On-device AI coach, with quick tips when the model can't run</li><li>Step goals by day of the week, and rest days</li><li>Quiet hours, snooze and pause for reminders</li><li>A streak grace day you earn by being consistent</li><li>Monthly step and water calendars, and this week against last</li><li>Choose which cards show on Today</li><li>Home Screen and Lock Screen widgets with water quick-add</li><li>Control Center water button</li><li>Apple Watch app with a walk timer and water reminders</li><li>Siri, Shortcuts, share cards and local backup</li></ul>
       </article>
       <article class="plan pro rv" data-d="1">
         <span class="tag">25 extras</span>
-        <h3>Stride Pro</h3>
-        <p class="price">Pay monthly, yearly or once. Cancel any time in Settings.</p>
-        <div class="tiers"><span>Monthly</span><span class="on">Yearly</span><span>Lifetime</span></div>
-        <ul><li>AI weekly review</li><li>AI monthly report</li><li>Ask your data</li><li>AI walk planner</li><li>AI sleep explainer</li><li>AI training readiness</li><li>AI journal reflections</li><li>AI goal tuner</li><li>Coach memory</li><li>Smart reminder timing</li><li>Unlimited habits</li><li>90-day and 1-year trends</li><li>Correlations</li><li>Sleep debt</li><li>Recovery outlook</li><li>Caffeine cutoff planner</li><li>Advanced breathing patterns</li><li>Weekday step goals</li><li>Streak freeze</li><li>CSV export</li><li>PDF health report</li><li>Premium themes</li><li>Large dashboard widget</li><li>Lock Screen score widgets</li><li>Watch score complications</li></ul>
-        <p class="plan-foot">Pro's AI features use the same on-device model as the coach. None of them need an account.</p>
+        <h3>Stride Plus</h3>
+        <p class="price">Pay monthly or yearly, or buy it once with Lifetime and never pay again. Cancel a subscription any time in Settings.</p>
+        <div class="tiers"><span>Monthly</span><span class="on">Yearly &middot; most popular</span><span>Lifetime &middot; pay once</span></div>
+        <ul><li>Weekly AI recap</li><li>Monthly AI story</li><li>Weekly habit experiments</li><li>Coach conversation library</li><li>Adaptive water goal</li><li>90-day baselines</li><li>Year over year</li><li>What moves your numbers</li><li>13-month sleep trends</li><li>Training-load calendar</li><li>Seasonal baselines</li><li>Travel and schedule presets</li><li>Several saved plans</li><li>Recovery-aware training blocks</li><li>Bedtime wind-down planner</li><li>Heart-rate zone walks <span class="soon">soon</span></li><li>Route and pace history <span class="soon">soon</span></li><li>PDF reports</li><li>CSV export</li><li>Weekly and annual reports</li><li>Private challenges <span class="soon">soon</span></li><li>Arrange Today</li><li>Saved layouts</li><li>Custom widget metrics</li><li>Widget colour packs</li></ul>
+        <p class="plan-foot">Plus's AI features use the same on-device model as the coach. None of them need an account. Items marked "soon" are still being built.</p>
       </article>
     </div>
   </div>
@@ -328,10 +328,10 @@
     <div class="faq rv">
       <details><summary>Do I need an Apple Watch?</summary><p>For recovery and strain, yes, or another wearable that saves heart rate and HRV to Apple Health. Steps, water, streaks and the walking plan work with just an iPhone. Sleep works with anything that saves sleep to Health.</p></details>
       <details><summary>Why does my recovery say "learning"?</summary><p>Recovery compares this morning with your own normal, and it needs at least five days of HRV or resting heart rate readings to know what normal is. It counts the days for you and switches on by itself.</p></details>
-      <details><summary>Which iPhones get the AI coach?</summary><p>The on-device coach needs Apple Intelligence, so iPhone 15 Pro or newer with it turned on. Other iPhones still get a daily brief written from rules, and every score works the same.</p></details>
-      <details><summary>Does Stride upload my data?</summary><p>No. There's no Stride server to upload it to. Something only leaves your phone if you add your own Claude API key and switch on sharing, or if you share a card yourself.</p></details>
+      <details><summary>Which iPhones get the AI coach?</summary><p>The on-device coach needs Apple Intelligence, so iPhone 15 Pro or newer with it turned on. Other iPhones still get quick tips and the daily brief, and every score works the same.</p></details>
+      <details><summary>Does Stride upload my data?</summary><p>No. There's no Stride server to upload it to. The only way anything leaves your phone is if you share a card or export a report yourself.</p></details>
       <details><summary>Will it mess up my Health data?</summary><p>Stride never writes steps. It does write the water you log, tagged so that editing or deleting a drink in Stride changes the same entry in Health instead of adding a duplicate.</p></details>
-      <details><summary>What happens if I stop paying for Pro?</summary><p>You keep everything that's free, and your data stays where it is. The Pro screens lock again until you resubscribe.</p></details>
+      <details><summary>What happens if I stop paying for Plus?</summary><p>You keep everything that's free, and your data stays where it is. The Plus screens lock again until you resubscribe. Lifetime never runs out.</p></details>
       <details><summary>Is Stride a medical device?</summary><p>No. It's a fitness and wellbeing app. The scores are estimates from your own data, not a diagnosis. If something feels wrong, talk to a doctor.</p></details>
     </div>
   </div>
