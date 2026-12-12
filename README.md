@@ -39,7 +39,7 @@ Options:
 |---|---|
 | `~/run.sh` | Debug build, install and run |
 | `~/run.sh --release` | Release build, install and run (no sample-data switch) |
-| `~/run.sh --ipa` | Release `.ipa` with production push entitlements, written to `xtool/Stride.ipa`. No iPhone needed |
+| `~/run.sh --ipa` | App Store `.ipa`, written to `xtool/Stride-AppStore.ipa` (see "App Store from Linux"). No iPhone needed |
 | `~/run.sh --check` | Run the checks without building |
 | `~/run.sh --no-pull` | Don't update the code first |
 | `~/run.sh --usbip` | Share the iPhone with WSL over usbipd instead of going through Windows |
@@ -138,11 +138,22 @@ gh workflow run ios.yml --ref main -f testflight=true
 
 That runs the tests, archives the Xcode build (app, both extensions, the Health widgets and the Watch app), stamps the build number from the run number and uploads it to App Store Connect. Xcode switches push to the production environment itself when it signs for the App Store, so the archive uses the same `Stride.entitlements` as everything else. The API key is written to the runner's temp folder only for that job and deleted at the end.
 
-`~/run.sh --ipa` still makes a Release `.ipa` on Linux, which is handy for checking what's inside, but it isn't the upload route:
+That's the most complete route: it's the only one with the Watch app, the Health widgets and Siri's App Intents metadata.
 
-1. **Signing.** xtool signs with development certificates only. An App Store upload needs an Apple Distribution certificate and an App Store profile.
-2. **Asset catalog icon.** App Store validation wants the icon in a compiled asset catalog (`Assets.car` with `CFBundleIconName`). xtool can't compile asset catalogs on Linux, so its `.ipa` carries `AppIcon.png` only. The Xcode build uses `Resources/Assets.xcassets`.
-3. **Extensions in Release.** llvm-objcopy, which xtool 2.0's Release build uses to strip binaries, crashes on the widget and share extensions. `run.sh --ipa` wraps it: binaries it can't strip are kept unstripped (slightly larger), so `Stride.ipa` includes both extensions. Checked on the owner's PC: Stride.ipa (3.8 MB) with `StrideWidgets.appex` and `StrideShare.appex`.
+### App Store from Linux
+
+`~/run.sh --ipa` makes an upload-ready `xtool/Stride-AppStore.ipa` on the PC. xtool's Release `.ipa` (`xtool/Stride.ipa`) lacks four things Xcode adds, so `tools/xtool/appstore_ipa.py` adds them:
+
+1. **The compiled icon catalog.** `actool` only runs on macOS, so `ios.yml`'s `appstore_assets` job builds the app with Xcode and publishes `Assets.car`, the loose `AppIcon*.png` files and the Info.plist keys to the `appstore-assets` branch. They're kept in `Resources/AppStore/`. The script copies them in, sets `CFBundleIcons` and `CFBundleIconName`, and warns when `Resources/Assets.xcassets` has changed since. After changing the icon, run `gh workflow run ios.yml --ref <branch> -f appstore_assets=true`, then `git fetch origin appstore-assets && git archive origin/appstore-assets AppStore | tar -x -C Resources` and commit.
+2. **Xcode's Info.plist keys** (`DTXcode`, `DTSDKBuild` and the rest), in the app and every extension. They're read from the SDK xtool compiled with, in `~/.config/xtool/darwin.xtoolsdk`. `BuildMachineOSBuild` and `DTCompiler` have no Linux equivalent, so they come from the Mac build. On 2026-12-12 both sources said Xcode 27.1 (27A9275) and iOS SDK 27.1 (24A94232).
+3. **App Store profiles.** The script looks through `*.mobileprovision` in the repo folder (or `STRIDE_PROFILES_DIR`). It uses only App Store profiles that haven't expired, matched to each bundle ID, and embeds each as `embedded.mobileprovision`. An extension without its own profile is left out of the `.ipa`, with a note. To ship the widget and share extension, make App Store profiles for `dev.projectgo.stride.widgets` and `dev.projectgo.stride.share` and put them next to the app's.
+4. **A distribution signature.** Each bundle is signed with entitlements from `Stride.release.entitlements` (the extensions use their own files), cut down to what its profile grants, plus the profile's identifiers and `beta-reports-active`. The script names anything it leaves out, such as NFC, WeatherKit or an App Group missing from the App ID. Signing uses [rcodesign](https://github.com/indygreg/apple-platform-rs) with the Apple Distribution certificate (the only `*.cer` in the repo folder, or `STRIDE_DIST_CERT`) and its key (`~/stride-dist.key`, or `STRIDE_DIST_KEY`). The script checks that the certificate is in the profile. Extensions are signed first, then the app.
+
+The build number is the UTC time as `yymmddHHMM` unless `STRIDE_BUILD_NUMBER` is set, so every run can be uploaded. Those numbers are higher than the GitHub run numbers the Xcode route uses, so pick one route per version.
+
+At the end the script runs `xtool upload --check`, which needs no login. To send it: `xtool upload xtool/Stride-AppStore.ipa --wait` (needs `xtool auth login --mode key`). `python3 tools/xtool/test_appstore_ipa.py` runs the script's tests. CI runs them too, along with an unsigned run on xtool's real `.ipa`.
+
+Signing files stay out of Git: `.gitignore` covers `*.cer`, `*.mobileprovision`, `*.p12`, `*.key` and `*.pem`.
 
 ## Icon and branding
 
@@ -160,7 +171,7 @@ That runs the tests, archives the Xcode build (app, both extensions, the Health 
 ├── Info.plist                 app Info.plist keys (merged with xtool's defaults)
 ├── Stride.entitlements        development entitlements (Xcode build, run.sh --all-capabilities)
 ├── Stride.sideload.entitlements  the same without NFC and WeatherKit (xtool dev, run.sh)
-├── Stride.release.entitlements production push (run.sh --ipa)
+├── Stride.release.entitlements App Store entitlements (Xcode archive, run.sh --ipa)
 ├── Extensions/                Info.plist and entitlements for the two extensions
 ├── run.sh                     attach the iPhone, build and install; --ipa for release
 ├── Sources/

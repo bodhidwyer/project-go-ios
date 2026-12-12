@@ -8,6 +8,10 @@ tags: [status]
 
 **Milestones:** Stride Plus is finished on `feature/stride-pro` ([PR 7](https://github.com/bodhidwyer/project-go-ios/pull/7)): a monthly, yearly and lifetime paywall, Apple Intelligence write-ups, the This week widget, route and pace history, private challenges and heart-rate zone walks on Apple Watch. All 25 Plus features from [[feature-expansion]] are built. See the section below and [[Lead - Stride Plus]]. Before that, ChatGPT's expansion was merged with the Geist font ([[Lead - ChatGPT merge]]).
 
+## App Store .ipa from Linux (2026-12-12)
+
+The owner wants `~/run.sh --ipa` to make an `.ipa` that `xtool upload` and App Store Connect accept. `tools/xtool/appstore_ipa.py` adds what Xcode would: the compiled icon catalog (compiled on GitHub's Mac, kept in `Resources/AppStore/`), the Xcode keys from the real SDK, App Store profiles and a distribution signature through rcodesign. Extensions without their own App Store profile are left out. Handoff: [[Lead - App Store ipa from Linux]].
+
 ## Phone install through Windows (2026-12-12)
 
 The owner asked for the install to be done for them. `a55802b` is on their iPhone with both extensions. Two problems stood in the way: the usbipd link dropped halfway through every copy, and iOS refused an app asking for NFC and WeatherKit, which xtool's `XTL-` App ID doesn't have. `run.sh` now installs through Apple's phone service on Windows (WSL mirrored networking, Apple Devices open). Phone builds sign with `Stride.sideload.entitlements`, which leaves out those two. `--usbip` and `--all-capabilities` bring back the old behaviour. Handoff: [[Lead - Phone install through Windows]].

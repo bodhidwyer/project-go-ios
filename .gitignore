@@ -20,6 +20,8 @@ Packages/*/Package.resolved
 *.mobileprovision
 *.provisionprofile
 AuthKey_*.p8
+*.key
+*.pem
 
 # Secrets and local config
 .env
@@ -58,3 +60,6 @@ WatchWidgets/*.entitlements
 
 # Obsidian opened at the repo root instead of docs/
 /.obsidian/
+
+# Python
+__pycache__/

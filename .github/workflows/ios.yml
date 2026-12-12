@@ -167,6 +167,41 @@ jobs:
           unzip -l "$ipa" | grep -E "Payload/$PRODUCT.app/(Info.plist|$PRODUCT)$"
           unzip -l "$ipa" | tail -n1
 
+      # run.sh --ipa's App Store step on the .ipa above. CI has no signing
+      # files, so this uses a made-up App Store profile and skips signing.
+      # The unit tests cover the signing calls with a stand-in rcodesign.
+      - name: App Store step on that .ipa
+        run: |
+          set -euo pipefail
+          python3 --version
+          python3 tools/xtool/test_appstore_ipa.py
+          ipa="$(find xtool -maxdepth 1 -name '*.ipa' | head -n1)"
+          profiles="$RUNNER_TEMP/profiles"
+          mkdir -p "$profiles"
+          python3 - "$profiles/CI_AppStore.mobileprovision" <<'EOF'
+          import datetime, plistlib, sys
+          plist = {
+              "Name": "CI stand-in",
+              "ExpirationDate": datetime.datetime(2099, 1, 1),
+              "Entitlements": {
+                  "application-identifier": "TEAMID1234.dev.projectgo.stride",
+                  "aps-environment": "production",
+                  "beta-reports-active": True,
+                  "com.apple.developer.healthkit": True,
+                  "com.apple.developer.healthkit.access": [],
+                  "get-task-allow": False,
+              },
+          }
+          with open(sys.argv[1], "wb") as out:
+              out.write(b"0\x80" + plistlib.dumps(plist) + b"\x00")
+          EOF
+          out="$RUNNER_TEMP/Stride-AppStore.ipa"
+          python3 tools/xtool/appstore_ipa.py --ipa "$ipa" --out "$out" --profiles "$profiles" \
+            --sdk "$(xcode-select -p)/.." --build-number 1 --unsigned --no-check
+          unzip -l "$out" | grep -E 'Stride.app/(Assets.car|embedded.mobileprovision|Stride)$'
+          unzip -p "$out" Payload/Stride.app/Info.plist > "$RUNNER_TEMP/Info.plist"
+          plutil -p "$RUNNER_TEMP/Info.plist" | grep -E 'CFBundleIconName|DTXcode|DTSDK|DTPlatform|BuildMachine|DTCompiler'
+
   # The xtool .ipa built on Linux lacks two things only a Mac can make:
   # Assets.car (actool is a macOS binary) and the keys Xcode stamps into
   # Info.plist (DTXcode, DTSDKBuild and the rest). This builds the app with

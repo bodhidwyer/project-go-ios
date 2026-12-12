@@ -28,8 +28,13 @@
 #
 # OPTIONS
 #   --release   build in Release mode (faster, no sample-data switch)
-#   --ipa       build an App Store .ipa (Release, production push
-#               entitlements) into xtool/Stride.ipa. No iPhone needed.
+#   --ipa       build the App Store .ipa, xtool/Stride-AppStore.ipa. No
+#               iPhone needed. xtool's Release build lacks what Xcode adds,
+#               so tools/xtool/appstore_ipa.py puts in the compiled icon
+#               catalog, Xcode's Info.plist keys and the App Store profile,
+#               then signs it with your distribution certificate
+#               (README.md, "App Store from Linux").
+#   --unsigned  with --ipa: skip signing (App Store Connect rejects that)
 #   --check     run the checks, then stop before building
 #   --no-pull   build the code as it is, without updating it first
 #   --usbip     share the iPhone with WSL over usbipd even when Apple's
@@ -53,6 +58,7 @@ MIN_SDK_MAJOR=27
 configuration="debug"
 check_only=false
 make_ipa=false
+ipa_unsigned=false
 pull=true
 force_usbip=false
 all_capabilities=false
@@ -68,6 +74,7 @@ for arg in "$@"; do
         --release) configuration="release" ;;
         --check) check_only=true ;;
         --ipa) make_ipa=true; configuration="release" ;;
+        --unsigned) ipa_unsigned=true ;;
         --no-pull) pull=false ;;
         --usbip) force_usbip=true ;;
         --all-capabilities) all_capabilities=true ;;
@@ -573,8 +580,33 @@ EOF
         fail "The release build failed. Send the error above to Claude."
     fi
     rm -f "$log"
-    echo "This .ipa is unsigned. App Store uploads need it signed with your Apple Distribution"
-    echo "certificate and an App Store provisioning profile; see README.md > App Store."
+    # The App Store step reads xtool.yml, so put it back first.
+    mv -f xtool.yml.run-backup xtool.yml
+    trap - EXIT
+    appstore_ipa
+}
+
+# xtool's .ipa can't go to App Store Connect as it is: it has no compiled
+# icon catalog, no Xcode keys, no App Store profile and a development
+# signature. appstore_ipa.py fixes all four. Everything it reads can be
+# moved with these variables:
+#   STRIDE_DIST_CERT     Apple Distribution .cer (default: the one *.cer here)
+#   STRIDE_DIST_KEY      its private key, PEM (default: ~/stride-dist.key)
+#   STRIDE_PROFILES_DIR  folder with the App Store .mobileprovision files
+#                        (default: this folder)
+#   STRIDE_BUILD_NUMBER  CFBundleVersion (default: UTC time as yymmddHHMM,
+#                        so every build can be uploaded)
+appstore_ipa() {
+    step "App Store .ipa"
+    command -v python3 >/dev/null 2>&1 || fail "The App Store step needs python3: sudo apt-get install -y python3"
+    local args=(--ipa "$PROJECT_DIR/xtool/Stride.ipa" --out "$PROJECT_DIR/xtool/Stride-AppStore.ipa")
+    [[ -n "${STRIDE_DIST_CERT:-}" ]] && args+=(--cert "$STRIDE_DIST_CERT")
+    [[ -n "${STRIDE_DIST_KEY:-}" ]] && args+=(--key "$STRIDE_DIST_KEY")
+    [[ -n "${STRIDE_PROFILES_DIR:-}" ]] && args+=(--profiles "$STRIDE_PROFILES_DIR")
+    args+=(--build-number "${STRIDE_BUILD_NUMBER:-$(date -u +%y%m%d%H%M)}")
+    $ipa_unsigned && args+=(--unsigned)
+    python3 "$PROJECT_DIR/tools/xtool/appstore_ipa.py" "${args[@]}" \
+        || fail "The App Store .ipa isn't ready. The lines above say what's missing."
 }
 
 # ---------------------------------------------------------------- main ----
@@ -585,6 +617,7 @@ check_xtool
 check_sdk
 
 if $make_ipa; then
+    update_code
     build_ipa
     exit 0
 fi
