@@ -226,7 +226,8 @@ class AppStoreIPATests(unittest.TestCase):
             "--sdk", str(self.tmp / "no-sdk"), "--no-check",
         ])
         self.assertEqual(code, 0)
-        self.assertIn(f"--certificate-der-file {profiles / 'distribution.cer'}", self.log.read_text())
+        # The script resolves folders, and on macOS the temp folder is a symlink.
+        self.assertIn(f"--certificate-der-file {(profiles / 'distribution.cer').resolve()}", self.log.read_text())
 
     def test_development_profiles_are_never_used(self) -> None:
         (self.project / "Stride_AppStore.mobileprovision").write_bytes(
