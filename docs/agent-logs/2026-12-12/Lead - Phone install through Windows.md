@@ -32,6 +32,8 @@ tags: [handoff, stride, xtool, wsl, install]
 
 Checked here: `bash -n`, shellcheck 0.10.0 (clean), `check-package.sh` (passes, and fails as it should when the sideload file gains a key). A harness that loads `run.sh`'s functions chose the Windows route with the port open, usbipd with it closed, and usbipd with `--usbip`. It also handed back a phone that a stub `usbipd list` reported as Attached. The Xcode build doesn't use the new file.
 
+CI on `c73cc5e`: run [48983344739](https://github.com/bodhidwyer/project-go-ios/actions/runs/48983344739) passed (109 kit tests, 46 app tests, Watch built, no Swift warnings; the `package` job's shellcheck, package check and xtool build with both extensions passed). `feature/stride-pro` was fast-forwarded to it, closing PR 11.
+
 ## Next
 
 - Run `~/run.sh` on the PC once this reaches `feature/stride-pro`, to confirm the script itself installs through Windows.

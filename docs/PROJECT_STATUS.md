@@ -12,6 +12,8 @@ tags: [status]
 
 The owner asked for the install to be done for them. `a55802b` is on their iPhone with both extensions. Two problems stood in the way: the usbipd link dropped halfway through every copy, and iOS refused an app asking for NFC and WeatherKit, which xtool's `XTL-` App ID doesn't have. `run.sh` now installs through Apple's phone service on Windows (WSL mirrored networking, Apple Devices open). Phone builds sign with `Stride.sideload.entitlements`, which leaves out those two. `--usbip` and `--all-capabilities` bring back the old behaviour. Handoff: [[Lead - Phone install through Windows]].
 
+- **Built on `c73cc5e`:** run [48983344739](https://github.com/bodhidwyer/project-go-ios/actions/runs/48983344739), 109 of 109 kit tests and 46 of 46 app tests, Watch built, no Swift warnings (only the known `UIDeviceFamily` note). The `package` job passed shellcheck and the package check, and xtool 1.24.0 wrote `Stride.app` with both extensions and a 15.6 MB ipa. [PR 11](https://github.com/bodhidwyer/project-go-ios/pull/11) merged by fast-forwarding `feature/stride-pro`. The new `run.sh` hasn't run on the PC yet: the PC went offline before it landed.
+
 ## Stride Plus (2026-12-12, `feature/stride-pro`, PR 7)
 
 The owner asked for a better font, a free AI for the whole app, 50 more features with 25 behind a paywall, more animation, widgets and Watch work. ChatGPT built most of the 60 features on the PC; this pass finished the rest and put Plus on sale. The owner picked monthly, yearly and lifetime on 2026-12-12. Handoff: [[Lead - Stride Plus]].
