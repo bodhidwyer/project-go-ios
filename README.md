@@ -16,7 +16,7 @@ The repo is a standard Swift package, so [xtool](https://github.com/xtool-org/xt
 1. Plug the iPhone in with a cable and unlock it.
 2. Open Ubuntu and run `~/run.sh`.
 
-`run.sh` reaches the iPhone through Apple's phone service on Windows, pulls the latest code and runs `xtool dev`, which builds the app and both extensions, installs them and opens Stride. If Apple Devices isn't open, the script opens it, because that's what starts the service.
+`run.sh` pulls the latest code first (and restarts itself if that changed `run.sh`, so a fixed check always gets a chance to run), reaches the iPhone through Apple's phone service on Windows and runs `xtool dev`, which builds the app and both extensions, installs them and opens Stride. If Apple Devices isn't open, the script opens it, because that's what starts the service.
 
 Going through Windows needs WSL's mirrored networking, so Ubuntu's `127.0.0.1:27015` is Windows' own. Put this in `C:\Users\<you>\.wslconfig`, then run `wsl --shutdown` in PowerShell and open Ubuntu again:
 
@@ -151,7 +151,7 @@ That's the most complete route: it's the only one with the Watch app, the Health
 
 To install rcodesign once: download `apple-codesign-0.29.0-x86_64-unknown-linux-musl.tar.gz` from the [apple-codesign 0.29.0 release](https://github.com/indygreg/apple-platform-rs/releases/tag/apple-codesign%2F0.29.0), check that `sha256sum` prints `dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002` (the release's `SHA256SUMS` lists the same), then copy the `rcodesign` binary from the tarball to `~/.local/bin/`. The script looks there, on `PATH`, or in `RCODESIGN`.
 
-The build number is the UTC time as `yymmddHHMM` unless `STRIDE_BUILD_NUMBER` is set, so every run can be uploaded. Those numbers are higher than the GitHub run numbers the Xcode route uses, so pick one route per version.
+The build number is the UTC time as `yymmddHHMM` unless `STRIDE_BUILD_NUMBER` is set, so every run can be uploaded. Two builds made in the same minute share a number, and App Store Connect takes only one of them. Those numbers are higher than the GitHub run numbers the Xcode route uses, so pick one route per version.
 
 At the end the script runs `xtool upload --check`, which needs no login. To send it: `xtool upload xtool/Stride-AppStore.ipa --wait` (needs `xtool auth login --mode key`). `python3 tools/xtool/test_appstore_ipa.py` runs the script's tests. CI runs them too, along with an unsigned run on xtool's real `.ipa`.
 

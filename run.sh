@@ -69,6 +69,8 @@ via_windows=false
 WINDOWS_MUX_HOST="127.0.0.1"
 WINDOWS_MUX_PORT="27015"
 
+# Kept for restarting with a newer copy of this script (update_code).
+script_args=("$@")
 for arg in "$@"; do
     case "$arg" in
         --release) configuration="release" ;;
@@ -446,10 +448,18 @@ update_code() {
         note "You have local changes, so I'm not pulling. Building what's here."
         return 0
     fi
+    local before
+    before="$(git -C "$PROJECT_DIR" rev-parse HEAD)"
     if git -C "$PROJECT_DIR" pull --ff-only --quiet; then
         ok "Up to date at $(git -C "$PROJECT_DIR" log -1 --format='%h %s')"
     else
         note "Couldn't update (offline?). Building what's here."
+        return 0
+    fi
+    # The new run.sh may fix the very checks that follow, so carry on with it.
+    if ! git -C "$PROJECT_DIR" diff --quiet "$before" HEAD -- run.sh; then
+        note "run.sh itself was updated, so restarting with the new one"
+        exec bash "$SCRIPT_PATH" --no-pull "${script_args[@]}"
     fi
 }
 
@@ -612,19 +622,19 @@ appstore_ipa() {
 # ---------------------------------------------------------------- main ----
 
 printf '%sStride -> iPhone%s  (%s)\n' "$bold" "$reset" "$PROJECT_DIR"
+# Update first: a fix to any check below arrives with the update.
+update_code
 check_swift
 check_xtool
 check_sdk
 
 if $make_ipa; then
-    update_code
     build_ipa
     exit 0
 fi
 
 connect_iphone
 check_device_visible
-update_code
 
 if $check_only; then
     printf '\n%sAll checks passed.%s Run ~/run.sh without --check to build and install.\n' "$green" "$reset"

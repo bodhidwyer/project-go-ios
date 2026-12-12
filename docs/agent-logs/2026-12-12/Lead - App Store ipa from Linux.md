@@ -33,6 +33,8 @@ tags: [handoff, stride, xtool, appstore, signing]
 - Signed run on the PC (`d82087b`): `Stride-AppStore.ipa`, 3.2 MB, build `2612121509`. `rcodesign verify` found no problems. The leaf certificate is Apple Distribution with an Apple timestamp, the entitlements are `aps-environment`, `beta-reports-active`, HealthKit, the team and app identifiers, and `get-task-allow` false. `xtool upload --check` printed "No errors found". Not uploaded.
 - That run found two rough edges, fixed in the next commit: the certificate was only looked for in the repo folder (now the profiles folder too), and an empty `PlugIns` folder was left once both extensions were out (now removed). 12 tests.
 
+- One-shot test on the owner's PC with `~/run.sh --ipa` at `3a51d1f`, twice in a row: both exit 0, both signed, `xtool upload --check` "No errors found" both times, no `PlugIns` folder left, 3.2 MB, build `2612121538`. The first try stopped at the xtool check because the PC still had the old `run.sh` (with the `xtool commit <sha>` bug), and the checks ran before the pull, so it could never fetch its own fix. One manual `git pull` got past it. `run.sh` now pulls before any check and restarts itself when the pull changed `run.sh` (tested with a scratch repo: a docs-only pull carries on, a `run.sh` change restarts with `--no-pull` and the same options).
+
 ## Next
 
 - Upload when the owner asks: `xtool upload xtool/Stride-AppStore.ipa --wait` after `xtool auth login --mode key`.
