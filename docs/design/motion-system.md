@@ -79,7 +79,7 @@ The recordings have a variable frame rate: a frame is written only when the scre
 
 ## Known issues
 
-- On iOS 26.0 to 26.2 an interactive swipe back from a zoom can leave the source card blank (Apple FB21078443). Not seen yet, because nothing has run on a device.
+- On iOS 26, swiping back while a zoom is still animating can leave the source card blank (Apple FB21078443). Forum reports say the simulator doesn't show it and iOS 26.3 still had it; Apple has no workaround yet. Check it on the owner's phone.
 - Picking another day on Today can hitch for up to half a second in the Debug build on the CI simulator. It did before the motion pass as well. It hasn't been profiled, and a Release build on a phone may not show it.
 - A vertical scroll view can end up as narrow as its content. A score screen opened before the scores land holds only its ring, and its backdrop shrank to a stripe until the content column was given `.frame(maxWidth: .infinity)`. Keep that on any screen whose content can be narrower than the screen.
 - The plot mask in `.plotDrawsOn()` goes through `chartPlotStyle`. If a chart sets its own `chartPlotStyle` closer to the `Chart`, that one wins and the chart won't draw on. None do today.

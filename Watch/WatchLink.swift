@@ -13,6 +13,20 @@ final class WatchLink: NSObject, WCSessionDelegate, @unchecked Sendable {
         WCSession.default.activate()
     }
 
+    /// The newest settings the iPhone has sent. When watchOS wakes the app
+    /// in the background the session may still be activating or holding
+    /// undelivered content, so wait up to `timeout` for it to settle.
+    func latestSettings(timeout: Duration) async -> Data? {
+        guard WCSession.isSupported() else { return nil }
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: timeout)
+        while WCSession.default.activationState != .activated || WCSession.default.hasContentPending,
+              clock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        return WCSession.default.receivedApplicationContext[WatchSettings.contextKey] as? Data
+    }
+
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         if let data = session.receivedApplicationContext[WatchSettings.contextKey] as? Data {
             onSettings?(data)

@@ -11,6 +11,11 @@
 	<true/>
 	<key>com.apple.developer.healthkit.access</key>
 	<array/>
+	<!-- Lets Apple Health wake the app when new sleep is saved. The App ID's
+	     HealthKit capability includes it. Phone builds signed by xtool leave
+	     it out (Stride.sideload.entitlements). -->
+	<key>com.apple.developer.healthkit.background-delivery</key>
+	<true/>
 	<!-- PAID TEAM ONLY: Push Notifications. -->
 	<key>aps-environment</key>
 	<string>production</string>

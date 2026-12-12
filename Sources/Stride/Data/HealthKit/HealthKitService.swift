@@ -298,3 +298,61 @@ extension HealthKitService: WalkRouteProviding {
         )
     }
 }
+
+/// Wakes Stride when Apple Health saves new sleep, so the morning's scores
+/// reach widgets and the Watch before anyone opens the app. It needs the
+/// HealthKit background delivery entitlement, which App Store and Xcode
+/// builds have. Phone builds signed by xtool don't, so there the request
+/// fails quietly and the hourly background refresh carries on by itself.
+final class HealthUpdates: @unchecked Sendable {
+    static let shared = HealthUpdates()
+
+    private let store = HKHealthStore()
+    private let lock = NSLock()
+    private var isObserving = false
+
+    /// Call once per launch, as early as possible: HealthKit hands new
+    /// samples only to observer queries that exist when it relaunches the
+    /// app. `onChange` runs for every delivery, including the first one
+    /// HealthKit sends when the query starts.
+    func observeSleep(_ onChange: @escaping @Sendable () async -> Void) {
+        guard HealthKitService.lastKnownAccess == .requested else { return }
+        let shouldStart: Bool = lock.withLock {
+            if isObserving { return false }
+            isObserving = true
+            return true
+        }
+        guard shouldStart else { return }
+        Self.observe(HKCategoryType(.sleepAnalysis), in: store, onChange: onChange)
+    }
+
+    // Built outside any actor, because HealthKit calls these handlers on
+    // its own queues.
+    private static func observe(_ type: HKSampleType, in store: HKHealthStore, onChange: @escaping @Sendable () async -> Void) {
+        let query = HKObserverQuery(sampleType: type, predicate: nil) { _, completion, error in
+            let finish = ObserverCompletion(completion)
+            guard error == nil else {
+                finish.call()
+                return
+            }
+            Task {
+                await onChange()
+                // Tells HealthKit the delivery landed. Without it HealthKit
+                // retries, and after three misses stops waking the app.
+                finish.call()
+            }
+        }
+        store.execute(query)
+        store.enableBackgroundDelivery(for: type, frequency: .immediate) { _, _ in }
+    }
+}
+
+/// HealthKit's completion handler, carried into the task that finishes
+/// the work. HealthKit accepts it from any thread.
+private struct ObserverCompletion: @unchecked Sendable {
+    let call: () -> Void
+
+    init(_ call: @escaping () -> Void) {
+        self.call = call
+    }
+}

@@ -8,6 +8,10 @@ tags: [status]
 
 **Milestones:** Stride Plus is finished on `feature/stride-pro` ([PR 7](https://github.com/bodhidwyer/project-go-ios/pull/7)): a monthly, yearly and lifetime paywall, Apple Intelligence write-ups, the This week widget, route and pace history, private challenges and heart-rate zone walks on Apple Watch. All 25 Plus features from [[feature-expansion]] are built. See the section below and [[Lead - Stride Plus]]. Before that, ChatGPT's expansion was merged with the Geist font ([[Lead - ChatGPT merge]]).
 
+## Background refresh (2026-12-12)
+
+Widgets and the Watch now get the morning's scores without the app being opened. The iPhone refreshes in the background about hourly in the day, first thing in the morning after a late night, and whenever Apple Health saves new sleep. The Watch picks up the iPhone's latest scores in its own background refresh. It only runs with the phone unlocked and needs a real device to see. Decision: [[ADR-0007 Background refresh]]. Handoff: [[Lead - Background refresh]].
+
 ## App Store .ipa from Linux (2026-12-12)
 
 The owner wants `~/run.sh --ipa` to make an `.ipa` that `xtool upload` and App Store Connect accept. `tools/xtool/appstore_ipa.py` adds what Xcode would: the compiled icon catalog (compiled on GitHub's Mac, kept in `Resources/AppStore/`), the Xcode keys from the real SDK, App Store profiles and a distribution signature through rcodesign. Extensions without their own App Store profile are left out. On the owner's PC the signed `.ipa` (build `2612121509`) passed `rcodesign verify` and `xtool upload --check`; it hasn't been uploaded. Handoff: [[Lead - App Store ipa from Linux]].
@@ -169,17 +173,17 @@ The owner found the first build generic and asked for Bevel's level.
 ## Not verified
 
 - Picking another day on Today can hitch for up to half a second in the Debug build on the CI simulator, as it did before the motion pass. Not profiled; a Release build on a phone may not show it.
-- The zoom transitions on iOS 26.0 to 26.2, where an interactive swipe back can leave the source card blank (Apple FB21078443).
+- The zoom transitions on iOS 26, where swiping back while the zoom is still animating can leave the source card blank (Apple FB21078443). Reports on Apple's forums say it only happens on devices, not the simulator, and was still there in iOS 26.3. Apple hasn't given a fix or a workaround, so CI can't check it.
 - Anything on a real iPhone or Watch: HealthKit permissions, real step data, widgets on a Home Screen, Siri phrases, complications. Needs a device and an Apple Developer team.
 - WeatherKit: needs the capability on a paid Apple Developer team. Without it the app falls back to sun times only, which is by design.
 - Sleep, recovery and strain on real nights and workouts. The fixtures prove the screens work, not that the numbers match how someone feels.
 - Foundation Models behavior on a supported physical iPhone. The model may be unavailable until Apple Intelligence is enabled and its assets finish downloading.
-- Widgets and the Watch get new scores only after the iPhone app has been opened that morning.
+- Background refresh on a real iPhone and Watch: when iOS and watchOS actually run it, and whether xtool's App ID grants HealthKit background delivery.
 
 ## Next
 
 1. Get PR 4 green on GitHub's Macs, then install Stride on the owner's iPhone with `~/run.sh` (paid team now) and send a first TestFlight build once the secrets are set.
-2. Background refresh, so widgets and the Watch get the morning's scores without opening the app.
+2. Background refresh is built ([[ADR-0007 Background refresh]]); see it run on the owner's iPhone and Watch.
 3. Product film: first cut done (`video/`, 60 s, 1080 × 1920). Refresh it after device testing.
 
 ## Decisions

@@ -88,6 +88,14 @@ final class WatchModel {
         }
     }
 
+    /// Picks up what the iPhone sent while the Watch app was closed, so the
+    /// complications show the morning's scores without opening anything.
+    func refreshInBackground() async {
+        if let data = await link.latestSettings(timeout: .seconds(5)) {
+            apply(data)
+        }
+    }
+
     private func apply(_ data: Data) {
         guard let decoded = try? JSONDecoder().decode(WatchSettings.self, from: data), decoded != settings else { return }
         settings = decoded
