@@ -15,6 +15,9 @@ struct ReminderScheduler: Sendable {
     private static let streakPrefix = "reminder.streak."
     private static let sleepPrefix = "reminder.sleep."
     private static let snoozeID = "reminder.water.snooze"
+    /// One-off water reminders scheduled around calendar events. The rest of
+    /// the 64-request limit goes to streak (7), wind-down (1) and snooze (1).
+    static let oneOffWaterBudget = 48
 
     func requestPermission() async -> Bool {
         await Self.requestAuthorization()
@@ -40,13 +43,18 @@ struct ReminderScheduler: Sendable {
             if settings.pauseWaterDuringCalendarEvents {
                 if let busy {
                     let snoozedUntil = Self.snoozeDate(settings)
-                    for dayOffset in 0..<8 {
+                    // iOS keeps only the 64 soonest pending requests per app.
+                    // Leave room for the streak, wind-down and snooze ones.
+                    var budget = Self.oneOffWaterBudget
+                    days: for dayOffset in 0..<8 {
                         guard let date = calendar.date(byAdding: .day, value: dayOffset, to: calendar.startOfDay(for: now)) else { continue }
                         let day = DayKey(date, calendar: calendar)
                         for hour in Self.waterHours(settings, now: now, calendar: calendar) {
                             guard let fire = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: date), fire > now,
                                   snoozedUntil.map({ fire > $0 }) ?? true,
                                   !busy.contains(where: { $0.start < fire.addingTimeInterval(3_600) && $0.end > fire }) else { continue }
+                            guard budget > 0 else { break days }
+                            budget -= 1
                             await Self.addAtDate(
                                 id: "\(Self.waterPrefix)\(day.description).\(hour)",
                                 title: "Time for some water",

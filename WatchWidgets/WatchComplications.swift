@@ -150,13 +150,18 @@ private struct WaterComplicationView: View {
     let entry: ComplicationEntry
     @Environment(\.widgetFamily) private var family
 
+    /// A dash, not "0 ml", until Health has answered.
+    private var waterText: String {
+        entry.water.map { VolumeFormat.short($0, entry.settings.volumeUnit) } ?? "–"
+    }
+
     var body: some View {
         switch family {
         case .accessoryInline:
-            Label(VolumeFormat.short(entry.water ?? 0, entry.settings.volumeUnit), systemImage: "drop.fill")
+            Label(waterText, systemImage: "drop.fill")
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 2) {
-                Label("\(VolumeFormat.short(entry.water ?? 0, entry.settings.volumeUnit)) water", systemImage: "drop.fill")
+                Label("\(waterText) water", systemImage: "drop.fill")
                     .font(.headline)
                     .widgetAccentable()
                 Gauge(value: entry.waterProgress.fraction) { EmptyView() }

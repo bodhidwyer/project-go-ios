@@ -199,6 +199,7 @@ targets:
       - path: Sources/Stride/WatchShared
       - path: Sources/Stride/Shared/TodayStepsReader.swift
       - path: Sources/Stride/DesignSystem/Theme.swift
+      - path: Sources/Stride/Components/VolumeFormat.swift
       - path: Sources/Stride/Configuration/AppConfiguration.swift
     dependencies:
       - package: ProjectGoKit
