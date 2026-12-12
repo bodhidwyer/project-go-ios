@@ -53,6 +53,24 @@ struct StreakIntent: AppIntent {
     }
 }
 
+struct StartWalkShortcutIntent: AppIntent {
+    static var title: LocalizedStringResource { "Start a Walk" }
+    static var description: IntentDescription { "Opens your walking plan so you can start a walk." }
+    static var openAppWhenRun: Bool { true }
+    func perform() async throws -> some IntentResult {
+        .result(opensIntent: OpenURLIntent(AppConfiguration.DeepLink.plan.url))
+    }
+}
+
+struct TodayFocusIntent: AppIntent {
+    static var title: LocalizedStringResource { "Today's Focus" }
+    static var description: IntentDescription { "Opens Stride to today's focus card." }
+    static var openAppWhenRun: Bool { true }
+    func perform() async throws -> some IntentResult {
+        .result(opensIntent: OpenURLIntent(AppConfiguration.DeepLink.today.url))
+    }
+}
+
 struct StrideShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -89,6 +107,18 @@ struct StrideShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Step Streak",
             systemImageName: "flame.fill"
+        )
+        AppShortcut(
+            intent: StartWalkShortcutIntent(),
+            phrases: ["Start a walk with \(.applicationName)", "Open my walking plan in \(.applicationName)"],
+            shortTitle: "Start a Walk",
+            systemImageName: "figure.walk"
+        )
+        AppShortcut(
+            intent: TodayFocusIntent(),
+            phrases: ["Show today's focus in \(.applicationName)", "What should I focus on in \(.applicationName)"],
+            shortTitle: "Today's Focus",
+            systemImageName: "scope"
         )
     }
 }

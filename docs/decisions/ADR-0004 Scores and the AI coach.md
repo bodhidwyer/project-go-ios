@@ -9,7 +9,7 @@ tags: [decision, scores, coach, privacy]
 
 ## Context
 
-The owner tested the first build and found it generic. They pointed at Bevel as the bar: three daily scores up top, calm cards, and a coach. The owner chose the full scope, including an AI coach paid for with their own API key.
+The owner tested the first build and found it generic. They pointed at Bevel as the bar: three daily scores up top, calm cards, and a coach. The owner later asked for an AI coach that costs them nothing and asks no user to provide a key.
 
 We copy Bevel's structure and feature set, not its assets. Its name, icons, artwork, colours and pixel-exact screens stay out of the app.
 
@@ -22,11 +22,11 @@ We copy Bevel's structure and feature set, not its assets. Its name, icons, artw
 - Strain (0 to 100). Banister TRIMP over one-minute heart rate averages. Minutes below 30% of heart rate reserve count for nothing, and gaps between readings are capped at 10 minutes. The scaling is `100 × (1 − e^(−TRIMP/120))`. Maximum heart rate uses Tanaka's formula (208 − 0.7 × age), with age taken from Health or the birth year in You. A higher measured peak replaces the estimate, and the app says so when it has to fall back to 190 bpm.
 - `DailyBrief` turns the scores into the read at the top of Today, along with a strain target for the day's recovery.
 
-**The coach** calls the Claude Messages API (`claude-opus-5-5`, effort low, server-side fallback on refusal) over plain HTTPS, because there's no official Swift SDK.
+**The coach** uses Apple's Foundation Models framework on device when Apple Intelligence is available. It has no API key, server account, network request or per-question charge. On phones where the model is unavailable or still downloading, local topic-based tips remain available.
 
-- The key is the owner's own. It is stored in the Keychain (`AfterFirstUnlockThisDeviceOnly`), never in preferences, the app group or the repo.
-- Health numbers go to the coach only when "Share today's numbers" is on. When it is, a short text summary goes into the system prompt.
-- The conversation lives in memory only.
+- A short health summary is included only when "Use today's numbers" is on. It stays on the device and is passed to the local model.
+- The conversation and model session live in memory only. Starting a new conversation clears both.
+- The coach does not diagnose or prescribe; score-based prompts remind the person to consider how they feel and contact a professional for concerning symptoms.
 
 **Look**: one neutral design in light and dark (Automatic follows the system). Colour is reserved for data: recovery mint, strain ember, sleep lavender, steps gold, water blue. Tabs are Today, Trends, Coach and You, and Water and Plan open from cards on Today. Old saved themes map to the new ones (`night` to dark, `paper` to light, anything else to automatic).
 
@@ -35,3 +35,4 @@ We copy Bevel's structure and feature set, not its assets. Its name, icons, artw
 - Sleep, recovery and strain need an Apple Watch. Without one, Today says so and shows steps and water as before.
 - Preferences decode every key as optional now, so adding a setting no longer resets saved ones.
 - The scores haven't been checked against real nights yet. That needs a device.
+- Foundation Models needs a supported device, Apple Intelligence enabled and the model assets ready. The fallback works without those conditions.

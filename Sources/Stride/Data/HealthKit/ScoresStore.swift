@@ -41,8 +41,8 @@ final class ScoresStore {
     /// Days with full detail (heart rate, strain, sessions): the day strip
     /// and the detail screens.
     let historyDays = 14
-    /// Days of sleep and recovery scores kept for Trends.
-    let trendDays = 120
+    /// Days of sleep stages and recovery scores kept for long-range Trends.
+    let trendDays = 400
     /// Days of HRV and resting heart rate kept for Trends.
     let vitalsDays = 400
     private let baselineDays = 30
@@ -143,7 +143,7 @@ final class ScoresStore {
             calendar: calendar
         )
 
-        // Four months of nights and two weeks of minute heart rate take long
+        // Thirteen months of nights and two weeks of minute heart rate take long
         // enough to score that doing it here would freeze the screen while
         // Today animates in. It runs off the main actor instead.
         let scored = await Task.detached(priority: .userInitiated) {

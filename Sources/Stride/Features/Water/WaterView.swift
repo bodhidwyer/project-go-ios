@@ -76,6 +76,16 @@ struct WaterView: View {
         .background { AmbientBackdrop(tints: [theme.hydration, theme.sleep, theme.hydration]) }
         .navigationTitle("Water")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    WaterTimingView()
+                } label: {
+                    Image(systemName: "clock")
+                }
+                .accessibilityLabel("Hydration timing")
+            }
+        }
         .overlay(alignment: .bottom) { undoBar }
         .task { await playDemo() }
         .sheet(item: $editing) { entry in

@@ -7,7 +7,7 @@ import ProjectGoKit
 /// anything useful, the screen says that instead of guessing.
 struct InsightsView: View {
     enum Measure: String, CaseIterable, Identifiable {
-        case steps, water, sleep, recovery, strain, hrv, resting
+        case steps, water, sleep, deep, rem, sleepDuration, recovery, strain, hrv, resting
         var id: Self { self }
 
         var title: String {
@@ -15,6 +15,9 @@ struct InsightsView: View {
             case .steps: "Steps"
             case .water: "Water"
             case .sleep: "Sleep"
+            case .deep: "Deep sleep"
+            case .rem: "REM sleep"
+            case .sleepDuration: "Sleep time"
             case .recovery: "Recovery"
             case .strain: "Strain"
             case .hrv: "HRV"
@@ -27,6 +30,9 @@ struct InsightsView: View {
             case .steps: "figure.walk"
             case .water: "drop.fill"
             case .sleep: "moon.fill"
+            case .deep: "moon.zzz.fill"
+            case .rem: "sparkles"
+            case .sleepDuration: "bed.double.fill"
             case .recovery: "bolt.heart.fill"
             case .strain: "flame.fill"
             case .hrv: "waveform.path.ecg"
@@ -38,7 +44,7 @@ struct InsightsView: View {
             switch self {
             case .steps: theme.activity
             case .water: theme.hydration
-            case .sleep: theme.sleep
+            case .sleep, .deep, .rem, .sleepDuration: theme.sleep
             case .recovery, .hrv: theme.recovery
             case .strain, .resting: theme.strain
             }
@@ -110,6 +116,74 @@ struct InsightsView: View {
                         }
                     }
                     statsCard
+                    NavigationLink {
+                        WeeklyAIRecapView()
+                    } label: {
+                        Card {
+                            HStack(spacing: Space.s) {
+                                Image(systemName: "sparkles").foregroundStyle(theme.highlight)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("On-device Coach recaps").font(Typography.label.weight(.semibold))
+                                    Text("Weekly and monthly summaries of movement, water and recovery")
+                                        .font(Typography.caption).foregroundStyle(theme.secondaryText)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(theme.tertiaryText)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    NavigationLink {
+                        CorrelationExplorerView()
+                    } label: {
+                        Card {
+                            HStack(spacing: Space.s) {
+                                Image(systemName: "chart.xyaxis.line").foregroundStyle(theme.recovery)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Personal correlations · Plus").font(Typography.label.weight(.semibold))
+                                    Text("Explore your sleep, movement and recovery patterns")
+                                        .font(Typography.caption).foregroundStyle(theme.secondaryText)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(theme.tertiaryText)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    NavigationLink {
+                        WeeklyHabitExperimentView()
+                    } label: {
+                        Card {
+                            HStack(spacing: Space.s) {
+                                Image(systemName: "sparkles.rectangle.stack").foregroundStyle(theme.highlight)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Weekly habit experiment · Plus").font(Typography.label.weight(.semibold))
+                                    Text("Try one measured, manageable change")
+                                        .font(Typography.caption).foregroundStyle(theme.secondaryText)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(theme.tertiaryText)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    NavigationLink {
+                        YearOverYearView()
+                    } label: {
+                        Card {
+                            HStack(spacing: Space.s) {
+                                Image(systemName: "calendar.badge.clock").foregroundStyle(theme.hydration)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Your seasonal baseline · Plus").font(Typography.label.weight(.semibold))
+                                    Text("Compare the same stretch last year")
+                                        .font(Typography.caption).foregroundStyle(theme.secondaryText)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(theme.tertiaryText)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
                 }
                 .padding(.horizontal, Space.m)
                 .padding(.bottom, Space.xxl)
@@ -119,6 +193,22 @@ struct InsightsView: View {
             .background { AmbientBackdrop(tints: [metric.tint(theme), theme.recovery, theme.sleep]) }
             .navigationTitle("Trends")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink {
+                        ProgressCalendarView()
+                    } label: {
+                        Image(systemName: "calendar")
+                    }
+                    .accessibilityLabel("Monthly activity calendar")
+                }
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink {
+                        ReportExportView()
+                    } label: {
+                        Image(systemName: "doc.text")
+                    }
+                    .accessibilityLabel("Reports and exports")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink {
                         RecapView()
@@ -153,6 +243,12 @@ struct InsightsView: View {
             let start = today.adding(days: -activity.historyDays, calendar: calendar)
             return hydration.dailyTotals(in: start...today)
         case .sleep: return scores.series(.sleep)
+        case .deep:
+            return scores.days.compactMapValues { day in day.night.map { $0.duration(of: .deep) / 3_600 } }
+        case .rem:
+            return scores.days.compactMapValues { day in day.night.map { $0.duration(of: .rem) / 3_600 } }
+        case .sleepDuration:
+            return scores.days.compactMapValues { day in day.night.map { $0.asleep / 3_600 } }
         case .recovery: return scores.series(.recovery)
         case .strain: return scores.series(.strain)
         case .hrv: return scores.hrvByDay
@@ -166,13 +262,13 @@ struct InsightsView: View {
         switch metric {
         case .steps: activity.isFirstLoadPending
         case .water: false
-        case .sleep, .recovery, .strain, .hrv, .resting: scores.isFirstLoadPending(access: activity.access)
+        case .sleep, .deep, .rem, .sleepDuration, .recovery, .strain, .hrv, .resting: scores.isFirstLoadPending(access: activity.access)
         }
     }
 
     private var goals: GoalHistory {
         switch metric {
-        case .steps: preferences.snapshot.stepGoals
+        case .steps: preferences.stepGoalHistory(from: period.days.lowerBound, through: today)
         case .water: preferences.snapshot.waterGoals
         default: GoalHistory(fallback: 0)
         }
@@ -235,6 +331,7 @@ struct InsightsView: View {
         case .steps: value.formatted(.number.precision(.fractionLength(0)))
         case .water: VolumeFormat.short(value, preferences.snapshot.volumeUnit)
         case .sleep, .recovery, .strain: "\(Int(value.rounded()))%"
+        case .deep, .rem, .sleepDuration: ScoreCopy.duration(value * 3_600)
         case .hrv: "\(Int(value.rounded())) ms"
         case .resting: "\(Int(value.rounded())) bpm"
         }
@@ -245,7 +342,7 @@ struct InsightsView: View {
     private var coverageNote: String? {
         switch metric {
         case .strain: "Strain covers the last \(scores.historyDays) days."
-        case .sleep, .recovery: kind == .year ? "Sleep and recovery cover the last \(scores.trendDays) days." : nil
+        case .sleep, .deep, .rem, .sleepDuration, .recovery: kind == .year ? "Sleep stages and recovery cover the last \(scores.trendDays) days." : nil
         default: nil
         }
     }
@@ -479,6 +576,9 @@ struct InsightsView: View {
         case .sleep, .recovery, .strain:
             let points = Int((mine - theirs).rounded())
             return points == 0 ? "Level with the \(span) before" : "\(abs(points)) points \(points > 0 ? "higher" : "lower") on average than the \(span) before"
+        case .deep, .rem, .sleepDuration:
+            let minutes = Int(((mine - theirs) * 60).rounded())
+            return minutes == 0 ? "Level with the \(span) before" : "\(ScoreCopy.duration(Double(abs(minutes) * 60))) \(minutes > 0 ? "more" : "less") on average than the \(span) before"
         case .hrv, .resting:
             let delta = Int((mine - theirs).rounded())
             let unit = metric == .hrv ? "ms" : "bpm"

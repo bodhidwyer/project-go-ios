@@ -38,36 +38,10 @@ struct TodayView: View {
                         rings
                             .padding(.vertical, Space.xs)
                             .entrance(2)
-                        if isToday {
-                            BriefCard()
+                        ForEach(Array(visibleSections.enumerated()), id: \.element) { index, section in
+                            sectionView(section)
                                 .cardScrollEffect()
-                                .entrance(3)
-                        }
-                        GroupLabel(title: "Activity")
-                            .entrance(4)
-                        StepsCard(day: day)
-                            .cardScrollEffect()
-                            .entrance(5)
-                        HStack(alignment: .top, spacing: Space.s) {
-                            WaterCard(day: day, zoom: zoom)
-                            EnergyCard(day: day)
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
-                        .cardScrollEffect()
-                        .entrance(6)
-                        GroupLabel(title: isToday ? "Your day so far" : "How the day went")
-                            .entrance(7)
-                        DayTimelineCard(day: day)
-                            .cardScrollEffect()
-                            .entrance(8)
-                        GroupLabel(title: "Body")
-                            .entrance(9)
-                        VitalsGrid(day: day)
-                            .entrance(10)
-                        if isToday {
-                            WalkCard(zoom: zoom)
-                                .cardScrollEffect()
-                                .entrance(11)
+                                .entrance(index + 3)
                         }
                     }
                 }
@@ -97,6 +71,42 @@ struct TodayView: View {
         case .water: WaterView()
         case .plan: PlanView()
         case .streak: StreaksView()
+        }
+    }
+
+    private var visibleSections: [TodaySection] {
+        preferences.snapshot.todaySections.filter { isToday || ($0 != .brief && $0 != .focus && $0 != .walk) }
+    }
+
+    @ViewBuilder
+    private func sectionView(_ section: TodaySection) -> some View {
+        switch section {
+        case .brief:
+            if isToday { BriefCard() }
+        case .focus:
+            if isToday { DailyFocusCard() }
+        case .activity:
+            VStack(spacing: Space.s) {
+                GroupLabel(title: "Activity")
+                StepsCard(day: day)
+                HStack(alignment: .top, spacing: Space.s) {
+                    WaterCard(day: day, zoom: zoom)
+                    EnergyCard(day: day)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        case .timeline:
+            VStack(spacing: Space.s) {
+                GroupLabel(title: isToday ? "Your day so far" : "How the day went")
+                DayTimelineCard(day: day)
+            }
+        case .body:
+            VStack(spacing: Space.s) {
+                GroupLabel(title: "Body")
+                VitalsGrid(day: day)
+            }
+        case .walk:
+            if isToday { WalkCard(zoom: zoom) }
         }
     }
 
@@ -139,7 +149,7 @@ struct TodayView: View {
     }
 
     private var streak: StreakSummary {
-        activity.streak(goals: preferences.snapshot.stepGoals)
+        activity.streak(goalForDay: preferences.stepGoal(on:), graceDay: preferences.snapshot.streakGraceAppliedTo)
     }
 
     private var title: String {

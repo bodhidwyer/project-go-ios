@@ -37,7 +37,7 @@ Sleep stages (`sleepDeep`, `sleepCore`, `sleepREM`, `sleepAwake`) go from dark t
 
 ## Type
 
-SF Pro for words and SF Pro Rounded for numbers, both through `Typography`. Every style sits on a text style or a scaled size, so Dynamic Type works everywhere.
+Avenir Next gives Stride a more distinct, editorial voice. `Typography` uses the iOS system font without bundling extra font files. Scores and counts use tabular digits. Every role is tied to a Dynamic Type text style.
 
 | Role | Style |
 |---|---|

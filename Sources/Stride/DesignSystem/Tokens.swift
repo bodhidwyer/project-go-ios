@@ -24,28 +24,33 @@ enum Radius {
     static let sheet: CGFloat = 32
 }
 
-/// Type scale. Numbers use SF Pro Rounded so scores and counts feel soft and
-/// readable at a glance; words stay in the default SF Pro. Every style is
-/// built on a text style or a scaled size so Dynamic Type scales it.
+/// Type scale. Avenir Next gives Stride a clearer, more editorial voice than
+/// the default SF face while keeping the roomy numerals easy to scan. The
+/// font is built into iOS, so there is no downloaded font or extra app weight.
+/// Every custom style remains tied to a Dynamic Type text style.
 enum Typography {
+    private static func face(_ weight: String, size: CGFloat, relativeTo style: Font.TextStyle) -> Font {
+        .custom("AvenirNext-\(weight)", size: size, relativeTo: style)
+    }
+
     /// The biggest number on a screen (a score on its detail page).
     static func hero(_ size: CGFloat = 64) -> Font {
-        .system(size: size, weight: .semibold, design: .rounded).monospacedDigit()
+        face("DemiBold", size: size, relativeTo: .largeTitle).monospacedDigit()
     }
     /// The number inside a score ring.
     static func ringValue(_ size: CGFloat) -> Font {
-        .system(size: size, weight: .semibold, design: .rounded).monospacedDigit()
+        face("DemiBold", size: size, relativeTo: .title).monospacedDigit()
     }
     /// Card numbers like "7,842" or "7h 12m".
-    static let metric = Font.system(.title2, design: .rounded, weight: .semibold).monospacedDigit()
-    static let metricSmall = Font.system(.title3, design: .rounded, weight: .semibold).monospacedDigit()
-    static let screenTitle = Font.system(.largeTitle, weight: .bold)
-    static let sectionTitle = Font.system(.title3, weight: .semibold)
-    static let cardTitle = Font.system(.subheadline, weight: .semibold)
-    static let body = Font.system(.body)
-    static let label = Font.system(.subheadline, weight: .regular)
-    static let caption = Font.system(.caption, weight: .medium)
-    static let micro = Font.system(.caption2, weight: .semibold)
+    static let metric = face("DemiBold", size: 22, relativeTo: .title2).monospacedDigit()
+    static let metricSmall = face("DemiBold", size: 20, relativeTo: .title3).monospacedDigit()
+    static let screenTitle = face("Bold", size: 34, relativeTo: .largeTitle)
+    static let sectionTitle = face("DemiBold", size: 20, relativeTo: .title3)
+    static let cardTitle = face("DemiBold", size: 15, relativeTo: .subheadline)
+    static let body = face("Regular", size: 17, relativeTo: .body)
+    static let label = face("Medium", size: 15, relativeTo: .subheadline)
+    static let caption = face("Medium", size: 12, relativeTo: .caption)
+    static let micro = face("DemiBold", size: 11, relativeTo: .caption2)
 }
 
 enum Motion {

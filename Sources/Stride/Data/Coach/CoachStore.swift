@@ -1,73 +1,122 @@
 import Foundation
 import Observation
+import StrideShared
+#if canImport(Security)
+import Security
+#endif
+#if canImport(FoundationModels)
+import FoundationModels
+#endif
 
-/// The coach conversation. Kept in memory only: closing the app clears it.
+/// Removes the unused API credential saved by older Stride builds. It was
+/// device-only and is never read by the local coach.
+private enum LegacyCoachCredentialCleanup {
+    private static let migrationKey = "stride.coach.removed-legacy-cloud-key.v1"
+
+    static func run() {
+#if canImport(Security)
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: migrationKey) else { return }
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "dev.projectgo.coach",
+            kSecAttrAccount as String: "anthropic-api-key",
+        ]
+        let status = SecItemDelete(query as CFDictionary)
+        if status == errSecSuccess || status == errSecItemNotFound {
+            defaults.set(true, forKey: migrationKey)
+        }
+#endif
+    }
+}
+
+/// The coach uses Apple's on-device model when the device has it ready, and
+/// local topic-based guidance everywhere else. Nothing is sent to an API.
+/// Conversations stay in memory unless the person opts into its local library.
 @MainActor
 @Observable
 final class CoachStore {
-    struct Turn: Identifiable, Equatable {
-        enum Role: String { case user, assistant }
-        let id = UUID()
+    struct Turn: Identifiable, Equatable, Codable {
+        enum Role: String, Equatable, Codable { case user, assistant }
+        let id: UUID
         let role: Role
         let text: String
-        /// What goes back to the API for this turn.
-        let content: JSONValue
+        init(id: UUID = UUID(), role: Role, text: String) {
+            self.id = id
+            self.role = role
+            self.text = text
+        }
     }
 
     private(set) var turns: [Turn] = []
     private(set) var isSending = false
     private(set) var errorMessage: String?
-    private(set) var hasKey = KeychainStore.readKey() != nil
+    private(set) var historyEnabled = false
+    private static let historyKey = "coach.conversation-library.v1"
 
-    func saveKey(_ key: String) -> Bool {
-        let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.count > 20, !trimmed.contains(" ") else { return false }
-        let saved = KeychainStore.saveKey(trimmed)
-        hasKey = saved
-        errorMessage = nil
-        return saved
+#if canImport(FoundationModels)
+    private var localSession: LanguageModelSession?
+    private var sessionHealthSummary: String?
+#endif
+
+    init() {
+        LegacyCoachCredentialCleanup.run()
     }
 
-    func removeKey() {
-        KeychainStore.deleteKey()
-        hasKey = false
-        turns = []
+    var engineDescription: String {
+#if canImport(FoundationModels)
+        if SystemLanguageModel.default.isAvailable {
+            return "On-device AI is ready. Your questions and health data stay on this iPhone."
+        }
+        return "On-device AI isn't ready on this iPhone yet. Quick coaching tips still work."
+#else
+        return "Quick coaching tips work on this iPhone."
+#endif
     }
 
     func clear() {
         turns = []
         errorMessage = nil
+        persistHistory()
+#if canImport(FoundationModels)
+        localSession = nil
+        sessionHealthSummary = nil
+#endif
+    }
+
+    func setHistoryEnabled(_ enabled: Bool) {
+        guard enabled != historyEnabled else { return }
+        historyEnabled = enabled
+        guard enabled else {
+            StrideShared.defaults?.removeObject(forKey: Self.historyKey)
+            return
+        }
+        if turns.isEmpty,
+           let data = StrideShared.defaults?.data(forKey: Self.historyKey),
+           let saved = try? JSONDecoder().decode([Turn].self, from: data) {
+            turns = saved
+        }
+    }
+
+    private func persistHistory() {
+        guard historyEnabled,
+              let data = try? JSONEncoder().encode(Array(turns.suffix(80))) else { return }
+        StrideShared.defaults?.set(data, forKey: Self.historyKey)
     }
 
     /// - Parameter healthSummary: today's numbers, only when the person has
     ///   switched on sharing. `nil` means the coach sees none.
     func send(_ text: String, healthSummary: String?) async {
         let question = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !question.isEmpty, !isSending, let key = KeychainStore.readKey() else { return }
+        guard !question.isEmpty, !isSending else { return }
         errorMessage = nil
-        turns.append(Turn(role: .user, text: question, content: .string(question)))
+        turns.append(Turn(role: .user, text: question))
         isSending = true
         defer { isSending = false }
 
-        let messages: [JSONValue] = turns.map { .object(["role": .string($0.role.rawValue), "content": $0.content]) }
-        do {
-            let reply = try await CoachClient(apiKey: key).send(system: Self.systemPrompt(healthSummary), messages: messages)
-            turns.append(Turn(role: .assistant, text: reply.text.isEmpty ? "I don't have an answer for that one." : reply.text, content: reply.content))
-        } catch let failure as CoachClient.Failure {
-            turns.removeLast()
-            errorMessage = switch failure {
-            case .badKey: "That API key didn't work. Check it in the coach settings."
-            case .rateLimited: "Too many requests right now. Try again in a minute."
-            case .overloaded: "The coach is busy. Try again shortly."
-            case .refused: "The coach can't help with that one."
-            case .network: "No connection. Check your internet and try again."
-            case .unexpected(let code): "Something went wrong (\(code)). Try again."
-            }
-            if failure == .badKey { hasKey = KeychainStore.readKey() != nil }
-        } catch {
-            turns.removeLast()
-            errorMessage = "Something went wrong. Try again."
-        }
+        let reply = await makeReply(to: question, healthSummary: healthSummary)
+        turns.append(Turn(role: .assistant, text: reply))
+        persistHistory()
     }
 
     static func systemPrompt(_ summary: String?) -> String {
@@ -78,13 +127,62 @@ final class CoachStore {
 
         Talk like a knowledgeable friend: warm, direct, specific. Keep replies short, usually two to five sentences, and use plain text without headings or tables. \
         Give one or two concrete things to do. If you're unsure, say so. \
-        You are not a doctor. For chest pain, fainting, a very high or irregular heart rate, or anything that sounds like a medical problem, tell them to contact a medical professional.
+        Do not diagnose, prescribe, or claim that a score measures medical fitness. You are not a doctor. For chest pain, fainting, a very high or irregular heart rate, or anything that sounds like a medical problem, tell them to contact a medical professional.
         """
         if let summary {
-            prompt += "\n\nToday's data from the app (the person chose to share it):\n\(summary)"
+            prompt += "\n\nToday's data from the app (available only on this device):\n\(summary)"
         } else {
-            prompt += "\n\nThe person hasn't shared their health data with you. If a question needs it, say they can switch on sharing in the coach settings."
+            prompt += "\n\nNo health summary is available. Never invent health readings or scores."
         }
         return prompt
+    }
+
+    private func makeReply(to question: String, healthSummary: String?) async -> String {
+#if canImport(FoundationModels)
+        if SystemLanguageModel.default.isAvailable {
+            do {
+                if localSession == nil || sessionHealthSummary != healthSummary {
+                    localSession = LanguageModelSession(instructions: Self.systemPrompt(healthSummary))
+                    sessionHealthSummary = healthSummary
+                }
+                if let localSession {
+                    let response = try await localSession.respond(to: question)
+                    let answer = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !answer.isEmpty { return answer }
+                }
+            } catch {
+                // A model can become unavailable while generating. Keep the
+                // core coach useful without a network request or API key.
+                localSession = nil
+            }
+        }
+#endif
+        return Self.quickTip(for: question, healthSummary: healthSummary)
+    }
+
+    private static func quickTip(for question: String, healthSummary: String?) -> String {
+        let text = question.lowercased()
+        let summary = healthSummary ?? ""
+        func reading(_ prefix: String) -> String? {
+            summary.split(separator: "\n").first { $0.hasPrefix(prefix) }.map(String.init)
+        }
+
+        if text.contains("sleep") || text.contains("bed") {
+            let sleep = reading("Sleep score:")
+            return [sleep, "For tonight, keep your wake time steady and leave a quiet wind-down before bed. A single night is only one data point; look for patterns across the week."].compactMap { $0 }.joined(separator: "\n\n")
+        }
+        if text.contains("recover") || text.contains("train") || text.contains("strain") {
+            let recovery = reading("Recovery:")
+            return [recovery, "Use how you feel alongside the trend. If you're tired, an easy walk or rest is a sensible choice; don't use a score alone to decide whether to exercise."].compactMap { $0 }.joined(separator: "\n\n")
+        }
+        if text.contains("water") || text.contains("hydrat") || text.contains("drink") {
+            let water = reading("Water so far:")
+            return [water, "A few steady drinks through the day are easier to keep up with than catching up at night. Your goal is a reminder, not a medical target."].compactMap { $0 }.joined(separator: "\n\n")
+        }
+        if text.contains("walk") || text.contains("step") || text.contains("move") {
+            let steps = reading("Steps so far:")
+            return [steps, "Try a comfortable 10-minute walk, then check your progress. A short walk still counts, and you can split today's movement into smaller breaks."].compactMap { $0 }.joined(separator: "\n\n")
+        }
+        return "I can help with sleep, recovery, movement, water, and simple habit planning. Try one of the prompts above for a quick tip. Broader AI replies become available when Apple Intelligence is ready on this iPhone."
     }
 }

@@ -68,7 +68,9 @@ struct RootView: View {
             await scores.refresh(sleepNeed: preferences.snapshot.sleepNeedHours * 3_600, birthYear: preferences.snapshot.birthYear)
             plans.closeFinishedPlans()
             WidgetBridge.publish(widgetSnapshot)
-            await ReminderScheduler().updateStreak(preferences.snapshot.reminders, goalMetToday: goalMetToday)
+            // Rebuild the full schedule on foreground so day-only pauses expire
+            // naturally and snoozes/quiet hours stay aligned after time changes.
+            await ReminderScheduler().apply(preferences.snapshot.reminders, goalMetToday: goalMetToday)
             await conditions.refresh(enabled: preferences.snapshot.walkSuggestionsUseLocation)
             await hydration.importFromHealth()
             await hydration.syncPendingToHealth()

@@ -29,6 +29,7 @@ final class HydrationStore {
     }
 
     var canUndo: Bool { ledger.canUndo }
+    var backupRecords: [WaterRecord] { records }
 
     func total(on day: DayKey) -> Double { ledger.total(on: day, calendar: calendar) }
     func entries(on day: DayKey) -> [HydrationEntry] { ledger.entries(on: day, calendar: calendar) }
@@ -51,6 +52,13 @@ final class HydrationStore {
     func undo() {
         guard let change = ledger.undo() else { return }
         persist(change)
+    }
+
+    func restore(_ backup: [WaterRecord]) {
+        records = backup
+        ledger = HydrationLedger(entries: backup.map(\.entry))
+        lastError = nil
+        save()
     }
 
     // MARK: Health sync

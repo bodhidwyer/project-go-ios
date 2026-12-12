@@ -32,7 +32,7 @@ struct ToolsView: View {
                 Section("App") {
                     NavigationLink { NotificationsView() } label: { ToolRow("Notifications", "bell.badge.fill", .red) }
                     NavigationLink { SharedInboxView() } label: { ToolRow("Shared with Stride", "square.and.arrow.down.fill", .cyan) }
-                    NavigationLink { StoreView() } label: { ToolRow("Stride Supporter", "heart.fill", .pink) }
+                    NavigationLink { StoreView() } label: { ToolRow("Stride Plus", "sparkles", .purple) }
                     NavigationLink { CapabilitiesView() } label: { ToolRow("Capabilities", "checklist", .secondary) }
                 }
             }

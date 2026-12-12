@@ -33,6 +33,7 @@ struct StreaksView: View {
                     StreakStat(value: pending ? "–" : "\(goalDaysThisYear)", unit: "days", label: "Goal met this year", symbol: "checkmark.seal.fill", tint: theme.recovery)
                 }
                 .entrance(1)
+                graceCard
                 Card {
                     VStack(alignment: .leading, spacing: Space.s) {
                         CardTitle(title: "Last 12 weeks", symbol: "calendar", tint: theme.activity)
@@ -40,7 +41,8 @@ struct StreaksView: View {
                             weeks: 12,
                             today: activity.today,
                             steps: activity.dailySteps,
-                            goals: preferences.snapshot.stepGoals
+                            goalForDay: preferences.stepGoal(on:),
+                            graceDay: preferences.snapshot.streakGraceAppliedTo
                         )
                         GridLegend()
                     }
@@ -67,10 +69,75 @@ struct StreaksView: View {
                 .accessibilityLabel("Achievements")
             }
         }
+        .onAppear { earnGraceTokenIfNeeded() }
+        .onChange(of: activity.dailySteps) { _, _ in earnGraceTokenIfNeeded() }
     }
 
     private var summary: StreakSummary {
-        activity.streak(goals: preferences.snapshot.stepGoals)
+        activity.streak(goalForDay: preferences.stepGoal(on:), graceDay: preferences.snapshot.streakGraceAppliedTo)
+    }
+
+    private var graceDayEligibleForUse: DayKey? {
+        let missedDay = activity.today.adding(days: -1, calendar: calendar)
+        guard preferences.snapshot.hasStreakGraceToken, activity.access == .requested,
+              let value = activity.dailySteps[missedDay],
+              !GoalProgress(value: value, goal: Double(preferences.stepGoal(on: missedDay))).isComplete else { return nil }
+        var run = 0
+        for offset in 2...15 {
+            let day = activity.today.adding(days: -offset, calendar: calendar)
+            guard let steps = activity.dailySteps[day],
+                  GoalProgress(value: steps, goal: Double(preferences.stepGoal(on: day))).isComplete else { break }
+            run += 1
+        }
+        return run >= 7 ? missedDay : nil
+    }
+
+    @ViewBuilder
+    private var graceCard: some View {
+        if let applied = preferences.snapshot.streakGraceAppliedTo {
+            Card {
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    Label("Grace token used on \(applied.startDate(in: calendar).formatted(date: .abbreviated, time: .omitted))", systemImage: "sparkles")
+                        .font(Typography.label.weight(.semibold)).foregroundStyle(theme.highlight)
+                    Text("The streak view counts that day for consistency. Your Health step history stays unchanged.")
+                        .font(Typography.caption).foregroundStyle(theme.secondaryText)
+                }
+            }
+        } else if preferences.snapshot.hasStreakGraceToken {
+            Card {
+                VStack(alignment: .leading, spacing: Space.s) {
+                    Label("One-day grace token", systemImage: "sparkles")
+                        .font(Typography.label.weight(.semibold)).foregroundStyle(theme.highlight)
+                    if let day = graceDayEligibleForUse {
+                        Text("Seven goal days earned this token. Use it to cover yesterday and keep your displayed streak going?")
+                            .font(Typography.caption).foregroundStyle(theme.secondaryText)
+                        Button("Use token for yesterday") {
+                            preferences.update { $0.streakGraceAppliedTo = day }
+                            Haptics.commit()
+                        }
+                        .buttonStyle(ChipButtonStyle(tint: theme.highlight, label: theme.onAccent))
+                    } else {
+                        Text("Seven consecutive goal days earned this token. It can cover one missed day.")
+                            .font(Typography.caption).foregroundStyle(theme.secondaryText)
+                    }
+                }
+            }
+        }
+    }
+
+    private func earnGraceTokenIfNeeded() {
+        guard preferences.snapshot.streakGraceEarnedOn == nil, activity.access == .requested else { return }
+        var run = 0
+        for offset in 1...20 {
+            let day = activity.today.adding(days: -offset, calendar: calendar)
+            guard let steps = activity.dailySteps[day],
+                  GoalProgress(value: steps, goal: Double(preferences.stepGoal(on: day))).isComplete else { run = 0; continue }
+            run += 1
+            if run == 7 {
+                preferences.update { $0.streakGraceEarnedOn = activity.today }
+                return
+            }
+        }
     }
 
     private var todayProgress: GoalProgress {
@@ -79,10 +146,9 @@ struct StreaksView: View {
 
     private var goalDaysThisYear: Int {
         let year = calendar.component(.year, from: activity.today.startDate(in: calendar))
-        let goals = preferences.snapshot.stepGoals
         return activity.dailySteps.filter { day, steps in
             calendar.component(.year, from: day.startDate(in: calendar)) == year
-                && GoalProgress(value: steps, goal: goals.goal(on: day)).isComplete
+                && GoalProgress(value: steps, goal: Double(preferences.stepGoal(on: day))).isComplete
         }.count
     }
 
@@ -274,6 +340,7 @@ private struct GridLegend: View {
     var body: some View {
         HStack(spacing: Space.s) {
             item(StreakGrid.shade(for: .met, theme: theme), "Goal met")
+            item(StreakGrid.shade(for: .grace, theme: theme), "Grace")
             item(StreakGrid.shade(for: .missed(0.5), theme: theme), "Part way")
             HStack(spacing: 4) {
                 RoundedRectangle(cornerRadius: 3, style: .continuous)
@@ -305,7 +372,8 @@ struct StreakGrid: View {
     let weeks: Int
     let today: DayKey
     let steps: [DayKey: Double]
-    let goals: GoalHistory
+    let goalForDay: (DayKey) -> Int
+    var graceDay: DayKey? = nil
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -314,6 +382,7 @@ struct StreakGrid: View {
 
     enum CellState: Equatable {
         case met
+        case grace
         /// How far towards the goal, 0 to 1.
         case missed(Double)
         case noData, future
@@ -322,7 +391,7 @@ struct StreakGrid: View {
     var body: some View {
         let start = Period.containing(today, kind: .week, calendar: calendar).days.lowerBound
             .adding(days: -7 * (weeks - 1), calendar: calendar)
-        let metDays = (0..<(weeks * 7)).filter { state(start.adding(days: $0, calendar: calendar)) == .met }.count
+        let metDays = (0..<(weeks * 7)).filter { [.met, .grace].contains(state(start.adding(days: $0, calendar: calendar))) }.count
         HStack(spacing: 5) {
             ForEach(0..<weeks, id: \.self) { week in
                 VStack(spacing: 5) {
@@ -355,8 +424,9 @@ struct StreakGrid: View {
 
     private func state(_ day: DayKey) -> CellState {
         if day > today { return .future }
+        if day == graceDay { return .grace }
         guard let value = steps[day] else { return .noData }
-        let progress = GoalProgress(value: value, goal: goals.goal(on: day))
+        let progress = GoalProgress(value: value, goal: Double(goalForDay(day)))
         return progress.isComplete ? .met : .missed(progress.fraction)
     }
 
@@ -368,6 +438,7 @@ struct StreakGrid: View {
     static func shade(for state: CellState, theme: Theme) -> Color {
         switch state {
         case .met: theme.activity
+        case .grace: theme.highlight
         case .missed(let fraction): theme.activity.opacity(0.12 + 0.4 * min(max(fraction, 0), 1))
         case .noData, .future: .clear
         }
@@ -378,7 +449,7 @@ struct StreakGrid: View {
         let shape = RoundedRectangle(cornerRadius: 4, style: .continuous)
         Group {
             switch state {
-            case .met, .missed:
+            case .met, .grace, .missed:
                 shape.fill(Self.shade(for: state, theme: theme))
             case .noData:
                 shape.strokeBorder(Self.noDataOutline(theme), lineWidth: 1)

@@ -206,7 +206,7 @@ enum AchievementHistory {
             DayRecord(
                 day: day,
                 steps: steps[day],
-                stepGoal: preferences.stepGoals.goal(on: day),
+                stepGoal: Double(preferences.stepGoal(on: day)),
                 waterMillilitres: water[day] ?? 0,
                 waterGoal: preferences.waterGoals.goal(on: day)
             )

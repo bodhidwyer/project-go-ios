@@ -20,6 +20,8 @@ struct WalkingPlanRecord: Codable, Equatable, Identifiable {
     /// Day the plan was paused, so resuming can push the schedule back.
     var pausedOn: DayKey?
     var endedAt: Date?
+    /// Chosen lighter blocks. Optional to decode plans saved by older builds.
+    var recoveryWeeks: [Int]? = nil
 
     init(draft: WalkingPlanDraft, request: WalkingPlanRequest, start: DayKey) {
         id = UUID()
@@ -34,6 +36,13 @@ struct WalkingPlanRecord: Codable, Equatable, Identifiable {
     }
 
     var schedule: PlanSchedule { PlanSchedule(start: start, weeks: weeks) }
+
+    func target(on day: DayKey, calendar: Calendar = .current) -> Int? {
+        guard let target = schedule.target(on: day, calendar: calendar),
+              let week = schedule.week(containing: day, calendar: calendar),
+              recoveryWeeks?.contains(week.index) == true else { return schedule.target(on: day, calendar: calendar) }
+        return max(baseline, Int((Double(target) * 0.8).rounded(.down)))
+    }
 }
 
 @MainActor
@@ -68,11 +77,16 @@ final class PlanStore {
     /// Steps to aim for on a day: the running plan's target while it lasts,
     /// otherwise the user's own goal.
     func stepTarget(on day: DayKey, goal: Int) -> Int {
-        active?.schedule.target(on: day, calendar: calendar) ?? goal
+        active?.target(on: day, calendar: calendar) ?? goal
     }
 
     var past: [WalkingPlanRecord] {
         plans.filter { $0.status == .ended }
+    }
+
+    func restore(_ backup: [WalkingPlanRecord]) {
+        plans = backup.sorted { $0.createdAt > $1.createdAt }
+        save()
     }
 
     /// Starts a plan, today unless `day` says otherwise. Any current plan is
@@ -108,6 +122,15 @@ final class PlanStore {
         update(plan) { plan in
             plan.status = .ended
             plan.endedAt = .now
+        }
+    }
+
+    func setRecoveryBlock(_ plan: WalkingPlanRecord, week: Int, enabled: Bool) {
+        update(plan) { plan in
+            var weeks = plan.recoveryWeeks ?? []
+            if enabled, !weeks.contains(week) { weeks.append(week) }
+            if !enabled { weeks.removeAll { $0 == week } }
+            plan.recoveryWeeks = weeks.sorted()
         }
     }
 

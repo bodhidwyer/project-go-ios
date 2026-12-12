@@ -96,6 +96,98 @@ struct BriefCard: View {
     }
 }
 
+/// A configurable daily intention with one action for the selected goal.
+struct DailyFocusCard: View {
+    @Environment(Preferences.self) private var preferences
+    @Environment(ActivityStore.self) private var activity
+    @Environment(HydrationStore.self) private var hydration
+    @Environment(PlanStore.self) private var plans
+    @Environment(TabRouter.self) private var router
+    @Environment(\.theme) private var theme
+
+    private var today: DayKey { activity.today }
+    private var focus: DailyFocus { preferences.snapshot.dailyFocus }
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: Space.s) {
+                CardTitle(title: "Today's focus", symbol: symbol, tint: tint)
+                Text(detail)
+                    .font(Typography.label)
+                    .foregroundStyle(theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(action: act) {
+                    HStack {
+                        Text(actionTitle)
+                        Spacer()
+                        Image(systemName: "arrow.right")
+                    }
+                    .font(Typography.cardTitle)
+                    .foregroundStyle(theme.primaryText)
+                    .padding(.horizontal, Space.m)
+                    .frame(minHeight: 44)
+                    .glassSurface(in: Capsule(), interactive: true, fallback: theme.cardRaised)
+                }
+                .buttonStyle(CardButtonStyle())
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private var symbol: String {
+        switch focus {
+        case .steps: "figure.walk"
+        case .water: "drop.fill"
+        case .walk: "map.fill"
+        }
+    }
+
+    private var tint: Color {
+        switch focus {
+        case .steps: theme.activity
+        case .water: theme.hydration
+        case .walk: theme.recovery
+        }
+    }
+
+    private var detail: String {
+        switch focus {
+        case .steps:
+            let goal = preferences.stepGoal(on: today)
+            let steps = Int(activity.todaySteps ?? 0)
+            return "\(steps.formatted()) of \(goal.formatted()) steps. \(max(0, goal - steps).formatted()) to go."
+        case .water:
+            let goal = preferences.waterGoal(on: today)
+            let total = hydration.total(on: today)
+            return "\(VolumeFormat.short(total, preferences.snapshot.volumeUnit)) of \(VolumeFormat.short(goal, preferences.snapshot.volumeUnit)). \(VolumeFormat.short(max(0, goal - total), preferences.snapshot.volumeUnit)) to go."
+        case .walk:
+            let target = plans.stepTarget(on: today, goal: preferences.stepGoal(on: today))
+            let remaining = max(0, target - Int(activity.todaySteps ?? 0))
+            return remaining == 0 ? "Today's step target is done. Take a recovery walk if it feels good." : "A comfortable walk can add to the \(remaining.formatted()) steps left today."
+        }
+    }
+
+    private var actionTitle: String {
+        switch focus {
+        case .steps: "Open step trends"
+        case .water: "Log 250 ml"
+        case .walk: "Open walking plan"
+        }
+    }
+
+    private func act() {
+        Haptics.tick()
+        switch focus {
+        case .steps:
+            router.tab = .trends
+        case .water:
+            hydration.log(millilitres: 250)
+        case .walk:
+            router.todayPath.append(.plan)
+        }
+    }
+}
+
 /// Today's strain so far against the range today's recovery suggests.
 struct StrainTargetBar: View {
     let target: ClosedRange<Int>

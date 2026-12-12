@@ -16,8 +16,16 @@ struct RecordFile<Record: Codable> {
 
     /// `Application Support/ProjectGo/<name>.json` inside the app's container.
     static func named(_ name: String) -> RecordFile {
-        RecordFile(url: URL.applicationSupportDirectory
+        var directory = URL.applicationSupportDirectory
             .appending(path: "ProjectGo", directoryHint: .isDirectory)
+#if canImport(Darwin)
+        if FileManager.default.fileExists(atPath: directory.path(percentEncoded: false)) {
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? directory.setResourceValues(values)
+        }
+#endif
+        return RecordFile(url: directory
             .appending(path: "\(name).json", directoryHint: .notDirectory))
     }
 
@@ -42,7 +50,16 @@ struct RecordFile<Record: Codable> {
 
     func save(_ records: [Record]) throws {
         guard let url else { return }
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        var directory = url.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        // Water logs are Health-related information. Keep Stride's own
+        // persisted records out of automatic iCloud/device backups; users
+        // can still export an explicit copy from Backup and restore.
+#if canImport(Darwin)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try directory.setResourceValues(values)
+#endif
         let data = try JSONEncoder().encode(records)
         try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }

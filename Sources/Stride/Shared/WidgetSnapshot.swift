@@ -24,6 +24,10 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
     var recoveryScore: Int? = nil
     var strainScore: Int? = nil
     var brief: String? = nil
+    var distanceMetres: Int? = nil
+    var activeEnergyKilocalories: Int? = nil
+    var flights: Int? = nil
+    var averageSteps: Int? = nil
 
     static let placeholder = WidgetSnapshot(
         day: DayKey(.now), steps: nil, stepGoal: GoalLimits.defaultSteps,
@@ -53,6 +57,9 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
         copy.recoveryScore = nil
         copy.strainScore = nil
         copy.brief = nil
+        copy.distanceMetres = nil
+        copy.activeEnergyKilocalories = nil
+        copy.flights = nil
         return copy
     }
 }

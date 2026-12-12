@@ -18,7 +18,7 @@ Status key: **done** (built, tests passed, and checked on a simulator screenshot
 | Strain score and heart zones | Bevel | Today ring, Strain detail | Banister TRIMP on minute heart rate; day chart coloured by zone | HealthKit heart rate | `StrainScoreTests` | done (fixtures) |
 | Workouts found from heart rate | Bevel | Strain detail, Today timeline | Stretches above 40% of heart rate reserve, rated light, moderate or vigorous ([[ADR-0005 Workouts, intensity and scores off the phone]]) | HealthKit heart rate | `ActivitySessionTests`, `ScoresStoreTests` | done (fixtures) |
 | Daily read and strain target | Bevel | Today | Rule-based from the scores | none | `DailyBriefTests` | done |
-| AI coach | Bevel | Coach tab | Claude API on the owner's key, opt-in health summary | URLSession, Keychain | manual | built (needs a key to try) |
+| AI coach | Bevel | Coach tab | Apple's on-device Foundation Models when available; local topic tips otherwise. Today's health summary is optional and never sent to a cloud model. | FoundationModels (iOS 26+), local rules | manual | built (needs a supported device to try) |
 | Today's steps, goal, % and remaining | ✓ | Today | Steps card with capsule bar | HealthKit statistics | `GoalTests` | done |
 | Look back at past days | Bevel | Today | Two-week day strip; every card follows the day picked | HealthKit | manual | done |
 | Timeline of the day | Bevel | Today | Waking, drinks and activity in time order | none | manual | done |
@@ -42,18 +42,18 @@ Status key: **done** (built, tests passed, and checked on a simulator screenshot
 | Smart walking plan | ✓ premium | Plan | Rule-based, explained, 10%/week cap ([[ADR-0002 Rule-based walking planner]]) | none | `PlannerTests` | done |
 | Golden Hour / walk windows | ✓ premium | Today, Plan | Scored slots: sun, temp, rain, goal | WeatherKit, CoreLocation | `WalkWindowTests` | done (sun times on device; forecast needs WeatherKit team) |
 | Achievements | ✓ | Achievements | 12 medals in four groups, dates worked out from history | none | `AchievementTests` | done |
-| Trends | ✓ premium | Trends tab | Seven measures by week, month and year; comparisons only with enough data | Swift Charts | `SummaryTests` | done |
-| Widgets (Home + Lock Screen) | ✓ | WidgetKit | Scores, steps, water, steps and water; follow the Home Screen's light or dark | WidgetKit, App Group | `WidgetSnapshotTests` | built |
+| Trends | ✓ premium | Trends tab | Ten measures by week, month and year, including sleep duration and stages; comparisons only with enough data | Swift Charts | `SummaryTests` | built; annual sleep history loads 13 months |
+| Widgets (Home + Lock Screen) | ✓ | WidgetKit | Dedicated Steps and Water widgets plus combined Steps + Sips in small, medium, large, and Lock Screen sizes; water quick-add; configurable stat strip; Plus color packs | WidgetKit, App Group, App Intents | `WidgetSnapshotTests` | built with xtool; visual QA pending |
 | Apple Watch app + complications | ✓ | watchOS | Pages for scores, steps and water; quick water log; Recovery complication | WatchConnectivity | `WidgetSnapshotTests` | done (simulator) |
 | Siri / Shortcuts | ✓ | system | Check steps, log water, check goal | AppIntents | none | built |
 | Share cards | ✓ | share sheet | ImageRenderer, with the day's scores or the week's averages | SwiftUI | none | done |
 | Weekly + annual recap | ✓ | Insights | Shorter recap when history is thin | none | none | done |
 | App icon | ✓ | all | Stride "S" mark from the owner's vector, light, dark and tinted, plus the launch logo (`tools/icon/make-stride-icons.py`). The Watch keeps the ring icon for now | none | none | built |
 | Install from Windows with xtool | ✗ | iPhone | Swift package built by xtool in WSL, installed over USB with a free Apple ID; now with the widget and share extensions ([[ADR-0006 A Swift package for xtool]]) | xtool, usbipd | `package` job in `ios.yml` | built (not yet on a phone) |
-| System features (Tools and AR tabs) | ✗ | Tools, AR, You | Push test, StoreKit 2 supporter purchase, map, camera, photo picker, Face ID lock, Keychain, Bluetooth scan, NFC read, on-device image classifier, AR placement. Each behind a protocol in `Features/<Name>/` | UserNotifications, StoreKit, MapKit, AVFoundation, PhotosUI, LocalAuthentication, CoreBluetooth, CoreNFC, Vision, ARKit | fakes in `Tests/StrideTests` | written (Linux xtool build only) |
+| System features (Tools and AR tabs) | ✗ | Tools, AR, You | Push test, StoreKit 2 Plus purchase, map, camera, photo picker, Face ID lock, Keychain, Bluetooth scan, NFC read, on-device image classifier, AR placement. Each behind a protocol in `Features/<Name>/` | UserNotifications, StoreKit, MapKit, AVFoundation, PhotosUI, LocalAuthentication, CoreBluetooth, CoreNFC, Vision, ARKit | fakes in `Tests/StrideTests` | written (Linux xtool build only) |
 | Live Activity, status widget, share extension | ✗ | Lock Screen, Home Screen, share sheet | `StrideWidgets` and `StrideShare` extensions, shared code in `StrideShared` | ActivityKit, WidgetKit, Social | none | written (Linux xtool build only) |
 | TestFlight upload | ✗ | CI | `testflight` input on `ios.yml`: archive, App Store signing with an API key, upload ([[App Store release]]) | xcodebuild | none | written, not run (needs the owner's secrets) |
 | Alternate icons, iMessage stickers | ✓ | none | Only after core is solid | none | none | planned |
 | Localisation | ✓ (15 langs) | none | English first, strings ready for catalogues | String Catalogs | none | planned |
 
-Free for everyone: every row above. No paywall, ads or accounts.
+Existing features remain free. New features ship in five phases: 35 free and 25 Plus additions in [[feature-expansion]]. Twenty-two of 25 Plus features are built and gated by the verified supporter entitlement; StoreKit purchase UI is enabled and requires the matching App Store Connect product record before release. The iOS app and widget extension compile with xtool; Watch additions still need an Xcode/watchOS build and device review.
