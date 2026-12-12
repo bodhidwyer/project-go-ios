@@ -173,7 +173,7 @@ The owner found the first build generic and asked for Bevel's level.
 ## Not verified
 
 - Picking another day on Today can hitch for up to half a second in the Debug build on the CI simulator, as it did before the motion pass. Not profiled; a Release build on a phone may not show it.
-- The zoom transitions on iOS 26.0 to 26.2, where an interactive swipe back can leave the source card blank (Apple FB21078443).
+- The zoom transitions on iOS 26, where swiping back while the zoom is still animating can leave the source card blank (Apple FB21078443). Reports on Apple's forums say it only happens on devices, not the simulator, and was still there in iOS 26.3. Apple hasn't given a fix or a workaround, so CI can't check it.
 - Anything on a real iPhone or Watch: HealthKit permissions, real step data, widgets on a Home Screen, Siri phrases, complications. Needs a device and an Apple Developer team.
 - WeatherKit: needs the capability on a paid Apple Developer team. Without it the app falls back to sun times only, which is by design.
 - Sleep, recovery and strain on real nights and workouts. The fixtures prove the screens work, not that the numbers match how someone feels.
