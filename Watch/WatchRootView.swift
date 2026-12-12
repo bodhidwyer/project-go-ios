@@ -56,7 +56,7 @@ private struct WalkPage: View {
                 Image(systemName: "figure.walk")
                     .font(.system(size: 24, weight: .semibold))
                     .foregroundStyle(theme.activity)
-                Text(elapsed.formatted(.time(pattern: .hourMinuteSecond)))
+                Text(Duration.seconds(elapsed).formatted(.time(pattern: .hourMinuteSecond)))
                     .font(.app(size: 30, weight: .semibold).monospacedDigit())
                     .contentTransition(.numericText())
                 Text(startedAt == nil ? "Ready when you are" : intervalsEnabled ? (inWalkInterval ? "Walk · \(paceTarget) steps/min" : "Easy interval") : "5-minute haptic splits")
