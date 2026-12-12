@@ -168,6 +168,23 @@ struct InsightsView: View {
                     }
                     .buttonStyle(.plain)
                     NavigationLink {
+                        RouteHistoryView()
+                    } label: {
+                        Card {
+                            HStack(spacing: Space.s) {
+                                Image(systemName: "map").foregroundStyle(theme.activity)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Routes and pace · Plus").font(Typography.label.weight(.semibold))
+                                    Text("Your recorded walks on a map, and how your pace is changing")
+                                        .font(Typography.caption).foregroundStyle(theme.secondaryText)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(theme.tertiaryText)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    NavigationLink {
                         YearOverYearView()
                     } label: {
                         Card {

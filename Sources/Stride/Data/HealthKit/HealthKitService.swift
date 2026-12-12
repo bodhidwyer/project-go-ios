@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 import HealthKit
 import ProjectGoKit
@@ -194,5 +195,106 @@ actor HealthKitService: HealthDataProviding {
             }
         }
         return result
+    }
+}
+
+// MARK: Walks and their routes (Stride Plus)
+
+/// A walk or hike someone recorded with Apple Watch or the Fitness app,
+/// read from Apple Health. Plain values only, so it can leave the actor.
+struct WalkRecord: Identifiable, Hashable, Sendable {
+    enum Kind: String, Sendable { case walk, hike }
+    let id: UUID
+    let kind: Kind
+    let start: Date
+    let end: Date
+    let distanceMetres: Double?
+    let energyKilocalories: Double?
+
+    var duration: TimeInterval { end.timeIntervalSince(start) }
+
+    /// Seconds per kilometre, or nil without a distance.
+    var paceSecondsPerKilometre: Double? {
+        guard let distanceMetres, distanceMetres > 50 else { return nil }
+        return duration / (distanceMetres / 1_000)
+    }
+}
+
+/// One GPS point on a route.
+struct RoutePoint: Hashable, Sendable {
+    let latitude: Double
+    let longitude: Double
+    let timestamp: Date
+    /// Metres per second, when the device measured it.
+    let speed: Double?
+}
+
+/// Walking workouts and their GPS routes. Kept apart from
+/// `HealthDataProviding` because it asks for its own permission (workouts
+/// and routes) only when someone opens route history, so nobody who never
+/// uses it is asked.
+protocol WalkRouteProviding: Sendable {
+    func requestRouteAccess() async throws
+    func recentWalks(limit: Int) async throws -> [WalkRecord]
+    func route(for walkID: UUID) async throws -> [RoutePoint]
+}
+
+extension HealthKitService: WalkRouteProviding {
+    private static var routeReadTypes: Set<HKObjectType> { [HKObjectType.workoutType(), HKSeriesType.workoutRoute()] }
+
+    func requestRouteAccess() async throws {
+        guard HKHealthStore.isHealthDataAvailable() else { return }
+        try await store.requestAuthorization(toShare: [], read: Self.routeReadTypes)
+    }
+
+    func recentWalks(limit: Int) async throws -> [WalkRecord] {
+        let kinds = NSCompoundPredicate(orPredicateWithSubpredicates: [
+            HKQuery.predicateForWorkouts(with: .walking),
+            HKQuery.predicateForWorkouts(with: .hiking),
+        ])
+        let query = HKSampleQueryDescriptor(
+            predicates: [.workout(kinds)],
+            sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)],
+            limit: limit
+        )
+        return try await query.result(for: store).map(Self.record)
+    }
+
+    func route(for walkID: UUID) async throws -> [RoutePoint] {
+        let find = HKSampleQueryDescriptor(
+            predicates: [.workout(HKQuery.predicateForObject(with: walkID))],
+            sortDescriptors: [],
+            limit: 1
+        )
+        guard let workout = try await find.result(for: store).first else { return [] }
+        let routesQuery = HKSampleQueryDescriptor(
+            predicates: [.workoutRoute(HKQuery.predicateForObjects(from: workout))],
+            sortDescriptors: [SortDescriptor(\.startDate)]
+        )
+        var points: [RoutePoint] = []
+        for route in try await routesQuery.result(for: store) {
+            for try await location in HKWorkoutRouteQueryDescriptor(route).results(for: store) {
+                points.append(RoutePoint(
+                    latitude: location.coordinate.latitude,
+                    longitude: location.coordinate.longitude,
+                    timestamp: location.timestamp,
+                    speed: location.speed >= 0 ? location.speed : nil
+                ))
+            }
+        }
+        return points
+    }
+
+    private static func record(_ workout: HKWorkout) -> WalkRecord {
+        let distance = workout.statistics(for: HKQuantityType(.distanceWalkingRunning))?.sumQuantity()?.doubleValue(for: .meter())
+        let energy = workout.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity()?.doubleValue(for: .kilocalorie())
+        return WalkRecord(
+            id: workout.uuid,
+            kind: workout.workoutActivityType == .hiking ? .hike : .walk,
+            start: workout.startDate,
+            end: workout.endDate,
+            distanceMetres: distance,
+            energyKilocalories: energy
+        )
     }
 }

@@ -20,6 +20,8 @@ final class FeatureServices {
     let liveActivity: any LiveActivityControlling
     /// Whether Stride Plus is unlocked, and the paywall sheet.
     let plus: PlusAccess
+    /// Walks and their routes from Apple Health (Plus route history).
+    let routes: any WalkRouteProviding
 
     init(
         notifications: any NotificationServicing,
@@ -33,7 +35,8 @@ final class FeatureServices {
         bluetooth: any BluetoothScanning,
         nfc: any NFCReading,
         classifier: any ImageClassifying,
-        liveActivity: any LiveActivityControlling
+        liveActivity: any LiveActivityControlling,
+        routes: any WalkRouteProviding = HealthKitService()
     ) {
         self.notifications = notifications
         self.purchases = purchases
@@ -48,6 +51,7 @@ final class FeatureServices {
         self.classifier = classifier
         self.liveActivity = liveActivity
         self.plus = PlusAccess(purchases: purchases)
+        self.routes = routes
     }
 
     /// The real implementations.
