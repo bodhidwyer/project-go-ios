@@ -1,5 +1,8 @@
 import CoreText
 import Foundation
+#if canImport(SwiftUI)
+import SwiftUI
+#endif
 
 /// Registers the Geist font files for the current process.
 ///
@@ -37,3 +40,19 @@ public enum StrideFonts {
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 }
+
+#if canImport(SwiftUI)
+public extension Font {
+    /// Geist at a fixed size, for widgets and complications. Call
+    /// `StrideFonts.register()` first; the system font stands in until then.
+    static func geist(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        let name: String = switch weight {
+        case .bold, .heavy, .black: "Geist-Bold"
+        case .semibold: "Geist-SemiBold"
+        case .medium: "Geist-Medium"
+        default: "Geist-Regular"
+        }
+        return .custom(name, fixedSize: size)
+    }
+}
+#endif

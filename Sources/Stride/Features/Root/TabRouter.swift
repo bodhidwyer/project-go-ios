@@ -24,6 +24,8 @@ final class TabRouter {
         case .sleep: tab = .today; todayPath = [.score(.sleep)]
         case .recovery: tab = .today; todayPath = [.score(.recovery)]
         case .strain: tab = .today; todayPath = [.score(.strain)]
+        // RootView opens the paywall sheet itself; the tab stays put.
+        case .plus: break
         }
     }
 }

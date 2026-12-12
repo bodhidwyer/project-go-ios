@@ -60,7 +60,12 @@ struct RootView: View {
             #endif
         }
         .onOpenURL { url in
-            if let link = url.host().flatMap(AppConfiguration.DeepLink.init(rawValue:)) { router.open(link) }
+            guard let link = url.host().flatMap(AppConfiguration.DeepLink.init(rawValue:)) else { return }
+            if link == .plus {
+                services.plus.present()
+            } else {
+                router.open(link)
+            }
         }
         .onChange(of: goalMetToday) { _, met in
             Task { await ReminderScheduler().updateStreak(preferences.snapshot.reminders, goalMetToday: met) }

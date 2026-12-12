@@ -280,6 +280,8 @@ struct StepsCard: View {
     @Environment(ActivityStore.self) private var activity
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Goes up by one each time today's steps reach the goal on screen.
+    @State private var celebrations = 0
 
     var body: some View {
         let goal = Double(preferences.stepGoal(on: day))
@@ -311,7 +313,9 @@ struct StepsCard: View {
                 }
                 HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
                     Text(steps.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "–")
-                        .font(.app(.largeTitle, weight: .semibold).monospacedDigit())
+                        .font(Typography.giant(48))
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(1)
                         .foregroundStyle(theme.primaryText)
                         .contentTransition(.numericText(value: steps ?? 0))
                         .animation(Motion.resolve(Motion.settle, reduceMotion), value: steps)
@@ -349,6 +353,22 @@ struct StepsCard: View {
                 }
             }
         }
+        .overlay { CelebrationBurst(trigger: celebrations, tint: theme.activity) }
+        .overlay {
+            CompletionPulse(count: celebrations, tint: theme.activity, shape: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        }
+        // Celebrate only when today's count crosses the goal while the card
+        // is on screen, not when another day that met it is picked.
+        .onChange(of: GoalCrossing(day: day, met: progress.isComplete)) { old, new in
+            guard isToday, old.day == new.day, !old.met, new.met else { return }
+            celebrations += 1
+            Haptics.celebrate()
+        }
+    }
+
+    private struct GoalCrossing: Equatable {
+        let day: DayKey
+        let met: Bool
     }
 
     private func paceNote(steps: Double?, goal: Double, hourly: [Date: Double], isToday: Bool) -> String {
@@ -530,6 +550,7 @@ struct WaterCard: View {
         .overlay {
             CompletionPulse(count: celebrations, tint: theme.hydration, shape: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
         }
+        .overlay { CelebrationBurst(trigger: celebrations, tint: theme.hydration, count: 14, reach: 40...90) }
     }
 }
 

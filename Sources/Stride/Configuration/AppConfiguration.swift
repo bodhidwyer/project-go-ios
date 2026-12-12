@@ -28,6 +28,8 @@ enum AppConfiguration {
     enum DeepLink: String {
         case today, water, plan, insights, settings
         case sleep, recovery, strain, coach
+        /// Opens the Stride Plus paywall (from a locked widget).
+        case plus
 
         var url: URL { URL(string: "\(AppConfiguration.urlScheme)://\(rawValue)")! }
     }

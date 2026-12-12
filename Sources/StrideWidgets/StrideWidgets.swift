@@ -32,6 +32,7 @@ struct StrideWidgetBundle: WidgetBundle {
         StrideStatusWidget()
         StrideStepsWidget()
         StrideWaterWidget()
+        StrideWeekWidget()
         StrideWalkLiveActivity()
     }
 }
@@ -249,7 +250,7 @@ private struct WidgetMetricValue: Identifiable {
     var id: String { key }
 }
 
-private struct WidgetBackdrop: View {
+struct WidgetBackdrop: View {
     var body: some View {
         ZStack {
             LinearGradient(colors: WidgetPalette.background, startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -276,7 +277,7 @@ private struct WidgetMiniMetric: View {
     }
 }
 
-private enum WidgetPalette {
+enum WidgetPalette {
     private static var appearance: String {
         StrideShared.defaults?.string(forKey: StrideShared.widgetAppearanceKey) ?? "stride"
     }
