@@ -38,6 +38,8 @@ enum WidgetBridge {
         let weekSteps: [Int?] = (0..<7).map { offset in
             activity.steps(on: today.adding(days: offset - 6)).map { Int($0.rounded()) }
         }
+        // Whole beats, so tiny changes don't resend everything to the Watch.
+        let knowsResting = day?.restingHeartRate != nil || scores.restingBaseline != nil
         return WidgetSnapshot(
             day: today,
             steps: activity.todaySteps,
@@ -59,7 +61,10 @@ enum WidgetBridge {
             flights: activity.todayFlights.map { Int($0.rounded()) },
             averageSteps: averageSteps,
             isPlus: isPlus,
-            weekSteps: weekSteps
+            weekSteps: weekSteps,
+            restingHeartRate: scores.hasLoaded ? scores.restingHeartRate(on: today).rounded() : nil,
+            maxHeartRate: scores.hasLoaded ? scores.maxHeartRate.rounded() : nil,
+            heartRateIsEstimated: scores.hasLoaded ? (scores.maxHeartRateIsGuess || !knowsResting) : nil
         )
     }
 
@@ -102,7 +107,10 @@ enum WidgetBridge {
             strainScore: snapshot.strainScore,
             brief: snapshot.brief,
             isPlus: snapshot.isPlus,
-            streak: snapshot.streak
+            streak: snapshot.streak,
+            restingHeartRate: snapshot.restingHeartRate,
+            maxHeartRate: snapshot.maxHeartRate,
+            heartRateIsEstimated: snapshot.heartRateIsEstimated
         ))
     }
 }

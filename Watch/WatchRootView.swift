@@ -3,7 +3,7 @@ import ProjectGoKit
 import WatchKit
 
 enum WatchPage: Hashable {
-    case scores, steps, water, walk
+    case scores, steps, water, walk, zones
 }
 
 struct WatchRootView: View {
@@ -16,6 +16,7 @@ struct WatchRootView: View {
         switch UserDefaults.standard.string(forKey: "PGPage") {
         case "steps": return .steps
         case "water": return .water
+        case "zones": return .zones
         default: return .scores
         }
         #else
@@ -29,6 +30,7 @@ struct WatchRootView: View {
             StepsPage().tag(WatchPage.steps)
             WaterPage().tag(WatchPage.water)
             WalkPage().tag(WatchPage.walk)
+            ZoneWalkPage().tag(WatchPage.zones)
         }
         .tabViewStyle(.verticalPage)
         .task { await model.start() }
@@ -302,7 +304,7 @@ private struct GoalRing<Center: View>: View {
     }
 }
 
-private extension View {
+extension View {
     /// The page's colour as a glow from the top, the way watchOS tints
     /// full-screen pages.
     func pageBackground(_ tint: Color) -> some View {

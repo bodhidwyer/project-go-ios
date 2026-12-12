@@ -28,6 +28,30 @@ struct PlanView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(theme.sheet, in: RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous))
                         .entrance(3)
+                    NavigationLink {
+                        ZoneWalksView()
+                    } label: {
+                        Card {
+                            HStack(spacing: Space.s) {
+                                Image(systemName: "heart.circle")
+                                    .font(.system(.title3, weight: .semibold))
+                                    .foregroundStyle(theme.strain)
+                                    .accessibilityHidden(true)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Zone walks on Apple Watch · Plus")
+                                        .font(Typography.label.weight(.semibold))
+                                        .foregroundStyle(theme.primaryText)
+                                    Text("Walk in a heart-rate zone, with a tap when you drift out")
+                                        .font(Typography.caption)
+                                        .foregroundStyle(theme.secondaryText)
+                                }
+                                Spacer(minLength: Space.xs)
+                                DisclosureMark()
+                            }
+                        }
+                    }
+                    .buttonStyle(CardButtonStyle())
+                    .entrance(3)
                     if !plans.past.isEmpty {
                         PastPlans(plans: plans.past)
                             .entrance(4)

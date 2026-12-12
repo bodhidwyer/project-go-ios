@@ -32,6 +32,10 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
     var isPlus: Bool? = nil
     /// Steps for the last seven days, oldest first, today last.
     var weekSteps: [Int?]? = nil
+    /// Resting and maximum heart rate for the Watch's zone walks.
+    var restingHeartRate: Double? = nil
+    var maxHeartRate: Double? = nil
+    var heartRateIsEstimated: Bool? = nil
 
     static let placeholder = WidgetSnapshot(
         day: DayKey(.now), steps: nil, stepGoal: GoalLimits.defaultSteps,

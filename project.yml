@@ -134,6 +134,8 @@ targets:
         CFBundleDisplayName: $(PG_DISPLAY_NAME)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSHealthShareUsageDescription: "Stride widgets read today's steps from Apple Health to show your progress. Nothing leaves your device."
     entitlements:
       path: Widgets/StrideHealthWidgets.entitlements
@@ -174,10 +176,14 @@ targets:
       path: Watch/Info.plist
       properties:
         CFBundleDisplayName: $(PG_DISPLAY_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         WKApplication: true
         WKCompanionAppBundleIdentifier: dev.projectgo.stride
-        NSHealthShareUsageDescription: "Stride reads your steps and water from Apple Health to show today's progress."
-        NSHealthUpdateUsageDescription: "Stride saves the water you log on your Watch to Apple Health."
+        # Keeps a zone walk's workout session running with the wrist down.
+        WKBackgroundModes: [workout-processing]
+        NSHealthShareUsageDescription: "Stride reads your steps, water and heart rate from Apple Health to show today's progress and guide zone walks."
+        NSHealthUpdateUsageDescription: "Stride saves the water you log on your Watch, and your zone walks as workouts, to Apple Health."
     entitlements:
       path: Watch/StrideWatch.entitlements
       properties:
@@ -212,6 +218,8 @@ targets:
         CFBundleDisplayName: $(PG_DISPLAY_NAME)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSHealthShareUsageDescription: "Stride complications read today's steps and water from Apple Health."
     entitlements:
       path: WatchWidgets/StrideComplications.entitlements

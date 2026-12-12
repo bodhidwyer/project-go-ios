@@ -12,6 +12,8 @@ final class WatchModel {
     private(set) var waterMillilitres: Double?
     private(set) var message: String?
 
+    /// Stride Plus zone walks. Kept here so a walk survives page swipes.
+    let zoneWalk = ZoneWalkModel()
     private let health = WatchHealth()
     private let link = WatchLink()
     static let settingsKey = "watch.settings.v1"
@@ -36,6 +38,10 @@ final class WatchModel {
     var brief: String? { hasScoresToday ? settings.brief : nil }
     var stepProgress: GoalProgress { GoalProgress(value: steps ?? 0, goal: Double(settings.stepGoal)) }
     var waterProgress: GoalProgress { GoalProgress(value: waterMillilitres ?? 0, goal: settings.waterGoal) }
+    var isPlus: Bool { settings.isPlus ?? false }
+    /// The iPhone's zones, or a fair estimate until it has sent them.
+    var heartZones: HeartRateZones { settings.heartZones ?? .estimate }
+    var heartZonesAreEstimated: Bool { settings.heartZones == nil || settings.heartRateIsEstimated == true }
 
     func start() async {
         #if DEBUG
@@ -48,6 +54,10 @@ final class WatchModel {
             settings.recoveryScore = 72
             settings.strainScore = 31
             settings.brief = "Well recovered"
+            settings.isPlus = true
+            settings.restingHeartRate = 58
+            settings.maxHeartRate = 186
+            settings.heartRateIsEstimated = false
             return
         }
         #endif
