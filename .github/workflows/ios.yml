@@ -10,6 +10,10 @@ on:
         description: "After the checks pass, sign the app for the App Store and upload it to TestFlight"
         type: boolean
         default: false
+      appstore_assets:
+        description: "Also compile Assets.car and record Xcode's Info.plist keys for the Linux App Store .ipa (publishes the appstore-assets branch)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -162,6 +166,92 @@ jobs:
           ls -la "$ipa"
           unzip -l "$ipa" | grep -E "Payload/$PRODUCT.app/(Info.plist|$PRODUCT)$"
           unzip -l "$ipa" | tail -n1
+
+  # The xtool .ipa built on Linux lacks two things only a Mac can make:
+  # Assets.car (actool is a macOS binary) and the keys Xcode stamps into
+  # Info.plist (DTXcode, DTSDKBuild and the rest). This builds the app with
+  # Xcode for iphoneos, unsigned, and publishes the compiled asset catalog,
+  # the loose icon files and those keys to the appstore-assets branch. Copy
+  # them into Resources/AppStore/ whenever Resources/Assets.xcassets or the
+  # Xcode version changes; tools/xtool/appstore-ipa.sh warns when they're
+  # out of date.
+  appstore-assets:
+    if: ${{ inputs.appstore_assets }}
+    runs-on: xcode-27
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build for iphoneos (Release, unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Stride.xcodeproj \
+            -scheme Stride \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO \
+            | tail -20
+
+      - name: Collect Assets.car, icons and Xcode's Info.plist keys
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          app=build/dd/Build/Products/Release-iphoneos/Stride.app
+          out="$GITHUB_WORKSPACE/out/AppStore"
+          mkdir -p "$out"
+          cp "$app/Assets.car" "$out/"
+          find "$app" -maxdepth 1 -name 'AppIcon*.png' -exec cp {} "$out/" \;
+          python3 - "$app" "$out/Info-AppStore.plist" <<'EOF'
+          import plistlib, sys
+          app, dest = sys.argv[1], sys.argv[2]
+          with open(f"{app}/Info.plist", "rb") as f:
+              info = plistlib.load(f)
+          keys = [
+              "CFBundleIcons", "CFBundleIcons~ipad",
+              "BuildMachineOSBuild", "DTCompiler", "DTPlatformBuild", "DTPlatformName",
+              "DTPlatformVersion", "DTSDKBuild", "DTSDKName", "DTXcode", "DTXcodeBuild",
+          ]
+          picked = {k: info[k] for k in keys if k in info}
+          missing = [k for k in keys[2:] if k not in picked]
+          if missing or "CFBundleIcons" not in picked:
+              sys.exit(f"Xcode's Info.plist lacks {missing or ['CFBundleIcons']}")
+          with open(dest, "wb") as f:
+              plistlib.dump(picked, f, fmt=plistlib.FMT_XML, sort_keys=True)
+          for k, v in picked.items():
+              print(f"{k} = {v}")
+          EOF
+          # Same recipe as tools/xtool/appstore-ipa.sh, so it can tell when
+          # the committed Assets.car no longer matches the catalog.
+          catalog_hash="$(cd Resources && find Assets.xcassets -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -d' ' -f1)"
+          {
+            echo "commit=$SHA"
+            echo "catalog_sha256=$catalog_hash"
+            echo "xcode=$(xcodebuild -version | tr '\n' ' ' | sed 's/ *$//')"
+            echo "sdk=$(xcrun --sdk iphoneos --show-sdk-version) ($(xcrun --sdk iphoneos --show-sdk-build-version))"
+            echo "built=$(date -u +%Y-%m-%dT%H:%MZ)"
+          } > "$out/SOURCE.txt"
+          cat "$out/SOURCE.txt"
+          ls -la "$out"
+
+      - name: Publish to the appstore-assets branch
+        run: |
+          cd "$GITHUB_WORKSPACE/out"
+          git init -q -b appstore-assets
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -q -m "App Store assets from ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" appstore-assets
 
   # App Store build. Only runs when the dispatch ticks "testflight", and only
   # after both jobs above pass. Xcode signs with the team's App Store

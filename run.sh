@@ -168,11 +168,17 @@ check_xtool() {
 $output
 If that mentions FUSE, install it: sudo apt-get install -y libfuse2t64   (Ubuntu 22.04: libfuse2)"
     fi
-    version="$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' <<<"$output" | head -n1)"
+    # Release builds print a version; builds from source print "xtool commit
+    # <sha>" instead. grep finds nothing then, which mustn't stop the script.
+    version="$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' <<<"$output" | head -n1 || true)"
     if [[ -n "$version" ]] && ! version_at_least "$version" "$MIN_XTOOL"; then
         note "xtool $version predates Xcode 27 support ($MIN_XTOOL). Update it with the curl command in README.md."
     fi
-    ok "xtool ${version:-(version unknown)}"
+    if [[ -n "$version" ]]; then
+        ok "xtool $version"
+    else
+        ok "$(head -n1 <<<"$output")"
+    fi
 }
 
 windows_downloads() {
