@@ -28,5 +28,5 @@ Both are stamped with the day they were made for. Widgets clear them when the sn
 
 ## Consequences
 
-- Scores on widgets and the Watch lag until the app runs each morning. Background refresh could fix that later, at some battery cost.
+- Scores on widgets and the Watch lagged until the app ran each morning. Background refresh fixed that on 2026-12-12 ([[ADR-0007 Background refresh]]).
 - Older snapshots and settings still decode, because every new field is optional. Tests cover both.

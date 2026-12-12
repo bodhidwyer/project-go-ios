@@ -59,6 +59,7 @@ Status key: **done** (built, tests passed, and checked on a simulator screenshot
 | Route and pace history | ✗ | Insights | Walks and hikes recorded by Apple Watch or Fitness, with the route on a map and pace over time, read from Health | HealthKit workout routes, MapKit, Swift Charts | none | built |
 | Private step challenges | ✗ | Insights, links | Challenges and progress shared as `stride://challenge` links with a capped, checked payload; no server | none | `ChallengeTests` | built |
 | Heart-rate zone walks | ✗ | Watch, Plan | Walking workout on the Watch with live heart rate and taps when you drift out of the target zone; zones from heart rate reserve, sent by the iPhone; saves to Health as a workout without step samples | HealthKit workout session | `HeartRateZoneTests` | built (not yet on a real Watch) |
+| Background refresh for widgets and Watch | ✗ | Widgets, watch face | Hourly background app refresh (05:30 the next morning after 22:00) and a wake-up when Apple Health saves new sleep; the Watch applies the iPhone's latest scores in its own background refresh ([[ADR-0007 Background refresh]]) | BackgroundTasks, HealthKit background delivery, WatchKit | `RefreshScheduleTests` | built; needs a real iPhone and Watch |
 | Alternate icons, iMessage stickers | ✓ | none | Only after core is solid | none | none | planned |
 | Localisation | ✓ (15 langs) | none | English first, strings ready for catalogues | String Catalogs | none | planned |
 

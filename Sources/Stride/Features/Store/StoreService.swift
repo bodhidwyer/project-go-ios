@@ -19,6 +19,9 @@ protocol PurchaseServicing: AnyObject {
     func load() async
     func purchase(_ product: Product) async -> Bool
     func restore() async
+    /// Reads what the person owns from StoreKit again. A background
+    /// refresh calls it so widgets never lose Plus before StoreKit answers.
+    func refreshEntitlements() async
 }
 
 extension PurchaseServicing {
@@ -121,7 +124,7 @@ final class StoreService: PurchaseServicing {
     }
 
     /// Only verified, unrevoked and unexpired transactions count.
-    private func refreshEntitlements() async {
+    func refreshEntitlements() async {
         var owned: Set<String> = []
         for await result in Transaction.currentEntitlements {
             guard case .verified(let transaction) = result, transaction.revocationDate == nil else { continue }

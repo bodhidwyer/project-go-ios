@@ -76,6 +76,11 @@ struct RootView: View {
         .onChange(of: goalMetToday) { _, met in
             Task { await ReminderScheduler().updateStreak(preferences.snapshot.reminders, goalMetToday: met) }
         }
+        .onChange(of: scenePhase) { _, phase in
+            // Book the next background refresh as the app goes away, so
+            // widgets and the Watch keep up until it's opened again.
+            if phase == .background { BackgroundRefresh.schedule() }
+        }
         .onChange(of: widgetSnapshot) { _, snapshot in
             guard preferences.snapshot.hasCompletedOnboarding else { return }
             WidgetBridge.publish(snapshot)

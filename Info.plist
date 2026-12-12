@@ -70,8 +70,14 @@
 	<!-- Background work -->
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>fetch</string>
 		<string>location</string>
 		<string>remote-notification</string>
+	</array>
+	<!-- Background refresh for widgets and the Watch (Data/Widgets/BackgroundRefresh.swift) -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>dev.projectgo.stride.refresh</string>
 	</array>
 	<key>NSSupportsLiveActivities</key>
 	<true/>

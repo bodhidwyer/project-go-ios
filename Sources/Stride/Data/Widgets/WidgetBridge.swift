@@ -68,11 +68,18 @@ enum WidgetBridge {
         )
     }
 
+    /// The last snapshot handed out. The open app and a background refresh
+    /// can both publish the same numbers, and every widget reload made in
+    /// the background counts against a daily budget.
+    private static var lastPublished: WidgetSnapshot?
+
     static func publish(_ snapshot: WidgetSnapshot) {
         #if DEBUG
         // Fixture numbers must never reach real widgets or a paired Watch.
         if LaunchFixtures.isActive { return }
         #endif
+        guard snapshot != lastPublished else { return }
+        lastPublished = snapshot
         var stamped = snapshot
         stamped.updatedAt = .now
         SharedStore.save(stamped)

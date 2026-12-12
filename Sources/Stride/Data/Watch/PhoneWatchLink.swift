@@ -37,6 +37,22 @@ final class PhoneWatchLink: NSObject, WCSessionDelegate, @unchecked Sendable {
         }
     }
 
+    /// iOS can suspend a background refresh moments after it publishes.
+    /// If the session is still activating then, the queued settings would
+    /// wait for the next launch, so give activation a few seconds and send
+    /// whatever is queued once it's done.
+    func waitUntilSent(timeout: Duration) async {
+        guard WCSession.isSupported() else { return }
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: timeout)
+        while WCSession.default.activationState != .activated, clock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        if let queued = lock.withLock({ pending }) {
+            send(queued)
+        }
+    }
+
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         lock.lock()
         let queued = pending
