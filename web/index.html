@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Stride: sleep, recovery and strain for iPhone and Apple Watch</title>
+<meta name="description" content="Stride turns the sleep and heart data your iPhone and Apple Watch already record into three daily scores, a step and water tracker, and an on-device coach. No account, and your health data stays on your phone.">
+<meta name="theme-color" content="#050506">
+<meta property="og:title" content="Stride">
+<meta property="og:description" content="Sleep, recovery and strain from the data your Apple Watch already records. No account, nothing uploaded.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://bodhidwyer.github.io/project-go-ios/assets/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="grid-bg" aria-hidden="true"></div>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Stride home"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="-43 -83 2134 2128" fill="currentColor"><path d="M 2048 1447 C 2046 1458 2046 1472 2045 1484 C 2013 1762 1786 1999 1507 2033 C 1456 2040 1401 2037 1349 2037 L 1108 2037 L 913 2037 C 829 2037 768 2045 697 1988 C 645 1945 611 1884 603 1817 C 590 1701 661 1587 774 1553 C 808 1543 841 1544 876 1544 L 943 1544 L 1267 1544 L 1358 1544 C 1373 1544 1398 1545 1412 1543 C 1454 1538 1490 1518 1516 1485 C 1540 1455 1551 1417 1546 1379 C 1540 1325 1505 1278 1454 1257 C 1420 1243 1380 1245 1343 1245 L 1240 1245 L 795 1243 L 673 1243 C 607 1243 559 1243 493 1229 C 403 1209 319 1170 246 1113 C 112 1010 23 856 5 688 C 2 662 2 637 2 611 C -1 480 43 337 125 234 C 149 203 177 174 208 148 C 305 65 432 14 560 15 C 596 15 633 15 669 15 L 945 15 L 1143 14 C 1229 14 1295 6 1367 64 C 1418 105 1450 164 1457 229 C 1469 349 1386 467 1266 490 C 1244 494 1217 492 1195 492 L 1118 492 L 782 492 L 679 492 C 665 492 651 492 637 492 C 595 492 549 511 522 545 C 500 572 488 609 492 643 C 497 700 537 748 591 765 C 627 776 677 771 714 772 C 743 773 773 773 801 773 L 1189 773 L 1336 773 C 1377 773 1418 773 1458 776 C 1748 802 1987 1029 2038 1315 C 2043 1344 2045 1371 2048 1400 L 2048 1447 z"/><path d="M 251 2042 C 236 2040 211 2037 196 2033 C 146 2017 103 1990 69 1949 C 26 1896 3 1830 10 1762 C 17 1693 54 1630 107 1587 C 161 1544 230 1524 299 1533 C 365 1540 425 1578 466 1630 C 585 1780 499 2001 313 2038 C 302 2040 291 2040 281 2042 L 251 2042 z"/><path d="M 2048 272 C 2040 325 2031 357 1998 403 C 1960 455 1900 493 1837 503 C 1771 514 1704 498 1650 459 C 1598 422 1553 357 1544 292 C 1516 71 1766 -83 1948 56 C 1994 91 2027 142 2041 198 C 2044 212 2046 227 2048 241 L 2048 272 z"/></svg><span>Stride</span></a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#scores">Scores</a>
+      <a href="#day">Your day</a>
+      <a href="#coach">Coach</a>
+      <a href="#pricing">Pricing</a>
+      <a href="privacy/">Privacy</a>
+    </nav>
+    <a class="btn solid" href="#get">Get Stride</a>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="status rv"><i class="dot" aria-hidden="true"></i>iPhone + Apple Watch &middot; iOS 26 and later</span>
+      <h1 class="rv" data-d="1">Your body kept notes overnight. <span class="br">Stride reads them.</span></h1>
+      <p class="lede rv" data-d="2">Sleep, recovery and strain scores, worked out from the heart rate and sleep data your Apple Watch already records. Plus steps, water, and a coach that runs on the phone itself. There's no account to make, and your health data stays on your iPhone unless you send it somewhere.</p>
+      <div class="cta-row rv" data-d="3">
+        <a class="btn hot" href="#get">Get Stride <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+        <a class="btn" href="#scores">How the scores work</a>
+      </div>
+      <p class="cta-note rv" data-d="4">Free to download. The core app stays free.</p>
+    </div>
+
+    <div class="stage" role="img" aria-label="Stride's Today screen showing sleep 86, recovery 91 and strain 47, with notes pointing at each score.">
+      <div class="phone rv"><img src="assets/img/night-today.webp" width="603" height="1311" alt="" fetchpriority="high"></div>
+
+      <div class="callout c-sleep rv" data-d="2"><div class="box">
+        <div class="k"><span><i>&#9679;</i> Sleep</span><span>Optimal</span></div>
+        <div class="v">6h 50m <small>of 8h</small></div>
+        <div class="s">Deep 1h 30m &middot; REM 1h 40m</div>
+      </div><span class="line"></span></div>
+
+      <div class="callout c-rec rv" data-d="3"><div class="box">
+        <div class="k"><span><i>&#9679;</i> HRV</span><span>High</span></div>
+        <div class="v">61 <small>ms</small></div>
+        <div class="s">Your usual: 47 to 56 ms</div>
+      </div><span class="line"></span></div>
+
+      <div class="callout c-strain rv" data-d="4"><div class="box">
+        <div class="k"><span><i>&#9679;</i> Strain</span><span>Target</span></div>
+        <div class="v">60 to 85<small>%</small></div>
+        <div class="s">Room for a hard session</div>
+      </div><span class="line"></span></div>
+
+      <div class="callout c-streak rv" data-d="1"><div class="box">
+        <div class="k"><span><i>&#9679;</i> Streak</span><span>Day 11</span></div>
+        <div class="v">11 <small>days</small></div>
+        <div class="s">Goal met since 28 Nov</div>
+      </div><span class="line"></span></div>
+
+      <div class="callout c-steps rv" data-d="5"><div class="box">
+        <div class="k"><span><i>&#9679;</i> Steps</span><span>76%</span></div>
+        <div class="v">6,113 <small>of 8,000</small></div>
+        <div class="s">4.6 km so far</div>
+      </div><span class="line"></span></div>
+    </div>
+  </div>
+
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track"><span>Sleep<b>86</b></span><span>HRV<b>61 ms</b> <em class="up">&#9650; 9%</em></span><span>Resting HR<b>52 bpm</b> <em class="up">&#9660; 2</em></span><span>Strain<b>47%</b></span><span>Deep + REM<b>3h 10m</b></span><span>Water<b>1.4 L</b></span><span>Streak<b>11 days</b></span><span>Steps<b>6,113</b> <em class="dn">76%</em></span><span>Bedtime<b>10:50 pm</b></span><span>Recovery<b>91</b> <em class="up">High</em></span> <span>Sleep<b>86</b></span><span>HRV<b>61 ms</b> <em class="up">&#9650; 9%</em></span><span>Resting HR<b>52 bpm</b> <em class="up">&#9660; 2</em></span><span>Strain<b>47%</b></span><span>Deep + REM<b>3h 10m</b></span><span>Water<b>1.4 L</b></span><span>Streak<b>11 days</b></span><span>Steps<b>6,113</b> <em class="dn">76%</em></span><span>Bedtime<b>10:50 pm</b></span><span>Recovery<b>91</b> <em class="up">High</em></span></div>
+  </div>
+</section>
+
+<section class="block" id="scores">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-num"><b>01</b>The scores</div>
+      <div>
+        <h2 class="rv">Three numbers you can check <span class="br">before you get out of bed.</span></h2>
+        <p class="rv">Each one is measured against your own history, not someone else's average. If the data isn't there, you get a dash instead of a made-up number.</p>
+      </div>
+    </div>
+
+    <div class="scores">
+      <article class="score rv">
+        <header><h3>Sleep</h3><span class="tag">Last night</span></header>
+        <div class="ring" data-ring="86" data-color="var(--sleep)"></div>
+        <p>How long you slept against what you need, how much of your time in bed was actually sleep, how much of it was deep and REM, and whether you went to bed around your usual time.</p>
+        <dl>
+          <div><dt>Duration</dt><dd>50%</dd></div>
+          <div><dt>Efficiency</dt><dd>20%</dd></div>
+          <div><dt>Deep + REM</dt><dd>20%, aiming for 40% of sleep</dd></div>
+          <div><dt>Consistency</dt><dd>10%</dd></div>
+        </dl>
+      </article>
+      <article class="score rv" data-d="1">
+        <header><h3>Recovery</h3><span class="tag">This morning</span></header>
+        <div class="ring" data-ring="91" data-color="var(--recovery)"></div>
+        <p>Heart rate variability and resting heart rate, each measured against your own recent baseline. It needs five days of readings before it shows a number, and until then it tells you how many days it has.</p>
+        <dl>
+          <div><dt>HRV vs. baseline</dt><dd>60%</dd></div>
+          <div><dt>Resting HR</dt><dd>25%</dd></div>
+          <div><dt>Last night's sleep</dt><dd>15%</dd></div>
+          <div><dt>Calibration</dt><dd>5 days</dd></div>
+        </dl>
+      </article>
+      <article class="score rv" data-d="2">
+        <header><h3>Strain</h3><span class="tag">Today so far</span></header>
+        <div class="ring" data-ring="47" data-color="var(--strain)"></div>
+        <p>Banister's TRIMP, added up minute by minute from your heart rate and then squeezed onto 0 to 100. A hard 25-minute run and a long easy walk both count, and they land about where you'd expect.</p>
+        <dl>
+          <div><dt>Method</dt><dd>TRIMP on HR reserve</dd></div>
+          <div><dt>Zones</dt><dd>5, from 30% of reserve</dd></div>
+          <div><dt>Gaps</dt><dd>Over 10 min aren't counted</dd></div>
+          <div><dt>Workouts</dt><dd>Found from heart rate</dd></div>
+        </dl>
+      </article>
+    </div>
+
+    <div class="lab rv" id="lab">
+      <div class="lab-copy">
+        <span class="tag">Try it</span>
+        <h3>Move the sliders. This is the real recovery formula.</h3>
+        <p>It's the same maths the app runs, ported line for line from <code>RecoveryScore.swift</code>. Each reading becomes a z-score against your baseline, the three are blended by weight, and the result goes through a logistic curve so an ordinary morning lands in the low 60s.</p>
+        <p>In the app the spread comes from your last 30 days. Here we've assumed a typical one.</p>
+      </div>
+      <div class="lab-ui">
+        <div>
+          <div class="ring" id="labRing" data-color="var(--recovery)"></div>
+          <div class="verdict" id="labVerdict" aria-live="polite">High</div>
+        </div>
+        <div class="sliders">
+          <div class="slider">
+            <label for="hrv"><span>HRV vs. your usual</span><output id="hrvOut" for="hrv">+12%</output></label>
+            <input type="range" id="hrv" min="-40" max="40" step="1" value="12">
+          </div>
+          <div class="slider">
+            <label for="rhr"><span>Resting HR vs. usual</span><output id="rhrOut" for="rhr">-2 bpm</output></label>
+            <input type="range" id="rhr" min="-8" max="10" step="1" value="-2">
+          </div>
+          <div class="slider">
+            <label for="slp"><span>Last night's sleep</span><output id="slpOut" for="slp">86</output></label>
+            <input type="range" id="slp" min="20" max="100" step="1" value="86">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="day">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-num"><b>02</b>Your day</div>
+      <div>
+        <h2 class="rv">The small stuff, <span class="br">done properly.</span></h2>
+        <p class="rv">Steps are drawn against a pace line, so at 3 pm you can see whether you're behind. Water takes one tap and shows up in Apple Health too. The walking plan never raises your goal by more than 10% a week, and Stride suggests good times to get outside from sunset and the local forecast.</p>
+      </div>
+    </div>
+
+    <div class="rail" id="rail" tabindex="0" role="region" aria-label="App screens. Scroll sideways for more."><figure class="rv"><div class="shot"><img src="assets/img/night-today.webp" width="603" height="1311" alt="Today screen with sleep, recovery and strain rings." loading="lazy"></div><figcaption><span class="tag">Today</span><span>Three rings, a short note about what they mean, and a strain target for the day.</span></figcaption></figure><figure class="rv"><div class="shot"><img src="assets/img/night-sleep.webp" width="603" height="1311" alt="Sleep detail with a stage chart." loading="lazy"></div><figcaption><span class="tag">Sleep</span><span>Every stage of last night on one chart, with how long you slept against what you need.</span></figcaption></figure><figure class="rv"><div class="shot"><img src="assets/img/night-recovery.webp" width="603" height="1311" alt="Recovery detail with an HRV chart." loading="lazy"></div><figcaption><span class="tag">Recovery</span><span>HRV charted against your usual range, so a good morning looks like one.</span></figcaption></figure><figure class="rv"><div class="shot"><img src="assets/img/night-strain.webp" width="603" height="1311" alt="Strain detail with a heart rate chart." loading="lazy"></div><figcaption><span class="tag">Strain</span><span>Heart rate through the day, shaded by zone, with workouts picked out for you.</span></figcaption></figure><figure class="rv"><div class="shot"><img src="assets/img/night-water.webp" width="603" height="1311" alt="Water screen with a filling globe." loading="lazy"></div><figcaption><span class="tag">Water</span><span>Tap a size and watch the level rise. Undo if you tapped twice.</span></figcaption></figure><figure class="rv"><div class="shot"><img src="assets/img/night-plan.webp" width="603" height="1311" alt="Walking plan screen." loading="lazy"></div><figcaption><span class="tag">Walking plan</span><span>Six weeks to a bigger step goal, never more than 10% a week.</span></figcaption></figure><figure class="rv"><div class="shot"><img src="assets/img/night-trends.webp" width="603" height="1311" alt="Trends screen with weekly step bars." loading="lazy"></div><figcaption><span class="tag">Trends</span><span>Weeks, months and years. Comparisons only show up once there's enough data.</span></figcaption></figure><figure class="rv"><div class="shot"><img src="assets/img/night-streak.webp" width="603" height="1311" alt="Streak screen with a 12-week grid." loading="lazy"></div><figcaption><span class="tag">Streaks</span><span>Today stays open until midnight, so a late walk still counts.</span></figcaption></figure><figure class="rv"><div class="shot"><img src="assets/img/night-achievements.webp" width="603" height="1311" alt="Achievements screen." loading="lazy"></div><figcaption><span class="tag">Achievements</span><span>Twelve medals, each with the date you earned it.</span></figcaption></figure><figure class="rv"><div class="shot"><img src="assets/img/paper-today.webp" width="603" height="1311" alt="Today screen in light mode." loading="lazy"></div><figcaption><span class="tag">Light mode</span><span>Same app in daylight. It follows your system, or you can pick.</span></figcaption></figure></div>
+    <div class="rail-hint">
+      <span class="tag">Screens show sample data</span>
+      <div class="rail-btns">
+        <button type="button" data-dir="-1" aria-label="Previous screens"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+        <button type="button" data-dir="1" aria-label="Next screens"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="coach">
+  <div class="wrap coach">
+    <div>
+      <div class="sec-num rv"><b>03</b>The coach</div>
+      <h2 class="sec-title rv">Ask about your own numbers. <span class="br">It answers on your phone.</span></h2>
+      <p class="muted rv">The coach runs on Apple's on-device model, so your questions and your health data stay on the iPhone. It writes your morning brief and answers things like "why is my recovery low" by pointing at the numbers that actually moved.</p>
+      <ul class="facts rv">
+        <li><span class="tag">Model</span><span>Apple Foundation Models, on device. Needs iPhone 15 Pro or newer with Apple Intelligence turned on.</span></li>
+        <li><span class="tag">Older iPhones</span><span>You get plain summaries built from rules. Same scores, fewer words.</span></li>
+        <li><span class="tag">Cost</span><span>Free. There's no server, so there's nothing to pay for.</span></li>
+        <li><span class="tag">Own Claude key</span><span>Optional. If you paste one in and turn on sharing, a short summary of your day goes to Anthropic with each question. Otherwise nothing does.</span></li>
+      </ul>
+    </div>
+    <div class="chat rv" id="chat" role="img" aria-label="Example conversation with the coach about a low recovery score.">
+      <div class="chat-top"><span class="tag">Coach</span><span class="tag">On device</span></div>
+      <div class="msg me">Why is my recovery lower than yesterday?</div>
+      <div class="msg ai">Your HRV came in at 44 ms this morning, under your usual 47 to 56. Resting heart rate was up 3 bpm as well. You also slept 5h 52m, about two hours short of what you need.<span class="src">From HRV &middot; resting HR &middot; sleep</span></div>
+      <div class="msg me">So should I skip my run?</div>
+      <div class="typing"><i></i><i></i><i></i></div>
+      <div class="msg ai">Don't skip it, just keep it easy. Your target today is 15 to 40% strain. That's an easy 30-minute jog at a pace where you can still talk, or a long walk. Save the hard session for tomorrow.<span class="src">From today's strain target</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="everywhere">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-num"><b>04</b>Everywhere</div>
+      <div>
+        <h2 class="rv">You shouldn't have to open the app <span class="br">to know how you're doing.</span></h2>
+        <p class="rv">Your scores sit on your wrist, your Home Screen and your Lock Screen. You can log a glass of water from a widget, from Control Center or by asking Siri.</p>
+      </div>
+    </div>
+
+    <div class="places">
+      <article class="place watch rv">
+        <span class="tag">Apple Watch</span>
+        <h3>A full app on your wrist</h3>
+        <p>Scores, steps and water each get a page, with a one-tap water log, a breathing timer and complications for your watch face.</p>
+        <div class="watch-art"><div class="watch-case"><img src="assets/img/watch-scores.webp" width="422" height="514" alt="Stride on Apple Watch: well recovered, with sleep 84, recovery 72 and strain 31." loading="lazy"></div></div>
+      </article>
+      <article class="place widget rv">
+        <span class="tag">Home Screen</span>
+        <h3>Widgets that match your wallpaper</h3>
+        <p>Small, medium and large, in light or dark to suit your Home Screen. The water widget has its own button, so logging a glass doesn't open anything.</p>
+        <div class="widgets" aria-hidden="true">
+          <div class="w w-sm"><span class="wl">Steps</span><span class="wv">6,113<small> / 8k</small></span><span class="bar"><i></i></span></div>
+          <div class="w w-md"><div class="mini-ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#2a2a31" stroke-width="4"/><circle cx="18" cy="18" r="15.5" fill="none" stroke="#a597ff" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="86 100"/></svg><b>Sleep 86</b></div><div class="mini-ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#2a2a31" stroke-width="4"/><circle cx="18" cy="18" r="15.5" fill="none" stroke="#41e0a6" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="91 100"/></svg><b>Rec 91</b></div><div class="mini-ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#2a2a31" stroke-width="4"/><circle cx="18" cy="18" r="15.5" fill="none" stroke="#ff8a50" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="47 100"/></svg><b>Strain 47</b></div></div>
+        </div>
+      </article>
+      <article class="place lock rv">
+        <span class="tag">Lock Screen</span>
+        <h3>Scores at a glance</h3>
+        <p>Round and rectangular widgets for the Lock Screen and StandBy.</p>
+        <div class="lock-art" aria-hidden="true"><span class="lc">86</span><span class="lc b">91</span><span class="lc">47</span></div>
+      </article>
+      <article class="place live rv">
+        <span class="tag">Live Activity</span>
+        <h3>Water in the island</h3>
+        <p>Today's progress sits in the Dynamic Island while you're out.</p>
+        <div class="live-art" aria-hidden="true"><div class="island"><i></i><span>1.4 L</span></div></div>
+      </article>
+      <article class="place siri rv">
+        <span class="tag">Siri &amp; Shortcuts</span>
+        <h3>"How many steps today?"</h3>
+        <p>Check your steps or your goal, or log water, by voice. They work in your own Shortcuts too.</p>
+      </article>
+      <article class="place share rv">
+        <span class="tag">Share cards</span>
+        <h3>Post the good weeks</h3>
+        <p>Turn a day's scores or a week's averages into an image for the share sheet. Only what's on the card leaves your phone.</p>
+      </article>
+      <article class="place ctrl rv">
+        <span class="tag">Control Center</span>
+        <h3>A water button</h3>
+        <p>Add a glass from Control Center without opening the app.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="privacy">
+  <div class="wrap privacy-grid">
+    <div>
+      <div class="sec-num rv"><b>05</b>Privacy</div>
+      <p class="big-quote rv">We never see your health data. <span class="br">There's nowhere for it to go.</span></p>
+      <p class="muted rv">Stride has no server, no user accounts, no ads and no analytics. What it knows about you lives in Apple Health and in a couple of files inside the app on your iPhone.</p>
+      <p class="rv"><a class="btn" href="privacy/">Read the privacy policy</a></p>
+    </div>
+    <dl class="spec rv">
+      <div><dt>Account</dt><dd><b>None.</b> Open the app and go.</dd></div>
+      <div><dt>Health data</dt><dd><b>Read on your iPhone.</b> Stride only writes the water you log back to Health. It never writes steps.</dd></div>
+      <div><dt>AI coach</dt><dd><b>On device.</b> Nothing is sent unless you add your own Claude key and turn on sharing.</dd></div>
+      <div><dt>Tracking</dt><dd><b>None.</b> No ad IDs, no analytics SDKs, no third-party trackers.</dd></div>
+      <div><dt>Location</dt><dd><b>Only if you allow it,</b> for sunset times and the forecast behind walk suggestions.</dd></div>
+      <div><dt>Face ID</dt><dd><b>Optional,</b> to lock your private settings.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="block" id="pricing">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-num"><b>06</b>Pricing</div>
+      <div>
+        <h2 class="rv">Free does the job. <span class="br">Pro goes deeper.</span></h2>
+        <p class="rv">Your scores, steps, water, streaks, widgets and the Watch app are free, and they stay free. Pro adds longer history, deeper AI reports and a few extras. Prices come from the App Store in your own currency, so you'll see them in the app.</p>
+      </div>
+    </div>
+
+    <div class="plans">
+      <article class="plan rv">
+        <span class="tag">Free</span>
+        <h3>Stride</h3>
+        <p class="price">No trial and no time limit.</p>
+        <ul><li><b>Sleep, recovery and strain</b> scores every day</li><li>Steps with a pace line, distance, energy and flights</li><li>Water log with presets, synced to Apple Health</li><li>On-device AI coach and a daily brief</li><li>Mood check-in, journal and caffeine log</li><li>Box breathing, stretch and interval walk timers</li><li>Up to 3 habits</li><li>Daylight, weight and resting heart rate trends</li><li>Streaks, a goal heatmap, achievements and records</li><li>Home Screen and Lock Screen widgets</li><li>Control Center water button</li><li>Apple Watch app with complications and breathing</li></ul>
+      </article>
+      <article class="plan pro rv" data-d="1">
+        <span class="tag">25 extras</span>
+        <h3>Stride Pro</h3>
+        <p class="price">Pay monthly, yearly or once. Cancel any time in Settings.</p>
+        <div class="tiers"><span>Monthly</span><span class="on">Yearly</span><span>Lifetime</span></div>
+        <ul><li>AI weekly review</li><li>AI monthly report</li><li>Ask your data</li><li>AI walk planner</li><li>AI sleep explainer</li><li>AI training readiness</li><li>AI journal reflections</li><li>AI goal tuner</li><li>Coach memory</li><li>Smart reminder timing</li><li>Unlimited habits</li><li>90-day and 1-year trends</li><li>Correlations</li><li>Sleep debt</li><li>Recovery outlook</li><li>Caffeine cutoff planner</li><li>Advanced breathing patterns</li><li>Weekday step goals</li><li>Streak freeze</li><li>CSV export</li><li>PDF health report</li><li>Premium themes</li><li>Large dashboard widget</li><li>Lock Screen score widgets</li><li>Watch score complications</li></ul>
+        <p class="plan-foot">Pro's AI features use the same on-device model as the coach. None of them need an account.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="faq">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-num"><b>07</b>Questions</div>
+      <div><h2 class="rv">Before you ask.</h2></div>
+    </div>
+    <div class="faq rv">
+      <details><summary>Do I need an Apple Watch?</summary><p>For recovery and strain, yes, or another wearable that saves heart rate and HRV to Apple Health. Steps, water, streaks and the walking plan work with just an iPhone. Sleep works with anything that saves sleep to Health.</p></details>
+      <details><summary>Why does my recovery say "learning"?</summary><p>Recovery compares this morning with your own normal, and it needs at least five days of HRV or resting heart rate readings to know what normal is. It counts the days for you and switches on by itself.</p></details>
+      <details><summary>Which iPhones get the AI coach?</summary><p>The on-device coach needs Apple Intelligence, so iPhone 15 Pro or newer with it turned on. Other iPhones still get a daily brief written from rules, and every score works the same.</p></details>
+      <details><summary>Does Stride upload my data?</summary><p>No. There's no Stride server to upload it to. Something only leaves your phone if you add your own Claude API key and switch on sharing, or if you share a card yourself.</p></details>
+      <details><summary>Will it mess up my Health data?</summary><p>Stride never writes steps. It does write the water you log, tagged so that editing or deleting a drink in Stride changes the same entry in Health instead of adding a duplicate.</p></details>
+      <details><summary>What happens if I stop paying for Pro?</summary><p>You keep everything that's free, and your data stays where it is. The Pro screens lock again until you resubscribe.</p></details>
+      <details><summary>Is Stride a medical device?</summary><p>No. It's a fitness and wellbeing app. The scores are estimates from your own data, not a diagnosis. If something feels wrong, talk to a doctor.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="final" id="get">
+  <div class="halo" aria-hidden="true"></div>
+  <div class="wrap">
+    <span class="tag rv">Coming to the App Store</span>
+    <h2 class="rv">Wake up knowing <span class="br">what today's got.</span></h2>
+    <div class="cta-row rv">
+      <a class="btn hot" href="support/#beta">Join the beta</a>
+      <a class="btn" href="support/">Get help</a>
+    </div>
+    <p class="cta-note rv">Stride is in testing on iPhone and Apple Watch. The App Store link goes here the day it's live.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Stride home"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="-43 -83 2134 2128" fill="currentColor"><path d="M 2048 1447 C 2046 1458 2046 1472 2045 1484 C 2013 1762 1786 1999 1507 2033 C 1456 2040 1401 2037 1349 2037 L 1108 2037 L 913 2037 C 829 2037 768 2045 697 1988 C 645 1945 611 1884 603 1817 C 590 1701 661 1587 774 1553 C 808 1543 841 1544 876 1544 L 943 1544 L 1267 1544 L 1358 1544 C 1373 1544 1398 1545 1412 1543 C 1454 1538 1490 1518 1516 1485 C 1540 1455 1551 1417 1546 1379 C 1540 1325 1505 1278 1454 1257 C 1420 1243 1380 1245 1343 1245 L 1240 1245 L 795 1243 L 673 1243 C 607 1243 559 1243 493 1229 C 403 1209 319 1170 246 1113 C 112 1010 23 856 5 688 C 2 662 2 637 2 611 C -1 480 43 337 125 234 C 149 203 177 174 208 148 C 305 65 432 14 560 15 C 596 15 633 15 669 15 L 945 15 L 1143 14 C 1229 14 1295 6 1367 64 C 1418 105 1450 164 1457 229 C 1469 349 1386 467 1266 490 C 1244 494 1217 492 1195 492 L 1118 492 L 782 492 L 679 492 C 665 492 651 492 637 492 C 595 492 549 511 522 545 C 500 572 488 609 492 643 C 497 700 537 748 591 765 C 627 776 677 771 714 772 C 743 773 773 773 801 773 L 1189 773 L 1336 773 C 1377 773 1418 773 1458 776 C 1748 802 1987 1029 2038 1315 C 2043 1344 2045 1371 2048 1400 L 2048 1447 z"/><path d="M 251 2042 C 236 2040 211 2037 196 2033 C 146 2017 103 1990 69 1949 C 26 1896 3 1830 10 1762 C 17 1693 54 1630 107 1587 C 161 1544 230 1524 299 1533 C 365 1540 425 1578 466 1630 C 585 1780 499 2001 313 2038 C 302 2040 291 2040 281 2042 L 251 2042 z"/><path d="M 2048 272 C 2040 325 2031 357 1998 403 C 1960 455 1900 493 1837 503 C 1771 514 1704 498 1650 459 C 1598 422 1553 357 1544 292 C 1516 71 1766 -83 1948 56 C 1994 91 2027 142 2041 198 C 2044 212 2046 227 2048 241 L 2048 272 z"/></svg><span>Stride</span></a>
+    <nav aria-label="Footer">
+      <a href="privacy/">Privacy</a>
+      <a href="support/">Support</a>
+      <a href="https://github.com/bodhidwyer/project-go-ios" rel="noopener">Source</a>
+    </nav>
+    <p class="legal">&copy; 2026 Stride. Not a medical device. Apple, Apple Watch, iPhone and Siri are trademarks of Apple Inc. Stride isn't made by or affiliated with Apple.</p>
+  </div>
+</footer>
+</body>
+</html>
