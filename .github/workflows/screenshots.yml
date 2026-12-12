@@ -119,6 +119,15 @@ jobs:
             shot "night-${tab}-bottom" -PGTheme night -PGTab "$tab" -PGScroll bottom
           done
           shot night-streak-bottom -PGTheme night -PGScreen streak -PGScroll bottom
+          # Stride Plus: the paywall as a free user sees it, then the Plus
+          # screens unlocked with the Debug-only switch.
+          for theme in night paper; do
+            shot "${theme}-paywall" -PGTheme "$theme" -PGScreen paywall
+          done
+          for screen in zones challenges routes; do
+            shot "night-${screen}" -PGTheme night -PGScreen "$screen" -plus.debugUnlocked YES
+          done
+          shot night-zones-locked -PGTheme night -PGScreen zones
           ls -la shots
 
       - name: Capture Watch screenshots
@@ -138,7 +147,7 @@ jobs:
           xcodebuild build -project Stride.xcodeproj -scheme StrideWatch -configuration Debug \
             -destination "id=$WATCH" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO | tail -5
           xcrun simctl install "$WATCH" build/dd/Build/Products/Debug-watchsimulator/StrideWatch.app
-          for page in scores steps water; do
+          for page in scores steps water zones; do
             xcrun simctl terminate "$WATCH" dev.projectgo.stride.watchkitapp 2>/dev/null || true
             xcrun simctl launch "$WATCH" dev.projectgo.stride.watchkitapp -PGFixtures -PGPage "$page"
             sleep 6

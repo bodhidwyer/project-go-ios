@@ -106,6 +106,11 @@ struct RootView: View {
         case "achievements": return AnyView(AchievementsView())
         case "recap": return AnyView(RecapView())
         case "onboarding": return AnyView(OnboardingView().toolbar(.hidden, for: .navigationBar))
+        // Plus screens. Add -plus.debugUnlocked YES to see them unlocked.
+        case "paywall": return AnyView(StoreView())
+        case "zones": return AnyView(ZoneWalksView())
+        case "challenges": return AnyView(ChallengesView())
+        case "routes": return AnyView(RouteHistoryView())
         default: return nil
         }
         #else
