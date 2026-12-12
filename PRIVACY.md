@@ -1,12 +1,12 @@
 # Stride Privacy Policy
 
-**Last updated: December 11, 2026**
+**Last updated: December 12, 2026**
 
 Stride is published from [bodhidwyer/project-go-ios](https://github.com/bodhidwyer/project-go-ios). This policy explains what the Stride iPhone and Apple Watch apps do with information.
 
 ## Information Stride uses
 
-- **Apple Health data.** If you grant permission, Stride reads activity, distance, active energy, floors, sleep, heart rate, resting heart rate, heart-rate variability and date of birth to show your activity, sleep and recovery features. Stride can write water entries that you log. Health readings and derived scores are processed and stored on your devices; Stride does not send them to its publisher or use them for advertising. While your iPhone is unlocked, Stride may read Health in the background to keep its widgets and your Apple Watch up to date; the results stay on your devices.
+- **Apple Health data.** If you grant permission, Stride reads activity, distance, active energy, floors, sleep, heart rate, resting heart rate, heart-rate variability and date of birth to show your activity, sleep and recovery features. Stride can write water entries that you log. Health readings and derived scores are processed and stored on your devices; Stride does not send them to its publisher or use them for advertising. While your iPhone is unlocked, Stride may read Health in the background to keep its widgets and your Apple Watch up to date; the results stay on your devices. If you open route and pace history, Stride asks separately to read your walking workouts and their routes from Apple Health. It shows them on your iPhone and does not keep its own copy.
 - **Location.** If you open map or walk-condition features and grant location permission, Stride uses your location on device for the map and sun-time calculations. When you request a local forecast, Stride sends coordinates to Apple's WeatherKit service to retrieve weather data. Stride does not maintain a location history on its servers.
 - **Calendar event times.** If you enable the optional calendar-aware water reminders and grant Calendar access, Stride checks event start and end times on device to avoid scheduling reminders during events. It does not read event names, locations, invitees or notes, and does not send calendar information off device.
 - **Coach conversations.** The Coach uses Apple's Foundation Models on device when available; otherwise it uses built-in local tips. It does not send prompts or health summaries to an AI API. Conversation history is kept in memory unless you turn on the optional on-device conversation library. You can clear that library in the Coach.

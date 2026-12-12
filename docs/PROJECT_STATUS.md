@@ -181,8 +181,8 @@ The owner found the first build generic and asked for Bevel's level.
 
 ## Next
 
-1. Get PR 4 green on GitHub's Macs, then install Stride on the owner's iPhone with `~/run.sh` (paid team now) and send a first TestFlight build once the secrets are set.
-2. Background refresh is built ([[ADR-0007 Background refresh]]); see it run on the owner's iPhone and Watch.
+1. On the owner's iPhone: see background refresh run ([[ADR-0007 Background refresh]]), and check the iOS 26 zoom swipe-back case on a device.
+2. App Store: add the App Group to all three App IDs and make App Store profiles for `.widgets` and `.share`, so `run.sh --ipa` can keep the extensions. Then upload with `xtool upload xtool/Stride-AppStore.ipa --wait`, or set the four TestFlight secrets for the Xcode route ([[App Store release]]).
 3. Product film: first cut done (`video/`, 60 s, 1080 × 1920). Refresh it after device testing.
 
 ## Decisions
