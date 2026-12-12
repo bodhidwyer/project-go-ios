@@ -43,7 +43,7 @@ This is the delivery plan for 60 additions to Stride: 35 free features and 25 St
 | 23 | Adaptive hydration goal suggestions | Plus | Built |
 | 24 | Sleep schedule and bedtime wind-down planner | Plus | Built |
 | 25 | Coach-generated weekly habit experiment | Plus | Built |
-| 26 | Custom walk intervals and pace targets | Free | Source complete; needs watchOS build |
+| 26 | Custom walk intervals and pace targets | Free | Built (watchOS simulator build) |
 
 ## Phase 3: deeper insights
 
@@ -70,15 +70,15 @@ This is the delivery plan for 60 additions to Stride: 35 free features and 25 St
 |---:|---|---|---|
 | 41 | Widget refresh schedule controls | Free | Built |
 | 42 | Lock Screen hydration quick-add controls | Free | Built |
-| 43 | Watch walk timer with haptic split cues | Free | Source complete; needs watchOS build |
+| 43 | Watch walk timer with haptic split cues | Free | Built (watchOS simulator build) |
 | 44 | Watch hydration reminders | Free | Built |
-| 45 | Shortcut to start a walk | Free | Source complete; needs Xcode metadata build |
-| 46 | App Shortcuts for today's focus | Free | Source complete; needs Xcode metadata build |
+| 45 | Shortcut to start a walk | Free | Built (Xcode build) |
+| 46 | App Shortcuts for today's focus | Free | Built (Xcode build) |
 | 47 | Custom widget metrics and layouts | Plus | Built |
 | 48 | Expanded Lock Screen widget collection | Free | Built |
-| 49 | More Watch complication layouts | Free | Source complete; needs watchOS build |
-| 50 | Watch heart-rate-zone walk session | Plus | Planned |
-| 51 | Background route and pace history | Plus | Planned |
+| 49 | More Watch complication layouts | Free | Built (watchOS simulator build) |
+| 50 | Watch heart-rate-zone walk session | Plus | Built (watchOS simulator build; not yet on a real Watch) |
+| 51 | Route and pace history from recorded walks | Plus | Built |
 
 ## Phase 5: personal touch and sharing
 
@@ -88,7 +88,7 @@ This is the delivery plan for 60 additions to Stride: 35 free features and 25 St
 | 53 | More accessible chart labels and data tables | Free | Built |
 | 54 | Share a basic weekly activity card | Free | Built |
 | 55 | Local data backup and restore | Free | Built |
-| 56 | Private challenge groups with opt-in metrics | Plus | Planned |
+| 56 | Private challenge groups with opt-in metrics | Plus | Built |
 | 57 | Compare against personal seasonal baselines | Plus | Built |
 | 58 | Shareable advanced weekly and annual reports | Plus | Built |
 | 59 | Long-term coach conversation library stored on device | Plus | Built |
@@ -100,7 +100,7 @@ The full delivery scope is 60 features: 35 free and 25 Plus. This roadmap stays 
 
 - The on-device coach uses Apple's Foundation Models framework when the model is available. Stride never embeds a shared API key or sends health data to a cloud model.
 - On-device model access depends on Apple Intelligence availability and model readiness. Quick tips remain available when the model cannot run.
-- Stride Plus uses the existing StoreKit non-consumable product identifier until App Store Connect product metadata is updated. An item stays marked planned until it works end to end.
+- Stride Plus is sold monthly or yearly (auto-renewable, one subscription group) or as a lifetime purchase, the owner's choice on 2026-12-12. The older supporter purchase still unlocks it. Plus features check `PlusAccess.isUnlocked` and show `PlusLockedCard` otherwise. An item stays marked planned until it works end to end.
 - Do not paywall existing features or access to a person's saved health history. Free features remain complete and useful.
 - Widgets, Watch and shortcuts use the existing App Group and WatchConnectivity architecture. Keep health readings on device and make any sharing explicit.
 - New UI follows the design tokens, Dynamic Type, VoiceOver, Reduce Motion and missing-data rules in the vault.

@@ -6,7 +6,23 @@ tags: [status]
 
 # Project status
 
-**Milestones:** ChatGPT's expansion (2026-12-10, below) is merged with the Geist font and the Stride Plus paywall on `feature/stride-pro`, and the whole thing builds and passes its tests on GitHub's Macs, Watch app included. See the section below and [[Lead - ChatGPT merge]].
+**Milestones:** Stride Plus is finished on `feature/stride-pro` ([PR 7](https://github.com/bodhidwyer/project-go-ios/pull/7)): a monthly, yearly and lifetime paywall, Apple Intelligence write-ups, the This week widget, route and pace history, private challenges and heart-rate zone walks on Apple Watch. All 25 Plus features from [[feature-expansion]] are built. See the section below and [[Lead - Stride Plus]]. Before that, ChatGPT's expansion was merged with the Geist font ([[Lead - ChatGPT merge]]).
+
+## Stride Plus (2026-12-12, `feature/stride-pro`, PR 7)
+
+The owner asked for a better font, a free AI for the whole app, 50 more features with 25 behind a paywall, more animation, widgets and Watch work. ChatGPT built most of the 60 features on the PC; this pass finished the rest and put Plus on sale. The owner picked monthly, yearly and lifetime on 2026-12-12. Handoff: [[Lead - Stride Plus]].
+
+- **Paywall** (`9562182`): one sheet for every Plus feature, with the yearly plan marked Most popular, a free trial when the product has one, a lifetime card, the full feature list, Restore, Terms and Privacy. `PlusAccess` decides who has Plus; the old supporter purchase still counts. Debug builds have a switch to unlock Plus, because xtool builds can't buy anything.
+- **Apple Intelligence** (`6562d74`): `OnDeviceAI` streams text from Apple's on-device model into the Today read, Coach replies, "Explain my score" on score pages and the weekly recap. Each has a plain fallback. The Today read only uses Health data when the coach summary switch is on.
+- **This week widget, goal bursts, giant step count** (`d7ea6b5`): a medium and large Plus widget with seven days of steps; particle bursts when the step or water goal is met (off with Reduce Motion).
+- **Route and pace history** (`f46e919`): walks and hikes recorded by Apple Watch or Fitness, read from Health, with the route on a map and pace over time.
+- **Private challenges** (`aa14fc8`): step challenges shared as `stride://challenge` links. No server; each link carries a capped, checked payload. 10 tests.
+- **Heart-rate zone walks** (`713f64a`): a walking workout on the Watch with live heart rate and taps when you drift out of the zone; the iPhone sends resting and maximum heart rate so zones match the strain score. Saves to Health as a workout with step collection off. 9 tests. Not yet run on a real Watch.
+- **Branches:** the owner's WSL clone tracks `feature/stride-pro`, so only green work goes there. New work lands on `feature/stride-pro-next` first and `feature/stride-pro` fast-forwards to it once CI passes (PR 8 merged that way; PR 9 is the zone walks).
+- **Built on `75a4383`:** run [48930569332](https://github.com/bodhidwyer/project-go-ios/actions/runs/48930569332), 90 of 90 kit tests and 46 of 46 app tests on the iPhone Duo simulator (iOS 27.2, Xcode 27.1), Watch built, no compiler warnings; xtool 1.24.0 wrote `Stride.app` with both extensions and a 15 MB ipa.
+- **Built on `aa14fc8`:** run [48930571039](https://github.com/bodhidwyer/project-go-ios/actions/runs/48930571039), 100 of 100 kit tests and 46 of 46 app tests on the same simulator, Watch built, no compiler warnings. Xcode printed two project warnings: `UIDeviceFamily` in `Info.plist` (xtool needs it, so it stays) and the Health widget's version `1.0` against the app's `1.0.0` (fixed in `713f64a`).
+- **Built on `713f64a`:** run [48956389665](https://github.com/bodhidwyer/project-go-ios/actions/runs/48956389665), 109 of 109 kit tests (the 9 new `HeartRateZoneTests` included) and 46 of 46 app tests on the iPhone Duo simulator (iOS 27.2, Xcode 27.1). The Watch app and complications built with the zone walk page. No compiler warnings; the extension version warning is gone and only the `UIDeviceFamily` note remains. xtool 1.24.0 wrote `Stride.app` with both extensions and a 16 MB ipa. `feature/stride-pro` was fast-forwarded to it, so `~/run.sh` builds it.
+- Not done: nothing from this pass has been seen in screenshots or on the phone yet, the products aren't in App Store Connect, and zone walks need a real Watch.
 
 ## ChatGPT merge (2026-12-12, branch `feature/stride-pro`)
 

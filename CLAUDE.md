@@ -1,13 +1,14 @@
 # PROJECT GO: notes for coding agents
 
-Native SwiftUI iPhone app "Stride" for steps, water, sleep and recovery, plus system features (Tools tab, AR tab, widget, Live Activity, share extension). Every feature free. App name "Stride", set in `Sources/Stride/Configuration/AppConfiguration.swift` and `project.yml`.
+Native SwiftUI iPhone app "Stride" for steps, water, sleep and recovery, plus system features (Tools tab, AR tab, widgets, Live Activity, share extension, Apple Watch app). The core app is free. Stride Plus (monthly, yearly or lifetime, the owner's choice on 2026-12-12) unlocks 25 extras listed in `docs/product/feature-expansion.md`. App name "Stride", set in `Sources/Stride/Configuration/AppConfiguration.swift` and `project.yml`.
 
 ## Where things are
 
 - `Packages/ProjectGoKit`: domain rules (Foundation only). Put logic here first, with tests.
 - `Sources/Stride/DesignSystem`: theme, tokens, type, motion, haptics. Use semantic colours (`theme.activity`, `theme.sheet`...), never hex in views.
 - `Sources/Stride/Data`: HealthKit actor behind `HealthDataProviding`, stores, reminders. The water log and walking plans are JSON files (`RecordFile`), not SwiftData. Views never touch HealthKit or the files directly.
-- `Sources/Stride/Features`: screens.
+- `Sources/Stride/Features`: screens. Plus features check `services.plus.isUnlocked` and show `PlusLockedCard(feature:)` when locked; `PlusFeature` lists them. Never move an existing free feature, or access to someone's own history, behind Plus.
+- AI text comes from Apple's on-device model through `Data/Coach/OnDeviceAI.swift`, with a plain fallback everywhere. No cloud AI and no API keys.
 - `docs/`: Obsidian vault and project memory. Start at `docs/Vault Home.md`; current state in `docs/PROJECT_STATUS.md`.
 
 ## Two builds of one app
@@ -24,7 +25,7 @@ No Xcode on the owner's Windows PC. Build with GitHub Actions (`gh workflow run 
 - No fake data in the app. Fixtures only in tests and previews, labelled as such. Missing data shows a dash, not zero.
 - Never write step samples to Health. Water writes use `HKMetadataKeySyncIdentifier`.
 - Don't claim a build, test run, screenshot or simulator session happened unless it did. Record results with commit SHA and simulator model.
-- No paid services, API keys or third-party packages without the owner's approval. Never commit secrets, signing files or health data.
+- No paid services, API keys or third-party packages without the owner's approval. Stride Plus is sold only through StoreKit. Never commit secrets, signing files or health data.
 - Respect Dynamic Type and Reduce Motion. No emoji in UI. SF Symbols only.
 - Branches for features; `main` stays green. Don't force-push shared branches.
 - After meaningful work: update `docs/PROJECT_STATUS.md`, the feature matrix, and add a handoff in `docs/agent-logs/`.

@@ -44,11 +44,11 @@ Use Stride's Apple Watch app and complications, or bring supported data from ano
 
 Stride is a general wellness app, not a medical device. Its scores and suggestions are informational and are not medical advice or a diagnosis. Use your own judgment and talk with a qualified health professional about health concerns.
 
-Stride is free to use. Stride Plus is an optional one-time purchase for additional insights, plans and widget customization. Availability and price are shown by Apple in the app.
+Stride is free to use. Stride Plus is optional and adds deeper insights, saved plans, route history, private challenges, heart-rate zone walks on Apple Watch and widget customization. It's available monthly or yearly, with a free trial where offered, or as a single lifetime purchase. Prices are shown by Apple in the app. Subscriptions renew automatically until cancelled in your Apple Account settings.
 
 ## Review notes
 
-Stride does not require an account. Review the app using a fresh install and grant Health access if you want to see live Apple Health data; without permission, the app remains usable with empty/limited health panels. Location, Calendar, camera, Photos, Bluetooth and NFC are optional and are requested only when their feature is opened. Stride Plus is a non-consumable StoreKit product (`dev.projectgo.stride.supporter`); create and submit that product in App Store Connect before submitting the binary so it is available to review. The purchase is one-time and restores through the in-app Restore purchases action.
+Stride does not require an account. Review the app using a fresh install and grant Health access if you want to see live Apple Health data; without permission, the app remains usable with empty/limited health panels. Location, Calendar, camera, Photos, Bluetooth and NFC are optional and are requested only when their feature is opened. Stride Plus is sold three ways: the auto-renewable subscriptions `dev.projectgo.stride.plus.monthly` and `dev.projectgo.stride.plus.yearly` (one subscription group, "Stride Plus") and the non-consumable `dev.projectgo.stride.plus.lifetime`. Create and submit all three in App Store Connect with the binary so they can be reviewed. The older non-consumable `dev.projectgo.stride.supporter` still unlocks Plus for anyone who bought it, but the app no longer sells it. Purchases restore through Restore purchases on the paywall, and subscribers get Manage subscription there. The Debug build has a switch to unlock Plus for testing; Release builds don't include it.
 
 Coach conversations and any health summary used by the Coach are processed on device. When local Foundation Models are unavailable, Coach uses bundled rules and tips. No cloud AI key or backend is required.
 
@@ -61,7 +61,8 @@ Use the policy and verify the actual release binary before answering App Store C
 - [ ] Push this release branch so the in-app and App Store privacy-policy URL is publicly reachable.
 - [ ] Confirm the legal copyright owner and support contact route.
 - [ ] In App Store Connect, create the app using bundle ID `dev.projectgo.stride`; accept current agreements and confirm all app/extension identifiers and capabilities.
-- [ ] Create the non-consumable `dev.projectgo.stride.supporter`, configure its localized display name, description, price and review screenshot, then make it available for review. StoreKit purchase UI is enabled in this source.
+- [ ] Create the subscription group "Stride Plus" with `dev.projectgo.stride.plus.monthly` and `dev.projectgo.stride.plus.yearly` (yearly is the plan the paywall marks Most popular; add an introductory free trial if wanted, and the paywall will offer it), plus the non-consumable `dev.projectgo.stride.plus.lifetime`. Give each a localized name, description, price and review screenshot, then make them available for review. Leave `dev.projectgo.stride.supporter` as it is so earlier buyers keep Plus.
+- [ ] Add the Terms of Use (Apple's standard EULA unless you write your own) and the privacy policy link to the app description or metadata, as Apple requires for auto-renewable subscriptions. The paywall links to both.
 - [ ] Complete App Privacy answers against the release binary and this policy; provide the public policy URL.
 - [ ] Complete age rating, export compliance, content rights, category, availability, pricing and contact metadata.
 - [ ] Capture at least one real app screenshot for the current iPhone Dynamic Island medium display size. Add iPad screenshots only if the app is changed to support iPad. Do not submit fixture/simulator QA images as product screenshots.
