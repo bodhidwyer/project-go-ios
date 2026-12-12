@@ -10,7 +10,7 @@ tags: [status]
 
 ## App Store .ipa from Linux (2026-12-12)
 
-The owner wants `~/run.sh --ipa` to make an `.ipa` that `xtool upload` and App Store Connect accept. `tools/xtool/appstore_ipa.py` adds what Xcode would: the compiled icon catalog (compiled on GitHub's Mac, kept in `Resources/AppStore/`), the Xcode keys from the real SDK, App Store profiles and a distribution signature through rcodesign. Extensions without their own App Store profile are left out. Handoff: [[Lead - App Store ipa from Linux]].
+The owner wants `~/run.sh --ipa` to make an `.ipa` that `xtool upload` and App Store Connect accept. `tools/xtool/appstore_ipa.py` adds what Xcode would: the compiled icon catalog (compiled on GitHub's Mac, kept in `Resources/AppStore/`), the Xcode keys from the real SDK, App Store profiles and a distribution signature through rcodesign. Extensions without their own App Store profile are left out. On the owner's PC the signed `.ipa` (build `2612121509`) passed `rcodesign verify` and `xtool upload --check`; it hasn't been uploaded. Handoff: [[Lead - App Store ipa from Linux]].
 
 ## Phone install through Windows (2026-12-12)
 

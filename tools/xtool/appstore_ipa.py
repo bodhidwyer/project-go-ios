@@ -400,7 +400,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
                         help="folder with App Store .mobileprovision files (repeatable; default <project>)")
     parser.add_argument("--app-entitlements", type=Path,
                         help="the app's App Store entitlements (default <project>/Stride.release.entitlements)")
-    parser.add_argument("--cert", type=Path, help="Apple Distribution certificate, .cer (DER) or PEM")
+    parser.add_argument("--cert", type=Path,
+                        help="Apple Distribution certificate, .cer (DER) or PEM (default: the first .cer in <project> or a profiles folder)")
     parser.add_argument("--key", type=Path, help="its private key, PEM")
     parser.add_argument("--sdk", type=Path, default=Path.home() / ".config/xtool/darwin.xtoolsdk",
                         help="xtool's Darwin SDK, read for the DT* keys")
@@ -438,11 +439,13 @@ def run(args: argparse.Namespace) -> int:
                    "Install it (README.md, App Store from Linux) or pass --unsigned.")
     cert = key = None
     if signer:
-        cert = args.cert or next(iter(sorted(project.glob("*.cer"))), None)
+        # The certificate usually sits with the profiles; look there too.
+        cert_dirs = list(dict.fromkeys([project, *profile_dirs]))
+        cert = args.cert or next((c for d in cert_dirs for c in sorted(d.glob("*.cer"))), None)
         key = args.key or Path.home() / "stride-dist.key"
         if cert is None or not cert.is_file():
             raise Stop("No distribution certificate. Put the .cer from the developer portal in "
-                       f"{project} or pass --cert.")
+                       f"{' or '.join(map(str, cert_dirs))}, or pass --cert.")
         if not key.is_file():
             raise Stop(f"No private key at {key}. Pass --key.")
         if key.stat().st_mode & 0o077:
@@ -544,6 +547,10 @@ def run(args: argparse.Namespace) -> int:
             chosen[bundle] = profile
             ok(f"{bundle.name}: {profile.name} ({profile.path.name})")
         bundles = [b for b in bundles if b in chosen]
+        plugins = app / "PlugIns"
+        if plugins.is_dir() and not any(plugins.iterdir()):
+            # An empty PlugIns folder is left once every extension is out.
+            plugins.rmdir()
 
         # Stamp, embed and work out entitlements per bundle.
         step("Entitlements")

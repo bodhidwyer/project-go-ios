@@ -206,6 +206,28 @@ class AppStoreIPATests(unittest.TestCase):
             self.assertNotIn(key, result)
             self.assertIn(key, dropped)
 
+    def test_no_empty_plugins_folder_when_every_extension_is_left_out(self) -> None:
+        (self.project / "Widgets.mobileprovision").unlink()
+        self.assertEqual(self.run_script(), 0)
+        app = self.unpacked()
+        self.assertFalse((app / "PlugIns").exists())
+        with zipfile.ZipFile(self.out) as archive:
+            self.assertFalse(any("PlugIns" in name for name in archive.namelist()))
+        self.assertEqual(len(self.log.read_text().splitlines()), 1)
+
+    def test_certificate_is_found_next_to_the_profiles(self) -> None:
+        profiles = self.tmp / "signing"
+        profiles.mkdir()
+        for item in list(self.project.glob("*.mobileprovision")) + [self.cert]:
+            shutil.move(str(item), profiles / item.name)
+        code = appstore_ipa.main([
+            "--ipa", str(self.ipa), "--out", str(self.out), "--project", str(self.project),
+            "--profiles", str(profiles), "--key", str(self.key), "--rcodesign", str(self.signer),
+            "--sdk", str(self.tmp / "no-sdk"), "--no-check",
+        ])
+        self.assertEqual(code, 0)
+        self.assertIn(f"--certificate-der-file {profiles / 'distribution.cer'}", self.log.read_text())
+
     def test_development_profiles_are_never_used(self) -> None:
         (self.project / "Stride_AppStore.mobileprovision").write_bytes(
             profile_bytes("dev.projectgo.stride", {"get-task-allow": True}, devices=True))
