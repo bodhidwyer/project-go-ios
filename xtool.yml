@@ -7,9 +7,12 @@ bundleID: dev.projectgo.stride
 product: Stride
 # Partial Info.plist: only the keys xtool doesn't fill in itself.
 infoPath: Info.plist
-# Debug builds use development push. run.sh --ipa swaps in
-# Stride.release.entitlements (aps-environment production) for App Store builds.
-entitlementsPath: Stride.entitlements
+# Phone installs sign with Stride.sideload.entitlements: everything in
+# Stride.entitlements except NFC and WeatherKit, which the App ID xtool
+# registers only has once they're ticked by hand. run.sh --all-capabilities
+# swaps in Stride.entitlements; run.sh --ipa swaps in
+# Stride.release.entitlements (aps-environment production).
+entitlementsPath: Stride.sideload.entitlements
 # 1024 x 1024 opaque PNG made from the supplied logo (tools/icon/make-stride-icons.py).
 iconPath: Resources/Stride/AppIcon.png
 # Copied to the root of Stride.app.

@@ -62,8 +62,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: dev.projectgo.stride
         PG_DISPLAY_NAME: "Stride"
         PG_APP_GROUP: group.dev.projectgo.stride
-        # One Info.plist and one entitlements file for both builds: the
-        # repo-root files xtool uses, merged with Xcode's generated keys.
+        # The repo-root Info.plist and Stride.entitlements, merged with
+        # Xcode's generated keys. xtool phone installs sign with
+        # Stride.sideload.entitlements (no NFC or WeatherKit) instead.
         INFOPLIST_FILE: Info.plist
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_ENTITLEMENTS: Stride.entitlements
