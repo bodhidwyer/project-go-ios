@@ -67,13 +67,12 @@ ChatGPT's changes sat uncommitted in the owner's Windows checkout on top of `288
 
 ## Latest verified build
 
-Commit `a909372`, the motion pass ([PR 1](https://github.com/bodhidwyer/project-go-ios/pull/1)), merged to `main` on 2026-12-09.
+Commit `a657e74` on `feature/stride-pro`: background refresh ([PR 13](https://github.com/bodhidwyer/project-go-ios/pull/13)) on top of the App Store IPA step ([PR 12](https://github.com/bodhidwyer/project-go-ios/pull/12)), 2026-12-12.
 
-- Test run [48238448761](https://github.com/bodhidwyer/project-go-ios/actions/runs/48238448761) on the `xcode-27` runner (macOS 27, Xcode 27.1, Swift 6.4): 90 of 90 kit tests and 35 of 35 app tests passed, the Watch app built, no compiler warnings.
-- Motion clips [48238451723](https://github.com/bodhidwyer/project-go-ios/actions/runs/48238451723) and screenshots [48243856330](https://github.com/bodhidwyer/project-go-ios/actions/runs/48243856330) (taken on `1b26bf5`, the same app code): iPhone 18 Pro simulator on iOS 27.2 and Apple Watch Ultra 4, Debug build with fixture data. Reviewed in [[Lead - motion review fixes]].
-- Simulator app [48238517922](https://github.com/bodhidwyer/project-go-ios/actions/runs/48238517922), pushed to the `sim-build` branch.
+- Run [48992506700](https://github.com/bodhidwyer/project-go-ios/actions/runs/48992506700) on the `xcode-27` runner (macOS 27, Xcode 27.1, Swift 6.4): 115 of 115 kit tests and 46 of 46 app tests passed on the iPhone Duo simulator (iOS 27.2), the Watch app and complications built, no compiler warnings. The `package` job passed the check script, shellcheck and the 12 `appstore_ipa` tests, and xtool built the app with both extensions.
+- On the owner's PC, `~/run.sh --ipa` at `3a51d1f` (the same App Store step) ran twice end to end: a signed 3.3 MB `xtool/Stride-AppStore.ipa`, `rcodesign verify` clean and `xtool upload --check` reporting no errors. It hasn't been uploaded. Details in [[Lead - App Store ipa from Linux]].
 
-The last build before the motion pass was `931784a` (test run [48031285135](https://github.com/bodhidwyer/project-go-ios/actions/runs/48031285135), screenshots reviewed in [[QA polish 2026-12-08]]).
+Before that, the last fully reviewed build with screenshots was `a909372`, the motion pass ([PR 1](https://github.com/bodhidwyer/project-go-ios/pull/1)): run [48238448761](https://github.com/bodhidwyer/project-go-ios/actions/runs/48238448761), screenshots [48243856330](https://github.com/bodhidwyer/project-go-ios/actions/runs/48243856330), reviewed in [[Lead - motion review fixes]]. The latest screenshots are from `29cf895` on 2026-12-12 (run [48961111177](https://github.com/bodhidwyer/project-go-ios/actions/runs/48961111177)), reviewed in [[Lead - Stride Plus]] and the Stride Plus section above.
 
 ## Stride (2026-12-09, branch `feature/stride`, [PR 4](https://github.com/bodhidwyer/project-go-ios/pull/4))
 
