@@ -23,7 +23,36 @@ public enum StrideShared {
         URL(string: "\(urlScheme)://\(host)")!
     }
 
-    static var defaults: UserDefaults? { UserDefaults(suiteName: appGroup) }
+    /// The app-group defaults contain widget snapshots (including Health
+    /// values), coach history, and pending water logs. Keep the shared
+    /// container out of automatic device backups, including iCloud backups.
+    private static let backupExcluded: Bool = {
+        guard var container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else {
+            return false
+        }
+#if canImport(Darwin)
+        do {
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try container.setResourceValues(values)
+            return true
+        } catch {
+            return false
+        }
+#else
+        return false
+#endif
+    }()
+
+    public static var defaults: UserDefaults? {
+        _ = backupExcluded
+        return UserDefaults(suiteName: appGroup)
+    }
+    public static let widgetRefreshMinutesKey = "widget.refresh.minutes.v1"
+    public static let widgetAppearanceKey = "widget.appearance.v1"
+    public static let widgetMetricsKey = "widget.metrics.v1"
+    public static let widgetVolumeUnitKey = "widget.volume-unit.v1"
+    public static let widgetDistanceUnitKey = "widget.distance-unit.v1"
 }
 
 /// The few numbers the Home Screen widget shows. The app writes it whenever
@@ -35,14 +64,22 @@ public struct StrideWidgetState: Codable, Equatable, Sendable {
     public var waterGoal: Int
     public var streak: Int
     public var updatedAt: Date
+    public var distanceMetres: Int?
+    public var activeEnergyKilocalories: Int?
+    public var flights: Int?
+    public var averageSteps: Int?
 
-    public init(steps: Int?, stepGoal: Int, waterMillilitres: Int, waterGoal: Int, streak: Int, updatedAt: Date) {
+    public init(steps: Int?, stepGoal: Int, waterMillilitres: Int, waterGoal: Int, streak: Int, updatedAt: Date, distanceMetres: Int? = nil, activeEnergyKilocalories: Int? = nil, flights: Int? = nil, averageSteps: Int? = nil) {
         self.steps = steps
         self.stepGoal = stepGoal
         self.waterMillilitres = waterMillilitres
         self.waterGoal = waterGoal
         self.streak = streak
         self.updatedAt = updatedAt
+        self.distanceMetres = distanceMetres
+        self.activeEnergyKilocalories = activeEnergyKilocalories
+        self.flights = flights
+        self.averageSteps = averageSteps
     }
 
     public static let empty = StrideWidgetState(steps: nil, stepGoal: 8_000, waterMillilitres: 0, waterGoal: 2_000, streak: 0, updatedAt: .distantPast)

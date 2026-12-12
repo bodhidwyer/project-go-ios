@@ -29,7 +29,7 @@ final class ActivityStore {
     /// Detail for earlier days, loaded when someone opens one on Today.
     private(set) var pastDays: [DayKey: DayDetail] = [:]
 
-    let historyDays = 400
+    let historyDays = 800
     private let health: HealthDataProviding
     private let calendar: Calendar
 
@@ -134,5 +134,13 @@ extension ActivityStore {
             today: today,
             calendar: calendar
         )
+    }
+
+    func streak(goalForDay: (DayKey) -> Int, graceDay: DayKey? = nil) -> StreakSummary {
+        var completed = Set(dailySteps.compactMap { day, value in
+            GoalProgress(value: value, goal: Double(goalForDay(day))).isComplete ? day : nil
+        })
+        if let graceDay { completed.insert(graceDay) }
+        return StreakCalculator.summarise(completedDays: completed, today: today, calendar: calendar)
     }
 }

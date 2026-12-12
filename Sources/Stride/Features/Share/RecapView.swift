@@ -67,7 +67,7 @@ struct RecapView: View {
             period: period,
             steps: activity.dailySteps,
             water: water,
-            stepGoals: preferences.snapshot.stepGoals,
+            stepGoals: preferences.stepGoalHistory(from: period.days.lowerBound, through: today),
             waterGoals: preferences.snapshot.waterGoals,
             today: today
         )
@@ -80,7 +80,7 @@ struct RecapView: View {
             distanceText: kind == .day ? distance : nil,
             stepGoal: preferences.stepGoal(),
             scores: scoreSummary(for: period, today: today),
-            currentStreak: activity.streak(goals: preferences.snapshot.stepGoals).current
+            currentStreak: activity.streak(goalForDay: preferences.stepGoal(on:), graceDay: preferences.snapshot.streakGraceAppliedTo).current
         )
     }
 

@@ -20,9 +20,12 @@ protocol PurchaseServicing: AnyObject {
 }
 
 enum StrideProducts {
-    /// Non-consumable placeholder. Create it in App Store Connect with this ID.
+    /// Existing non-consumable ID. Keep it stable for restored purchases.
     static let supporter = "dev.projectgo.stride.supporter"
     static let all: Set<String> = [supporter]
+    /// Keep the in-app purchase path live. StoreKit only returns this product
+    /// after it has been configured and approved in App Store Connect.
+    static let plusPurchasesAvailable = true
 }
 
 @MainActor
@@ -53,7 +56,7 @@ final class StoreService: PurchaseServicing {
         defer { isLoading = false }
         do {
             products = try await Product.products(for: StrideProducts.all)
-            lastError = products.isEmpty ? "No products yet. Create \(StrideProducts.supporter) in App Store Connect." : nil
+            lastError = products.isEmpty ? "Stride Plus is temporarily unavailable. Please try again later." : nil
         } catch {
             lastError = error.localizedDescription
         }

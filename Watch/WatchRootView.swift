@@ -1,8 +1,9 @@
 import SwiftUI
 import ProjectGoKit
+import WatchKit
 
 enum WatchPage: Hashable {
-    case scores, steps, water
+    case scores, steps, water, walk
 }
 
 struct WatchRootView: View {
@@ -27,12 +28,78 @@ struct WatchRootView: View {
             ScoresPage().tag(WatchPage.scores)
             StepsPage().tag(WatchPage.steps)
             WaterPage().tag(WatchPage.water)
+            WalkPage().tag(WatchPage.walk)
         }
         .tabViewStyle(.verticalPage)
         .task { await model.start() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await model.refresh() } }
         }
+    }
+}
+
+private struct WalkPage: View {
+    @Environment(\.theme) private var theme
+    @State private var startedAt: Date?
+    @State private var previousSplit = 0
+    @State private var intervalsEnabled = false
+    @State private var walkMinutes = 10
+    @State private var easyMinutes = 2
+    @State private var paceTarget = 100
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { timeline in
+            let elapsed = startedAt.map { max(0, Int(timeline.date.timeIntervalSince($0))) } ?? 0
+            let cycleSeconds = max(1, walkMinutes + easyMinutes) * 60
+            let inWalkInterval = !intervalsEnabled || elapsed % cycleSeconds < walkMinutes * 60
+            VStack(spacing: 8) {
+                Image(systemName: "figure.walk")
+                    .font(.system(size: 24, weight: .semibold))
+                    .foregroundStyle(theme.activity)
+                Text(elapsed.formatted(.time(pattern: .hourMinuteSecond)))
+                    .font(.app(size: 30, weight: .semibold).monospacedDigit())
+                    .contentTransition(.numericText())
+                Text(startedAt == nil ? "Ready when you are" : intervalsEnabled ? (inWalkInterval ? "Walk · \(paceTarget) steps/min" : "Easy interval") : "5-minute haptic splits")
+                    .font(.app(.caption2))
+                    .foregroundStyle(theme.secondaryText)
+                if startedAt == nil {
+                    Toggle("Walk / easy intervals", isOn: $intervalsEnabled)
+                        .font(.app(.caption2))
+                    if intervalsEnabled {
+                        Stepper("Walk \(walkMinutes)m", value: $walkMinutes, in: 1...30)
+                            .font(.app(.caption2))
+                        Stepper("Easy \(easyMinutes)m", value: $easyMinutes, in: 1...15)
+                            .font(.app(.caption2))
+                        Stepper("Pace \(paceTarget) steps/min", value: $paceTarget, in: 50...150, step: 5)
+                            .font(.app(.caption2))
+                    }
+                }
+                Button(startedAt == nil ? "Start walk" : "End walk", systemImage: startedAt == nil ? "play.fill" : "stop.fill") {
+                    if startedAt == nil {
+                        startedAt = .now
+                        previousSplit = 0
+                        WKInterfaceDevice.current().play(.start)
+                    } else {
+                        startedAt = nil
+                        previousSplit = 0
+                        WKInterfaceDevice.current().play(.stop)
+                    }
+                }
+                .tint(startedAt == nil ? theme.activity : theme.secondaryText)
+                .buttonStyle(.borderedProminent)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onChange(of: elapsed / 300) { _, split in
+                guard startedAt != nil, !intervalsEnabled, split > previousSplit else { return }
+                previousSplit = split
+                WKInterfaceDevice.current().play(.click)
+            }
+            .onChange(of: inWalkInterval) { oldValue, newValue in
+                guard startedAt != nil, intervalsEnabled, oldValue != newValue else { return }
+                WKInterfaceDevice.current().play(newValue ? .directionUp : .directionDown)
+            }
+        }
+        .pageBackground(theme.activity)
     }
 }
 

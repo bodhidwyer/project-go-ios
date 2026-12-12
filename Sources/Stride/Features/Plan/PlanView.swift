@@ -82,6 +82,8 @@ private struct ActivePlanSection: View {
 
     @Environment(PlanStore.self) private var plans
     @Environment(ActivityStore.self) private var activity
+    @Environment(ScoresStore.self) private var scores
+    @Environment(FeatureServices.self) private var services
     @Environment(\.theme) private var theme
     @State private var confirmEnd = false
 
@@ -92,7 +94,11 @@ private struct ActivePlanSection: View {
         let today = activity.today
         let offset = schedule.offset(of: today, calendar: calendar)
         let week = schedule.week(containing: today, calendar: calendar)
-        let adherence = PlanAdherence(start: schedule.start, weeks: schedule.weeks, steps: activity.dailySteps, today: today, calendar: calendar)
+        let adjustedWeeks = plan.weeks.map { item in
+            guard plan.recoveryWeeks?.contains(item.index) == true else { return item }
+            return WalkingPlanWeek(index: item.index, dailyTarget: max(plan.baseline, Int((Double(item.dailyTarget) * 0.8).rounded(.down))), extraMinutes: Int((Double(item.extraMinutes) * 0.8).rounded(.down)))
+        }
+        let adherence = PlanAdherence(start: schedule.start, weeks: adjustedWeeks, steps: activity.dailySteps, today: today, calendar: calendar)
 
         VStack(alignment: .leading, spacing: Space.l) {
             VStack(alignment: .leading, spacing: Space.s) {
@@ -108,24 +114,30 @@ private struct ActivePlanSection: View {
                         .foregroundStyle(theme.canvasSecondaryText)
                 } else if let week {
                     let steps = activity.todaySteps ?? 0
-                    let progress = GoalProgress(value: steps, goal: Double(week.dailyTarget))
+                    let target = plan.target(on: today) ?? week.dailyTarget
+                    let progress = GoalProgress(value: steps, goal: Double(target))
                     HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
                         Text(Int(steps).formatted())
                             .font(Typography.hero(56))
                             .foregroundStyle(theme.canvasText)
                             .contentTransition(.numericText(value: steps))
-                        Text("/ \(week.dailyTarget.formatted())")
+                        Text("/ \(target.formatted())")
                             .font(Typography.label)
                             .foregroundStyle(theme.canvasSecondaryText)
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel("\(Int(steps)) of today's plan target, \(week.dailyTarget) steps")
+                    .accessibilityLabel("\(Int(steps)) of today's plan target, \(target) steps")
                     TrackBar(fraction: progress.fraction, tint: theme.activity, track: theme.rule, fillsOnAppear: true)
                     Text(progress.isComplete
                          ? "Today's plan target is done."
                          : "About \(minutes(for: progress.remaining)) more minutes at a \(plan.pace.rawValue) pace.")
                         .font(Typography.label)
                         .foregroundStyle(theme.canvasSecondaryText)
+                    if plan.recoveryWeeks?.contains(week.index) == true {
+                        Label("Lighter recovery block · this week's target is adjusted.", systemImage: "leaf.fill")
+                            .font(Typography.caption)
+                            .foregroundStyle(theme.recovery)
+                    }
                 } else {
                     Text("This plan has finished.")
                         .font(Typography.sectionTitle)
@@ -149,6 +161,10 @@ private struct ActivePlanSection: View {
             }
             .padding(Space.page)
             .background(theme.sheet, in: RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous))
+
+            if services.purchases.isSupporter, let week = schedule.week(containing: today, calendar: calendar) {
+                recoveryBlock(plan: plan, week: week)
+            }
         }
         .confirmationDialog("End this plan?", isPresented: $confirmEnd, titleVisibility: .visible) {
             Button("End plan", role: .destructive) { plans.end(plan) }
@@ -172,6 +188,29 @@ private struct ActivePlanSection: View {
             Button("New plan", action: onNewPlan)
                 .buttonStyle(ChipButtonStyle(tint: theme.primaryText, isSelected: false))
         }
+    }
+
+    private func recoveryBlock(plan: WalkingPlanRecord, week: WalkingPlanWeek) -> some View {
+        let selected = plan.recoveryWeeks?.contains(week.index) == true
+        let start = activity.today.adding(days: -6, calendar: calendar)
+        let recovery = (start...activity.today).days(calendar: calendar).compactMap { scores.days[$0]?.recovery?.value }
+        let average = recovery.isEmpty ? nil : recovery.reduce(0, +) / recovery.count
+        return VStack(alignment: .leading, spacing: Space.s) {
+            Label("Recovery-aware week · Plus", systemImage: "leaf")
+                .font(Typography.label.weight(.semibold))
+                .foregroundStyle(theme.recovery)
+            Text(average.map { "Your available recovery average over seven days is \($0)%. Use the lighter block if it suits how you feel." } ?? "No recent recovery scores are available. You can still choose a lighter week based on how you feel.")
+                .font(Typography.caption)
+                .foregroundStyle(theme.secondaryText)
+            Button(selected ? "Remove lighter week" : "Use a lighter week") {
+                plans.setRecoveryBlock(plan, week: week.index, enabled: !selected)
+                Haptics.tick()
+            }
+            .buttonStyle(ChipButtonStyle(tint: theme.recovery, label: theme.onAccent))
+        }
+        .padding(Space.page)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.sheet, in: RoundedRectangle(cornerRadius: Radius.sheet, style: .continuous))
     }
 
     private func headline(offset: Int?, weeks: Int) -> String {
@@ -269,6 +308,7 @@ private struct PastPlans: View {
 /// Two steps: choose the inputs, then review the draft before starting.
 /// The draft explains where its starting point came from.
 struct PlanBuilder: View {
+    @Environment(FeatureServices.self) private var services
     @Environment(PlanStore.self) private var plans
     @Environment(ActivityStore.self) private var activity
     @Environment(Preferences.self) private var preferences
@@ -278,6 +318,7 @@ struct PlanBuilder: View {
     @State private var target = 10_000
     @State private var weeks = 6
     @State private var minutes = 30
+    @State private var walkingDays = 5
     @State private var pace: WalkingPace = .steady
     @State private var selfReported = 4_000
 
@@ -294,6 +335,9 @@ struct PlanBuilder: View {
                     }
                     Stepper(value: $minutes, in: WalkingPlanRequest.minutesRange, step: 5) {
                         LabeledContent("Time for walking", value: "\(minutes) min a day")
+                    }
+                    Stepper(value: $walkingDays, in: 2...7) {
+                        LabeledContent("Walking days", value: "\(walkingDays) days a week")
                     }
                     Picker("Pace", selection: $pace) {
                         Text("Easy").tag(WalkingPace.easy)
@@ -330,6 +374,40 @@ struct PlanBuilder: View {
                         }
                     }
                 }
+
+                Section {
+                    if services.purchases.isSupporter {
+                        ForEach(preferences.snapshot.savedWalkPresets) { preset in
+                            Button {
+                                apply(preset)
+                            } label: {
+                                VStack(alignment: .leading) {
+                                    Text(preset.name)
+                                    Text("\(preset.targetSteps.formatted()) steps · \(preset.weeks) weeks · \(preset.walkingDaysPerWeek) days/week")
+                                        .font(.app(.caption)).foregroundStyle(.secondary)
+                                    if let hours = preset.preferredWalkingHours {
+                                        Text("Walk window · \(hours.lowerBound):00–\(hours.upperBound):00")
+                                            .font(.app(.caption2)).foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
+                        }
+                        Button("Save current settings", systemImage: "bookmark") { savePreset() }
+                            .disabled(preferences.snapshot.savedWalkPresets.count >= 5)
+                    } else {
+                        NavigationLink {
+                            StoreView()
+                        } label: {
+                            Label("Save up to five walking presets", systemImage: "lock.fill")
+                        }
+                    }
+                } header: {
+                    Text("Saved plan presets · Plus")
+                } footer: {
+                    if services.purchases.isSupporter {
+                        Text("Presets save your target, duration, available time and pace on this iPhone.")
+                    }
+                }
             }
             .navigationTitle("New plan")
             .navigationBarTitleDisplayMode(.inline)
@@ -355,10 +433,41 @@ struct PlanBuilder: View {
                 target = WalkingPlanner.suggestedTarget(baseline: found.0)
             }
         }
+        .task { await services.purchases.load() }
     }
 
     private var request: WalkingPlanRequest {
-        WalkingPlanRequest(targetDailySteps: target, weeks: weeks, availableMinutesPerDay: minutes, pace: pace, selfReportedDailySteps: selfReported)
+        WalkingPlanRequest(targetDailySteps: target, weeks: weeks, availableMinutesPerDay: minutes, pace: pace, walkingDaysPerWeek: walkingDays, selfReportedDailySteps: selfReported)
+    }
+
+    private func savePreset() {
+        preferences.update { snapshot in
+            let number = snapshot.savedWalkPresets.count + 1
+            snapshot.savedWalkPresets.append(SavedWalkPreset(
+                name: "Walk plan \(number)",
+                targetSteps: target,
+                weeks: weeks,
+                minutesPerDay: minutes,
+                pace: pace,
+                walkingDaysPerWeek: walkingDays,
+                selfReportedDailySteps: selfReported,
+                preferredWalkingHours: preferences.snapshot.preferredWalkingHours
+            ))
+        }
+        Haptics.commit()
+    }
+
+    private func apply(_ preset: SavedWalkPreset) {
+        target = preset.targetSteps
+        weeks = preset.weeks
+        minutes = preset.minutesPerDay
+        pace = preset.pace
+        walkingDays = preset.walkingDaysPerWeek
+        selfReported = preset.selfReportedDailySteps
+        if let hours = preset.preferredWalkingHours {
+            preferences.update { $0.preferredWalkingHours = hours }
+        }
+        Haptics.tick()
     }
 
     private func baselineExplanation(_ draft: WalkingPlanDraft) -> String {

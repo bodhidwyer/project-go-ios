@@ -104,7 +104,7 @@ struct WaterComplication: Widget {
         }
         .configurationDisplayName("Water")
         .description("Today's water against your goal.")
-        .supportedFamilies([.accessoryCircular, .accessoryCorner])
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .accessoryCorner])
     }
 }
 
@@ -151,13 +151,26 @@ private struct WaterComplicationView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        if family == .accessoryCorner {
+        switch family {
+        case .accessoryInline:
+            Label(VolumeFormat.short(entry.water ?? 0, entry.settings.volumeUnit), systemImage: "drop.fill")
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 2) {
+                Label("\(VolumeFormat.short(entry.water ?? 0, entry.settings.volumeUnit)) water", systemImage: "drop.fill")
+                    .font(.headline)
+                    .widgetAccentable()
+                Gauge(value: entry.waterProgress.fraction) { EmptyView() }
+                    .gaugeStyle(.accessoryLinearCapacity)
+                Text("Goal \(VolumeFormat.short(entry.settings.waterGoal, entry.settings.volumeUnit))")
+                    .font(.caption)
+            }
+        case .accessoryCorner:
             Image(systemName: "drop.fill")
                 .font(.title3)
                 .widgetLabel {
                     Gauge(value: entry.waterProgress.fraction) { Text("Water") }
                 }
-        } else {
+        default:
             Gauge(value: entry.waterProgress.fraction) {
                 Image(systemName: "drop.fill")
             } currentValueLabel: {

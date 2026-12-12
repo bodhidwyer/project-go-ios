@@ -1,10 +1,11 @@
 import SwiftUI
 import ProjectGoKit
 
-/// Chat with the AI coach. It runs on the person's own Claude API key,
-/// stored in the Keychain, and sees health numbers only if they allow it.
+/// Chat with a free on-device coach. Apple Intelligence is optional: a set of
+/// local, topic-aware coaching tips keeps the screen useful on every phone.
 struct CoachView: View {
     @Environment(CoachStore.self) private var coach
+    @Environment(FeatureServices.self) private var services
     @Environment(Preferences.self) private var preferences
     @Environment(ActivityStore.self) private var activity
     @Environment(HydrationStore.self) private var hydration
@@ -13,6 +14,7 @@ struct CoachView: View {
 
     @State private var draft = ""
     @State private var showingSettings = false
+    @State private var introHasAppeared = false
     @FocusState private var inputFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -25,31 +27,30 @@ struct CoachView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if coach.hasKey {
-                    conversation
-                } else {
-                    CoachSetup()
-                }
-            }
+            conversation
             .background { AmbientBackdrop(tints: [theme.recovery, theme.sleep, theme.hydration]) }
             .navigationTitle("Coach")
             .toolbar {
-                if coach.hasKey {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Menu {
-                            Button("New conversation", systemImage: "square.and.pencil") { coach.clear() }
-                            Button("Coach settings", systemImage: "slider.horizontal.3") { showingSettings = true }
-                        } label: {
-                            Image(systemName: "ellipsis.circle")
-                        }
-                        .accessibilityLabel("Coach options")
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button("New conversation", systemImage: "square.and.pencil") { coach.clear() }
+                        Button("Coach settings", systemImage: "slider.horizontal.3") { showingSettings = true }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
                     }
+                    .accessibilityLabel("Coach options")
                 }
             }
             .sheet(isPresented: $showingSettings) {
                 CoachSettingsSheet()
                     .environment(\.theme, theme)
+            }
+            .task {
+                await services.purchases.load()
+                coach.setHistoryEnabled(preferences.snapshot.coachHistoryEnabled && services.purchases.isSupporter)
+            }
+            .onChange(of: preferences.snapshot.coachHistoryEnabled) { _, enabled in
+                coach.setHistoryEnabled(enabled && services.purchases.isSupporter)
             }
         }
     }
@@ -103,15 +104,23 @@ struct CoachView: View {
                     Image(systemName: "sparkles")
                         .font(.system(.title2))
                         .foregroundStyle(theme.recovery)
+                        .rotationEffect(.degrees(reduceMotion || introHasAppeared ? 0 : -24))
+                        .scaleEffect(reduceMotion || introHasAppeared ? 1 : 0.72)
+                        .animation(Motion.resolve(Motion.pop, reduceMotion), value: introHasAppeared)
+                        .onAppear { introHasAppeared = true }
                         .accessibilityHidden(true)
                     Text("Ask about your day")
                         .font(Typography.sectionTitle)
                         .foregroundStyle(theme.primaryText)
                     Text(preferences.snapshot.coachSharesHealthSummary
-                         ? "The coach can see today's scores, steps and water, so answers fit how you're doing."
-                         : "The coach can't see your health numbers. Turn on sharing in coach settings for answers that fit your day.")
+                         ? "The on-device coach can use today's scores, steps and water to make replies more personal."
+                         : "The coach uses general tips. Turn on today's numbers in coach settings for replies that fit your day.")
                         .font(Typography.label)
                         .foregroundStyle(theme.secondaryText)
+                    Label(coach.engineDescription, systemImage: "iphone")
+                        .font(Typography.caption)
+                        .foregroundStyle(theme.tertiaryText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             VStack(alignment: .leading, spacing: Space.xs) {
@@ -261,106 +270,43 @@ private struct TypingIndicator: View {
     }
 }
 
-/// First run: explain what the coach needs and take the key.
-private struct CoachSetup: View {
-    @Environment(CoachStore.self) private var coach
-    @Environment(Preferences.self) private var preferences
-    @Environment(\.theme) private var theme
-    @State private var key = ""
-    @State private var invalid = false
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Space.m) {
-                Card(padding: Space.l) {
-                    VStack(alignment: .leading, spacing: Space.s) {
-                        Image(systemName: "sparkles")
-                            .font(.system(.largeTitle))
-                            .foregroundStyle(theme.recovery)
-                            .accessibilityHidden(true)
-                        Text("Your own AI coach")
-                            .font(Typography.sectionTitle)
-                            .foregroundStyle(theme.primaryText)
-                        Text("The coach uses Claude, made by Anthropic. It runs on your own API key, so you pay Anthropic directly for what you use, usually a cent or two per question. The key stays in this iPhone's Keychain.")
-                            .font(Typography.label)
-                            .foregroundStyle(theme.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Link(destination: URL(string: "https://console.anthropic.com/settings/keys")!) {
-                            Label("Get a key from the Claude Console", systemImage: "arrow.up.right.square")
-                                .font(.app(.subheadline, weight: .semibold))
-                        }
-                        .tint(theme.recovery)
-                    }
-                }
-                Card {
-                    VStack(alignment: .leading, spacing: Space.s) {
-                        SecureField("Paste your API key", text: $key)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .font(.system(.body, design: .monospaced))
-                            .padding(Space.s)
-                            .background(theme.cardRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        if invalid {
-                            Text("That doesn't look like an API key.")
-                                .font(Typography.caption)
-                                .foregroundStyle(theme.warning)
-                        }
-                        Toggle(isOn: Binding(
-                            get: { preferences.snapshot.coachSharesHealthSummary },
-                            set: { value in preferences.update { $0.coachSharesHealthSummary = value } }
-                        )) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Share today's numbers")
-                                    .font(Typography.label)
-                                    .foregroundStyle(theme.primaryText)
-                                Text("Sends a short summary of today's scores, steps and water with each question.")
-                                    .font(Typography.caption)
-                                    .foregroundStyle(theme.secondaryText)
-                            }
-                        }
-                        .tint(theme.recovery)
-                        Button("Save key") {
-                            invalid = !coach.saveKey(key)
-                            if !invalid { key = "" }
-                        }
-                        .buttonStyle(PrimaryButtonStyle(tint: theme.buttonFill, label: theme.onButton))
-                        .disabled(key.isEmpty)
-                    }
-                }
-                Text("Your questions, and the summary if you share it, go to Anthropic to get an answer. Nothing else leaves your device. The coach isn't a doctor.")
-                    .font(Typography.caption)
-                    .foregroundStyle(theme.tertiaryText)
-                    .padding(.horizontal, Space.xs)
-            }
-            .padding(Space.m)
-        }
-        .scrollDismissesKeyboard(.interactively)
-    }
-}
-
 private struct CoachSettingsSheet: View {
-    @Environment(CoachStore.self) private var coach
     @Environment(Preferences.self) private var preferences
+    @Environment(FeatureServices.self) private var services
+    @Environment(CoachStore.self) private var coach
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    Toggle("Share today's numbers", isOn: Binding(
+                    Toggle("Use today's numbers", isOn: Binding(
                         get: { preferences.snapshot.coachSharesHealthSummary },
                         set: { value in preferences.update { $0.coachSharesHealthSummary = value } }
                     ))
                 } footer: {
-                    Text("When on, each question includes today's scores, steps, water, HRV and resting heart rate.")
+                    Text("When on, today's scores, steps, water, HRV and resting heart rate are included in the prompt sent only to Apple's on-device model. Nothing is sent to Stride or another AI service.")
                 }
                 Section {
-                    Button("Remove API key", role: .destructive) {
-                        coach.removeKey()
-                        dismiss()
+                    if services.purchases.isSupporter {
+                        Toggle("Save conversations on this iPhone", isOn: Binding(
+                            get: { preferences.snapshot.coachHistoryEnabled },
+                            set: { enabled in
+                                preferences.update { $0.coachHistoryEnabled = enabled }
+                                coach.setHistoryEnabled(enabled)
+                            }
+                        ))
+                    } else {
+                        NavigationLink {
+                            StoreView()
+                        } label: {
+                            Label("Save up to 80 messages · Plus", systemImage: "lock.fill")
+                        }
                     }
+                } header: {
+                    Text("Conversation library")
                 } footer: {
-                    Text("Deletes the key from this iPhone and clears the conversation.")
+                    Text("History is off until you turn it on. Up to 80 messages stay on this device and are removed when you switch the library off.")
                 }
             }
             .navigationTitle("Coach settings")

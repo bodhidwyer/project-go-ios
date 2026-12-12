@@ -78,9 +78,11 @@
 
 	<!-- Usage descriptions (shown in the permission prompts) -->
 	<key>NSHealthShareUsageDescription</key>
-	<string>Stride reads your steps, distance, energy, floors, water, sleep, heart rate, resting heart rate, heart rate variability and date of birth from Apple Health to work out your activity, sleep, recovery and strain on this iPhone. Health data only leaves your device if you choose to share a summary with the coach.</string>
+	<string>Stride reads your steps, distance, energy, floors, water, sleep, heart rate, resting heart rate, heart rate variability and date of birth from Apple Health to work out your activity, sleep, recovery and strain on this iPhone. Health data and Coach prompts stay on this iPhone.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Stride saves the water you log to Apple Health so your other health apps see it too.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Stride checks event times to pause water reminders while you are busy. It does not use event titles, locations or notes.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Stride uses your location to show where you are on the map and to find sunset times and the local forecast for walk suggestions.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

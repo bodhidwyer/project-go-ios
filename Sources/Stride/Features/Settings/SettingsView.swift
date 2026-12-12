@@ -1,5 +1,7 @@
 import SwiftUI
 import ProjectGoKit
+import WidgetKit
+import StrideShared
 
 /// Settings, grouped by what people come here to do: change a goal, change
 /// how the app looks, manage reminders, and check privacy.
@@ -7,6 +9,7 @@ struct SettingsView: View {
     @Environment(Preferences.self) private var preferences
     @Environment(ActivityStore.self) private var activity
     @Environment(AppModel.self) private var model
+    @Environment(FeatureServices.self) private var services
     @Environment(\.theme) private var theme
     @Environment(\.openURL) private var openURL
 
@@ -38,9 +41,18 @@ struct SettingsView: View {
                 goals
                 bodySection
                 appearance
+                widgets
                 RemindersSection()
+                SleepRoutineSection()
                 WalkSuggestionsSection()
                 health
+                Section("Your data") {
+                    NavigationLink {
+                        LocalBackupView()
+                    } label: {
+                        Label("Backup and restore", systemImage: "externaldrive")
+                    }
+                }
                 ProtectedSettingsSection()
                 about
                 #if DEBUG
@@ -50,6 +62,7 @@ struct SettingsView: View {
             .scrollContentBackground(.hidden)
             .background { AmbientBackdrop(tints: [theme.activity, theme.recovery, theme.sleep]) }
             .navigationTitle("You")
+            .task { await services.purchases.load() }
         }
     }
 
@@ -66,6 +79,20 @@ struct SettingsView: View {
                 in: GoalLimits.waterMillilitres, step: GoalLimits.waterIncrementMillilitres
             ) {
                 LabeledContent("Daily water", value: VolumeFormat.short(preferences.waterGoal(), preferences.snapshot.volumeUnit))
+            }
+            Picker("Today's focus", selection: binding(\.dailyFocus)) {
+                ForEach(DailyFocus.allCases, id: \.self) { focus in
+                    Text(focus.title).tag(focus)
+                }
+            }
+            NavigationLink("Goals by weekday") {
+                WeekdayGoalsView()
+            }
+            NavigationLink("Adaptive hydration · Plus") {
+                HydrationGoalSuggestionView()
+            }
+            NavigationLink("Today dashboard") {
+                DashboardSettingsView()
             }
             Text("Goal changes count from today. Past days keep the goal they had, so your streak history stays honest.")
                 .font(Typography.caption)
@@ -111,6 +138,64 @@ struct SettingsView: View {
         }
     }
 
+    private var widgets: some View {
+        Section {
+            Picker("Refresh fallback", selection: binding(\.widgetRefreshMinutes)) {
+                Text("Every 15 minutes").tag(15)
+                Text("Every 30 minutes").tag(30)
+                Text("Every hour").tag(60)
+            }
+            if services.purchases.isSupporter {
+                Picker("Widget look", selection: binding(\.widgetAppearance)) {
+                    ForEach(WidgetAppearance.allCases) { appearance in
+                        Text(appearance.title).tag(appearance)
+                    }
+                }
+                ForEach(WidgetDetailMetric.allCases) { metric in
+                    Toggle(metric.title, isOn: Binding(
+                        get: { preferences.snapshot.widgetDetailMetrics.contains(metric) },
+                        set: { enabled in
+                            preferences.update { snapshot in
+                                if enabled, !snapshot.widgetDetailMetrics.contains(metric) {
+                                    snapshot.widgetDetailMetrics.append(metric)
+                                } else if !enabled, snapshot.widgetDetailMetrics.count > 1 {
+                                    snapshot.widgetDetailMetrics.removeAll { $0 == metric }
+                                }
+                            }
+                        }
+                    ))
+                }
+            } else {
+                NavigationLink {
+                    StoreView()
+                } label: {
+                    Label("Unlock widget color packs · Plus", systemImage: "sparkles")
+                }
+            }
+        } header: {
+            Text("Widgets")
+        } footer: {
+            Text("Choose Steps, Water or Steps + Sips when adding a widget. iOS decides the exact refresh time; this sets the fallback interval. Plus adds color packs and lets you choose the large widget's stat strip.")
+        }
+        .onAppear { publishWidgetPreferences() }
+        .onChange(of: preferences.snapshot.widgetRefreshMinutes) { _, _ in publishWidgetPreferences() }
+        .onChange(of: preferences.snapshot.widgetAppearance) { _, _ in publishWidgetPreferences() }
+        .onChange(of: preferences.snapshot.widgetDetailMetrics) { _, _ in publishWidgetPreferences() }
+        .onChange(of: preferences.snapshot.volumeUnit) { _, _ in publishWidgetPreferences() }
+        .onChange(of: preferences.snapshot.distanceUnit) { _, _ in publishWidgetPreferences() }
+    }
+
+    private func publishWidgetPreferences() {
+        let minutes = min(60, max(15, preferences.snapshot.widgetRefreshMinutes))
+        StrideShared.defaults?.set(minutes, forKey: StrideShared.widgetRefreshMinutesKey)
+        StrideShared.defaults?.set(preferences.snapshot.widgetAppearance.rawValue, forKey: StrideShared.widgetAppearanceKey)
+        StrideShared.defaults?.set(preferences.snapshot.widgetDetailMetrics.map(\.rawValue), forKey: StrideShared.widgetMetricsKey)
+        StrideShared.defaults?.set(preferences.snapshot.volumeUnit.rawValue, forKey: StrideShared.widgetVolumeUnitKey)
+        StrideShared.defaults?.set(preferences.snapshot.distanceUnit.rawValue, forKey: StrideShared.widgetDistanceUnitKey)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    @ViewBuilder
     private var health: some View {
         Section {
             if model.isSampleData {
@@ -131,16 +216,29 @@ struct SettingsView: View {
         } header: {
             Text("Apple Health")
         } footer: {
-            Text("Steps, sleep, heart rate, HRV and energy are read from Health and turned into scores on this iPhone. Water you log is saved to Health. Nothing is sent anywhere unless you share a summary with the coach.")
+            Text("Steps, sleep, heart rate, HRV and energy are read from Health and turned into scores on this iPhone. Water you log is saved to Health. Coach prompts and any health summary are processed on device.")
+        }
+        Section("Wearables") {
+            NavigationLink {
+                WearablesView()
+            } label: {
+                Label("Connect a watch or ring", systemImage: "applewatch")
+            }
         }
     }
 
     private var about: some View {
         Section("About") {
             LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–")
-            Text("No accounts, no ads, no subscriptions. Every feature is free.")
+            Text("No accounts or ads. Stride includes free features, with an optional one-time Plus unlock.")
                 .font(Typography.caption)
                 .foregroundStyle(.secondary)
+            Link(destination: URL(string: "https://github.com/bodhidwyer/project-go-ios/blob/feature/stride/PRIVACY.md")!) {
+                Label("Privacy policy", systemImage: "hand.raised")
+            }
+            Link(destination: URL(string: "https://github.com/bodhidwyer/project-go-ios/issues")!) {
+                Label("Support", systemImage: "questionmark.circle")
+            }
         }
     }
 
@@ -161,7 +259,7 @@ private struct ProfileHeader: View {
 
     var body: some View {
         let today = activity.today
-        let streak = activity.streak(goals: preferences.snapshot.stepGoals)
+        let streak = activity.streak(goalForDay: preferences.stepGoal(on:), graceDay: preferences.snapshot.streakGraceAppliedTo)
         let yearStart = Period.containing(today, kind: .year).days.lowerBound
         let stepsThisYear = activity.dailySteps.filter { $0.key >= yearStart }.values.reduce(0, +)
         let sleep = scores.historyKeys.compactMap { scores.days[$0]?.sleep?.value }
@@ -257,21 +355,67 @@ private struct RemindersSection: View {
     @Environment(Preferences.self) private var preferences
     @Environment(ActivityStore.self) private var activity
     private let scheduler = ReminderScheduler()
+    @State private var reminderFeedback: String?
 
     var body: some View {
         let reminders = preferences.snapshot.reminders
         Section {
             Toggle("Water reminders", isOn: reminderBinding(\.waterEnabled))
             if reminders.waterEnabled {
+                Toggle("Pause during calendar events", isOn: Binding(
+                    get: { preferences.snapshot.reminders.pauseWaterDuringCalendarEvents },
+                    set: { enabled in
+                        if !enabled {
+                            preferences.update { $0.reminders.pauseWaterDuringCalendarEvents = false }
+                            schedule(preferences.snapshot.reminders)
+                            return
+                        }
+                        Task {
+                            let granted = await CalendarReminderProvider.shared.requestAccess()
+                            if granted {
+                                preferences.update { $0.reminders.pauseWaterDuringCalendarEvents = true }
+                                schedule(preferences.snapshot.reminders)
+                                reminderFeedback = "Water reminders will skip calendar events."
+                            } else {
+                                reminderFeedback = "Allow Calendar access in iPhone Settings to pause reminders during events."
+                            }
+                        }
+                    }
+                ))
                 Stepper("Every \(reminders.waterIntervalHours) h", value: reminderBinding(\.waterIntervalHours), in: 1...4)
-                Stepper("From \(hourLabel(reminders.waterWindowStartHour))", value: reminderBinding(\.waterWindowStartHour), in: 5...(reminders.waterWindowEndHour - 1))
+                Stepper("Wake time \(hourLabel(reminders.waterWindowStartHour))", value: reminderBinding(\.waterWindowStartHour), in: 5...(reminders.waterWindowEndHour - 1))
                 Stepper("Until \(hourLabel(reminders.waterWindowEndHour))", value: reminderBinding(\.waterWindowEndHour), in: (reminders.waterWindowStartHour + 1)...23)
+                Stepper("Quiet hours start \(hourLabel(reminders.quietHoursStartHour))", value: reminderBinding(\.quietHoursStartHour), in: 0...23)
+                Stepper("Quiet hours end \(hourLabel(reminders.quietHoursEndHour))", value: reminderBinding(\.quietHoursEndHour), in: 0...23)
+                TextField("Reminder message", text: reminderBinding(\.waterReminderMessage), axis: .vertical)
+                    .lineLimit(1...3)
+                    .textInputAutocapitalization(.sentences)
+                Toggle("Play a sound", isOn: reminderBinding(\.waterSoundEnabled))
+                Button("Snooze next reminder for 1 hour") {
+                    preferences.update { $0.reminders.waterSnoozedUntil = .now.addingTimeInterval(3_600) }
+                    schedule(preferences.snapshot.reminders)
+                    reminderFeedback = "Snoozed for one hour."
+                    Haptics.tick()
+                }
+                Button(reminders.waterPausedOn == DayKey(.now) ? "Resume reminders today" : "Pause reminders today") {
+                    preferences.update {
+                        $0.reminders.waterPausedOn = $0.reminders.waterPausedOn == DayKey(.now) ? nil : DayKey(.now)
+                    }
+                    schedule(preferences.snapshot.reminders)
+                    reminderFeedback = preferences.snapshot.reminders.waterPausedOn == DayKey(.now)
+                        ? "Water reminders paused for today."
+                        : "Water reminders resumed."
+                    Haptics.tick()
+                }
+                if let reminderFeedback {
+                    Text(reminderFeedback).font(Typography.caption).foregroundStyle(.secondary)
+                }
             }
             Toggle("Evening streak nudge", isOn: reminderBinding(\.streakEnabled))
         } header: {
             Text("Reminders")
         } footer: {
-            Text("Reminders are local notifications. You'll be asked for permission the first time you turn one on. The streak nudge is skipped on days you've already hit your goal, as long as the app has been opened that day.")
+            Text("Reminders are scheduled on this iPhone and follow Apple's notification routing to a paired Watch when it is being worn. Quiet hours apply to water and streak nudges. The water message can be changed, snoozed for an hour, or paused through today.")
         }
     }
 
@@ -286,13 +430,18 @@ private struct RemindersSection: View {
             set: { newValue in
                 preferences.update { $0.reminders[keyPath: keyPath] = newValue }
                 let settings = preferences.snapshot.reminders
-                let goalMet = GoalProgress(value: activity.todaySteps ?? 0, goal: Double(preferences.stepGoal())).isComplete
-                Task {
-                    if settings.waterEnabled || settings.streakEnabled { _ = await scheduler.requestPermission() }
-                    await scheduler.apply(settings, goalMetToday: goalMet)
-                }
+            let goalMet = GoalProgress(value: activity.todaySteps ?? 0, goal: Double(preferences.stepGoal(on: activity.today))).isComplete
+                schedule(settings, goalMet: goalMet)
             }
         )
+    }
+
+    private func schedule(_ settings: ReminderSettings, goalMet: Bool? = nil) {
+        Task {
+            if settings.waterEnabled || settings.streakEnabled { _ = await scheduler.requestPermission() }
+            let met = goalMet ?? GoalProgress(value: activity.todaySteps ?? 0, goal: Double(preferences.stepGoal())).isComplete
+            await scheduler.apply(settings, goalMetToday: met)
+        }
     }
 }
 

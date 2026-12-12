@@ -1,12 +1,22 @@
 ---
 type: status
-updated: 2026-12-09
+updated: 2026-12-11
 tags: [status]
 ---
 
 # Project status
 
-**Milestones:** 0 to 3 done. Milestone 4, the rebuild in Bevel's style (scores, new look, coach), is done on simulator, with the polish and motion passes on top. Remaining: real-device testing, App Store prep and a film refresh.
+**Milestones:** The five-phase expansion now has 52 implemented features: 30 free and 22 Plus. Avenir Next typography, on-device coaching, richer insights, calendar-aware reminders, personal backups, reports, recovery-aware plans, wearable setup guidance and the GO Club-inspired widgets are in the Windows checkout. The latest `xtool dev build` compiled the iPhone app and widget/share extensions. The Watch target wasn't part of that build; its changes still need Xcode validation.
+
+## Feature expansion (2026-12-10)
+
+- Read the Obsidian vault and checked the source ZIP against the checkout. `Stride-source.zip` matched 322 checked-in files except the README and motion token file changed in this work, plus its dated handoff note. The older `ProjectGo-xtool.zip` predates the Stride rename; the simulator app is the old Project GO build. `Stride.ipa` is version 1.0.0, build 1, minimum iOS 26.0, with the widget and share extensions.
+- The coach no longer needs a user or developer API key. It calls Apple's on-device Foundation Models only when available and uses local topic tips otherwise. The first launch removes the old unused Anthropic key from Keychain. Health-context sharing remains an in-app opt-in and never leaves the device. See [[ADR-0004 Scores and the AI coach]].
+- `docs/product/feature-expansion.md` tracks 60 additions over five phases: 35 free and 25 Plus. Twenty-two of the 25 Plus features are built behind the supporter entitlement. StoreKit purchase UI is enabled for the non-consumable product; App Store Connect still needs the product record and release metadata. See [[docs/engineering/App Store submission pack]].
+- Wearables use native Apple Watch support and Apple Health as the iPhone bridge for third-party brands. The app includes a setup/troubleshooting page; direct connectors and Android support remain a separately scoped roadmap because vendor APIs vary. See [[docs/engineering/Wearable compatibility]].
+- The on-device model requires compatible Apple Intelligence hardware, Apple Intelligence enabled, and model assets ready. The earlier test reports apply to their recorded commits; no test suite was run on these edits.
+- The latest WSL build wrote `xtool/Stride.app` and compiled `StrideWidgets.appex` and `StrideShare.appex`. The iOS widgets include dedicated Steps and Water, combined Steps + Sips, Lock Screen quick-add, selectable large-widget stats and Plus color packs. The new Wearables setup screen and local backup exclusions compile. The build did not build the Xcode-only Watch app or complications; Watch timer changes remain source-only until the Xcode build is available.
+- App Store source prep now includes the in-app privacy-policy link, `PRIVACY.md`, English listing copy and review notes in [[docs/engineering/App Store submission pack]]. The binary still needs the App Store Connect product record, public URL after this branch is pushed, current-device marketing screenshots, app privacy questionnaire, and signed TestFlight/device review.
 
 ## Latest verified build
 
@@ -103,7 +113,7 @@ Builds run on GitHub's `xcode-27` runner (macOS 27, Xcode 27.1, iOS 27 SDK), and
 The owner found the first build generic and asked for Bevel's level.
 
 - Today is a score dashboard: Sleep, Recovery and Strain rings, a plain-language read of the day, then steps, water, energy, vitals and the next walk. Each ring opens a detail screen with history and what went into the number. See [[ADR-0004 Scores and the AI coach]].
-- AI coach tab using the owner's Claude API key (Keychain), with opt-in sharing of today's numbers.
+- AI coach tab with a local Apple Foundation Model path and topic-based fallback; see the 2026-12-10 feature expansion note above.
 - One look in light and dark instead of four themes. Four tabs instead of five.
 
 ## Found and fixed by visual QA
@@ -120,7 +130,7 @@ The owner found the first build generic and asked for Bevel's level.
 - Anything on a real iPhone or Watch: HealthKit permissions, real step data, widgets on a Home Screen, Siri phrases, complications. Needs a device and an Apple Developer team.
 - WeatherKit: needs the capability on a paid Apple Developer team. Without it the app falls back to sun times only, which is by design.
 - Sleep, recovery and strain on real nights and workouts. The fixtures prove the screens work, not that the numbers match how someone feels.
-- The coach against the live API. It needs the owner's key, and no request has been sent yet.
+- Foundation Models behavior on a supported physical iPhone. The model may be unavailable until Apple Intelligence is enabled and its assets finish downloading.
 - Widgets and the Watch get new scores only after the iPhone app has been opened that morning.
 
 ## Next

@@ -20,13 +20,21 @@ enum WidgetBridge {
     /// The state widgets should show. `updatedAt` is left fixed so two
     /// snapshots with the same numbers compare equal.
     static func snapshot(preferences: Preferences, activity: ActivityStore, hydration: HydrationStore, plans: PlanStore, scores: ScoresStore) -> WidgetSnapshot {
+        StrideShared.defaults?.set(preferences.snapshot.widgetRefreshMinutes, forKey: StrideShared.widgetRefreshMinutesKey)
+        StrideShared.defaults?.set(preferences.snapshot.widgetAppearance.rawValue, forKey: StrideShared.widgetAppearanceKey)
+        StrideShared.defaults?.set(preferences.snapshot.widgetDetailMetrics.map(\.rawValue), forKey: StrideShared.widgetMetricsKey)
+        StrideShared.defaults?.set(preferences.snapshot.volumeUnit.rawValue, forKey: StrideShared.widgetVolumeUnitKey)
+        StrideShared.defaults?.set(preferences.snapshot.distanceUnit.rawValue, forKey: StrideShared.widgetDistanceUnitKey)
         let today = activity.today
-        let streak = activity.streak(goals: preferences.snapshot.stepGoals)
+        let streak = activity.streak(goalForDay: preferences.stepGoal(on:), graceDay: preferences.snapshot.streakGraceAppliedTo)
         let planTarget = plans.active?.schedule.target(on: today)
         let day = scores.days[today]
         let recovery: Int? = day?.recovery?.value
         let learning: Int = if case .learning(let days) = scores.recoveryState { days } else { 0 }
         let brief = scores.hasLoaded ? ScoreCopy.brief(scores.brief, recovery: recovery, learningDays: learning).title : nil
+        let recentRange = today.adding(days: -6)...today
+        let recentSteps = activity.dailySteps.filter { recentRange.contains($0.key) }.values
+        let averageSteps = recentSteps.isEmpty ? nil : Int((recentSteps.reduce(0, +) / Double(recentSteps.count)).rounded())
         return WidgetSnapshot(
             day: today,
             steps: activity.todaySteps,
@@ -42,7 +50,11 @@ enum WidgetBridge {
             sleepScore: day?.sleep?.value,
             recoveryScore: recovery,
             strainScore: day?.strain?.value,
-            brief: brief
+            brief: brief,
+            distanceMetres: activity.todayDistanceMetres.map { Int($0.rounded()) },
+            activeEnergyKilocalories: activity.todayEnergy.map { Int($0.rounded()) },
+            flights: activity.todayFlights.map { Int($0.rounded()) },
+            averageSteps: averageSteps
         )
     }
 
@@ -61,7 +73,11 @@ enum WidgetBridge {
             waterMillilitres: Int(snapshot.waterMillilitres),
             waterGoal: Int(snapshot.waterGoal),
             streak: snapshot.streak,
-            updatedAt: .now
+            updatedAt: .now,
+            distanceMetres: snapshot.distanceMetres,
+            activeEnergyKilocalories: snapshot.activeEnergyKilocalories,
+            flights: snapshot.flights,
+            averageSteps: snapshot.averageSteps
         ).save()
         WidgetCenter.shared.reloadAllTimelines()
         PhoneWatchLink.shared.send(WatchSettings(
