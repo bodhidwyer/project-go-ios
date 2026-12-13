@@ -250,7 +250,8 @@ def pick_profile(profiles: list[Profile], bundle_id: str) -> Profile | None:
 
 def signing_entitlements(requested: dict, profile: Profile, bundle_id: str) -> tuple[dict, list[str]]:
     """Requested entitlements limited to what the profile grants, plus the
-    identifiers Xcode takes from the profile. Returns (entitlements, dropped)."""
+    identifiers Xcode takes from the profile. Returns (entitlements, dropped).
+    dev_sign.py uses this too, with development profiles."""
     granted = profile.entitlements
     result: dict = {}
     dropped: list[str] = []
@@ -258,7 +259,9 @@ def signing_entitlements(requested: dict, profile: Profile, bundle_id: str) -> t
         if key in PROFILE_OWNED:
             continue
         if key not in granted:
-            dropped.append(key)
+            # An empty list asks for nothing, so there's nothing to lose.
+            if value != []:
+                dropped.append(key)
             continue
         allowed = granted[key]
         if isinstance(value, list):
@@ -286,8 +289,57 @@ def signing_entitlements(requested: dict, profile: Profile, bundle_id: str) -> t
     result["com.apple.developer.team-identifier"] = profile.team
     if granted.get("beta-reports-active") is True:
         result["beta-reports-active"] = True
-    result["get-task-allow"] = False
+    # False for App Store profiles. Development profiles grant True, which
+    # lets a debugger attach, as in Xcode's Debug builds.
+    result["get-task-allow"] = granted.get("get-task-allow") is True
     return result, dropped
+
+
+# -------------------------------------------------------------- signing ----
+
+
+def certificate_der(cert: Path) -> bytes:
+    """The certificate as DER, whether the file is DER (.cer) or PEM."""
+    data = cert.read_bytes()
+    if data.startswith(b"-----BEGIN"):
+        body = re.search(rb"-----BEGIN CERTIFICATE-----(.+?)-----END CERTIFICATE-----", data, re.S)
+        return base64.b64decode(b"".join(body.group(1).split())) if body else b""
+    return data
+
+
+def nested_code(bundle: Path) -> list[Path]:
+    """Frameworks and dylibs inside a bundle, which need their own signature
+    before the bundle around them is signed."""
+    frameworks = bundle / "Frameworks"
+    if not frameworks.is_dir():
+        return []
+    return sorted(p for p in frameworks.iterdir() if p.suffix in (".framework", ".dylib"))
+
+
+def sign_bundles(signer: str, key: Path, cert: Path, bundles: list[Path], entitlement_files: dict[Path, Path]) -> None:
+    """Sign with rcodesign, inside out: each bundle's frameworks, the
+    extensions, then the app. Each outer pass excludes what's already signed
+    inside it. bundles[0] is the app."""
+    identity = ["--pem-file", str(key)]
+    identity += (["--pem-file", str(cert)] if cert.read_bytes().startswith(b"-----BEGIN")
+                 else ["--certificate-der-file", str(cert)])
+
+    def sign(path: Path, extra: list[str]) -> None:
+        result = subprocess.run([signer, "sign", *identity, *extra, str(path)], capture_output=True, text=True)
+        if result.returncode != 0:
+            sys.stderr.write(result.stdout + result.stderr)
+            raise Stop(f"rcodesign couldn't sign {path.name}")
+
+    app = bundles[0]
+    for bundle in bundles[1:] + [app]:
+        for code in nested_code(bundle):
+            sign(code, ["--exclude", "**"] if code.is_dir() else [])
+            ok(f"Signed {bundle.name}/Frameworks/{code.name}")
+        extra = ["--entitlements-xml-file", str(entitlement_files[bundle])]
+        if bundle == app or nested_code(bundle):
+            extra += ["--exclude", "**"]
+        sign(bundle, extra)
+        ok(f"Signed {bundle.name}")
 
 
 # ------------------------------------------------------------- xtool.yml ----
@@ -537,11 +589,7 @@ def run(args: argparse.Namespace) -> int:
                 shutil.rmtree(bundle)
                 continue
             if cert is not None and profile.certificates:
-                cert_der = cert.read_bytes()
-                if cert_der.startswith(b"-----BEGIN"):
-                    body = re.search(rb"-----BEGIN CERTIFICATE-----(.+?)-----END CERTIFICATE-----", cert_der, re.S)
-                    cert_der = base64.b64decode(b"".join(body.group(1).split())) if body else b""
-                if cert_der not in profile.certificates:
+                if certificate_der(cert) not in profile.certificates:
                     raise Stop(f"{profile.path.name} doesn't include the certificate {cert.name}. "
                                "Regenerate the profile with that certificate ticked.")
             chosen[bundle] = profile
@@ -581,19 +629,7 @@ def run(args: argparse.Namespace) -> int:
         # 4. Sign: extensions first, then the app without touching them again.
         if signer:
             step("Signing with rcodesign")
-            identity = ["--pem-file", str(key)]
-            identity += (["--pem-file", str(cert)] if cert.read_bytes().startswith(b"-----BEGIN")
-                         else ["--certificate-der-file", str(cert)])
-            for bundle in bundles[1:] + [app]:
-                command = [signer, "sign", *identity, "--entitlements-xml-file", str(entitlement_files[bundle])]
-                if bundle == app:
-                    command += ["--exclude", "**"]
-                command.append(str(bundle))
-                result = subprocess.run(command, capture_output=True, text=True)
-                if result.returncode != 0:
-                    sys.stderr.write(result.stdout + result.stderr)
-                    raise Stop(f"rcodesign couldn't sign {bundle.name}")
-                ok(f"Signed {bundle.name}")
+            sign_bundles(signer, key, cert, [app] + [b for b in bundles if b != app], entitlement_files)
         else:
             note("Not signed (--unsigned). App Store Connect will reject this .ipa.")
 

@@ -1,26 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
-<!-- Stride app, development signing (xtool dev). Stride.release.entitlements
-     is the same with aps-environment = production, for App Store builds.
-     Every capability here must also be enabled on the App ID
-     dev.projectgo.stride in your developer account. -->
+<!-- Stride app, development signing: phone builds from run.sh (signed by
+     tools/xtool/dev_sign.py with the team's development profile) and the
+     Xcode build. Stride.release.entitlements is the same with
+     aps-environment = production, for App Store builds. Every capability
+     here must also be enabled on the App ID dev.projectgo.stride, and the
+     profile downloaded again afterwards, or run.sh stops and names it. -->
 <dict>
-	<!-- Apple Health. Works with a free Apple ID too. -->
+	<!-- Apple Health. -->
 	<key>com.apple.developer.healthkit</key>
 	<true/>
 	<key>com.apple.developer.healthkit.access</key>
 	<array/>
 	<!-- Lets Apple Health wake the app when new sleep is saved. The App ID's
-	     HealthKit capability includes it. Phone builds signed by xtool leave
-	     it out (Stride.sideload.entitlements). -->
+	     HealthKit capability includes it. -->
 	<key>com.apple.developer.healthkit.background-delivery</key>
 	<true/>
 	<!-- PAID TEAM ONLY: Push Notifications. -->
 	<key>aps-environment</key>
 	<string>development</string>
-	<!-- Shared with the widget and share extension. Free Apple IDs can use
-	     this too: xtool registers the group on the first signed build. -->
+	<!-- Shared with the widget and share extension. Register the group and
+	     tick it on all three App IDs (app, .widgets, .share). -->
 	<key>com.apple.security.application-groups</key>
 	<array>
 		<string>group.dev.projectgo.stride</string>
