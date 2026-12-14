@@ -6,6 +6,16 @@ name: Simulator screenshots
 # artifacts. Fixture data exists only in Debug builds.
 on:
   workflow_dispatch:
+    inputs:
+      set:
+        description: "qa: every screen for review. appstore: the product-page shots, framed with headlines."
+        type: choice
+        options: [qa, appstore]
+        default: qa
+      device:
+        description: "Simulator name, e.g. iPhone 18 Pro Max (6.9-inch, 1320x2868) or iPhone 18 Pro (6.3-inch, 1206x2622). Empty picks a Pro iPhone. An iPhone Duo captures its outer display."
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -31,14 +41,23 @@ jobs:
 
       - name: Boot a simulator
         id: sim
+        env:
+          WANTED: ${{ inputs.device }}
         run: |
-          # Prefer a current Pro-size iPhone; fall back to the newest iPhone.
+          # The named device if one was given; otherwise prefer a current
+          # Pro-size iPhone and fall back to the newest iPhone.
           read UDID NAME RUNTIME < <(xcrun simctl list devices available -j | python3 -c '
-          import json, sys
+          import json, os, sys
           d = json.load(sys.stdin)["devices"]
-          # Skip two-screen models (Duo, Fold): simctl needs a display flag for those.
-          c = [(r, x) for r, v in d.items() if "iOS" in r for x in v
-               if x["name"].startswith("iPhone") and not any(w in x["name"] for w in ("Duo", "Fold"))]
+          wanted = os.environ.get("WANTED", "").strip()
+          if wanted:
+              c = [(r, x) for r, v in d.items() if "iOS" in r for x in v if x["name"] == wanted]
+              if not c:
+                  sys.exit("No simulator named " + wanted)
+          else:
+              # Skip two-screen models (Duo, Fold) unless asked for by name.
+              c = [(r, x) for r, v in d.items() if "iOS" in r for x in v
+                   if x["name"].startswith("iPhone") and not any(w in x["name"] for w in ("Duo", "Fold"))]
           for r, x in c: print(r, x["name"], file=sys.stderr)
           c.sort(key=lambda p: (p[0], "Pro" in p[1]["name"] and "Max" not in p[1]["name"]))
           r, x = c[-1]
@@ -63,6 +82,8 @@ jobs:
             | tail -20
 
       - name: Capture screenshots
+        env:
+          SET: ${{ inputs.set || 'qa' }}
         run: |
           UDID=${{ steps.sim.outputs.udid }}
           APP=build/dd/Build/Products/Debug-iphonesimulator/Stride.app
@@ -90,6 +111,21 @@ jobs:
           sleep 20
           xcrun simctl terminate "$UDID" dev.projectgo.stride 2>/dev/null || true
 
+          # Two-screen iPhones need a display. The outer display is 1398
+          # pixels wide; the inner one has to be unfolded by hand in Device
+          # Hub, so CI only captures the outer one.
+          DISPLAY_FLAG=()
+          OUTER=$(xcrun simctl io "$UDID" enumerate 2>/dev/null | python3 -c '
+          import re, sys
+          text = sys.stdin.read()
+          blocks = re.split(r"\n(?=\S)", text)
+          for b in blocks:
+              if "1398" in b:
+                  m = re.search(r"[0-9A-F]{8}-[0-9A-F-]{27}", b)
+                  if m: print(m.group(0)); break
+          ' || true)
+          if [ -n "$OUTER" ]; then DISPLAY_FLAG=(--display="$OUTER"); echo "Outer display $OUTER"; fi
+
           shot() {
             OUT=$1; shift
             xcrun simctl terminate "$UDID" dev.projectgo.stride 2>/dev/null || true
@@ -98,8 +134,21 @@ jobs:
             WAITED=0
             until [ -f "$MARKER" ] || [ "$WAITED" -ge 180 ]; do sleep 0.5; WAITED=$((WAITED + 1)); done
             sleep 6
-            xcrun simctl io "$UDID" screenshot "shots/$OUT.png"
+            xcrun simctl io "$UDID" screenshot "${DISPLAY_FLAG[@]}" "shots/$OUT.png"
           }
+
+          if [ "$SET" = "appstore" ]; then
+            # The product-page set: dark theme, one shot per caption in
+            # tools/appstore/frame_screenshots.py.
+            for tab in today recovery plan coach water trends; do
+              shot "night-${tab}" -PGTheme night -PGTab "$tab"
+            done
+            python3 -m venv /tmp/frame && /tmp/frame/bin/pip install -q Pillow
+            mkdir -p shots/framed
+            /tmp/frame/bin/python tools/appstore/frame_screenshots.py shots shots/framed
+            ls -la shots shots/framed
+            exit 0
+          fi
 
           for theme in night paper; do
             for tab in today sleep recovery strain water plan trends coach settings; do
@@ -185,8 +234,12 @@ jobs:
           RUNTIME: ${{ steps.sim.outputs.runtime }}
         run: |
           cd shots
+          BRANCH=qa-screenshots
+          if [ "${{ inputs.set }}" = "appstore" ]; then
+            BRANCH="appstore-screenshots-${DEVICE}"
+          fi
           {
-            echo "# Simulator screenshots"
+            echo "# Simulator screenshots (${{ inputs.set || 'qa' }})"
             echo
             echo "Fixture data (Debug build, -PGFixtures). Not real user data."
             echo
@@ -195,9 +248,9 @@ jobs:
             echo "- Runtime: $RUNTIME"
             echo "- Taken: $(date -u +%Y-%m-%dT%H:%MZ)"
           } > README.md
-          git init -q -b qa-screenshots
+          git init -q -b "$BRANCH"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .
           git commit -q -m "Screenshots for $SHA on ${DEVICE//_/ } ($RUNTIME)"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" qa-screenshots
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$BRANCH"

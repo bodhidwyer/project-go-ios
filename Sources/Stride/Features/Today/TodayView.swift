@@ -106,7 +106,12 @@ struct TodayView: View {
                 VitalsGrid(day: day)
             }
         case .walk:
-            if isToday { WalkCard(zoom: zoom) }
+            if isToday {
+                VStack(spacing: Space.s) {
+                    WalkCard(zoom: zoom)
+                    RecordWalkButton()
+                }
+            }
         }
     }
 

@@ -19,9 +19,11 @@ struct RecordFile<Record: Codable> {
         var directory = URL.applicationSupportDirectory
             .appending(path: "ProjectGo", directoryHint: .isDirectory)
 #if canImport(Darwin)
+        // Earlier builds kept these files out of backups, so a new phone
+        // lost its plans and water log. Clear that flag on older installs.
         if FileManager.default.fileExists(atPath: directory.path(percentEncoded: false)) {
             var values = URLResourceValues()
-            values.isExcludedFromBackup = true
+            values.isExcludedFromBackup = false
             try? directory.setResourceValues(values)
         }
 #endif
@@ -50,16 +52,11 @@ struct RecordFile<Record: Codable> {
 
     func save(_ records: [Record]) throws {
         guard let url else { return }
-        var directory = url.deletingLastPathComponent()
+        let directory = url.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        // Water logs are Health-related information. Keep Stride's own
-        // persisted records out of automatic iCloud/device backups; users
-        // can still export an explicit copy from Backup and restore.
-#if canImport(Darwin)
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try directory.setResourceValues(values)
-#endif
+        // Plans and the water log go into the person's own iPhone backup, so
+        // they survive a move to a new phone. The file stays protected until
+        // the phone is first unlocked.
         let data = try JSONEncoder().encode(records)
         try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }

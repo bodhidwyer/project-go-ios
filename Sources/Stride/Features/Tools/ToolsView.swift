@@ -14,6 +14,7 @@ struct ToolsView: View {
                 }
 
                 Section("Walk") {
+                    RecordWalkRow()
                     NavigationLink { LocationView() } label: { ToolRow("Map and location", "location.fill", .blue) }
                     NavigationLink { LiveActivityView() } label: { ToolRow("Live Activity", "platter.filled.top.iphone", .green) }
                 }

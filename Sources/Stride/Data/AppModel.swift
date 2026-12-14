@@ -26,6 +26,10 @@ final class AppModel {
     let conditions = WalkConditionsStore()
     let coach = CoachStore()
     let router = TabRouter()
+    /// Kept outside the swappable stores so a walk keeps recording if
+    /// sample data is switched on or off.
+    let walks = WalkRecorder()
+    let reviews = ReviewPrompter()
 
     /// Real stores are built once and kept, so switching sample data off
     /// returns to the same saved logs instead of loading them twice.

@@ -70,9 +70,10 @@
 	<!-- Background work -->
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>audio</string>
 		<string>fetch</string>
 		<string>location</string>
-		<string>remote-notification</string>
+		<string>workout-processing</string>
 	</array>
 	<!-- Background refresh for widgets and the Watch (Data/Widgets/BackgroundRefresh.swift) -->
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
@@ -86,11 +87,11 @@
 	<key>NSHealthShareUsageDescription</key>
 	<string>Stride reads your steps, distance, energy, floors, water, sleep, heart rate, resting heart rate, heart rate variability and date of birth from Apple Health to work out your activity, sleep, recovery and strain on this iPhone. Health data and Coach prompts stay on this iPhone.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Stride saves the water you log to Apple Health so your other health apps see it too.</string>
+	<string>Stride saves the water you log, and the walks you record with routes, to Apple Health so your other health apps see them too.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Stride checks event times to pause water reminders while you are busy. It does not use event titles, locations or notes.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Stride uses your location to show where you are on the map and to find sunset times and the local forecast for walk suggestions.</string>
+	<string>Stride uses your location to draw the route of a walk you record, to show where you are on the map, and to find sunset times and the local forecast for walk suggestions.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>If you turn on background walk tracking, Stride keeps following your route while the screen is off. It's off unless you switch it on, and you can stop it any time.</string>
 	<key>NSCameraUsageDescription</key>

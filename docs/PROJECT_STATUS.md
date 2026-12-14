@@ -1,12 +1,21 @@
 ---
 type: status
-updated: 2026-12-12
+updated: 2026-12-14
 tags: [status]
 ---
 
 # Project status
 
 **Milestones:** Stride Plus is finished on `feature/stride-pro` ([PR 7](https://github.com/bodhidwyer/project-go-ios/pull/7)): a monthly, yearly and lifetime paywall, Apple Intelligence write-ups, the This week widget, route and pace history, private challenges and heart-rate zone walks on Apple Watch. All 25 Plus features from [[feature-expansion]] are built. See the section below and [[Lead - Stride Plus]]. Before that, ChatGPT's expansion was merged with the Geist font ([[Lead - ChatGPT merge]]).
+
+## Launch readiness (2026-12-14, PR 17)
+
+The owner asked for a study of the top fitness apps on both stores, a comparison with Stride, the missing pieces built, and everything ready for TestFlight and App Store review. Comparison: `docs/product/Competitor comparison 2026-12.md`. Growth plan: `docs/product/Growth plan.md`. Submission pack: [[App Store submission pack]]. Handoff: [[Lead - Launch readiness]].
+
+- **Built:** a walk recorder on the iPhone (Health workout with GPS route, splits, spoken split times, Live Activity, recovery after a crash), a review prompt that waits for good moments, a sidebar on the iPhone Duo's inner display, Control Center buttons for water and Record walk, backups turned back on, privacy manifests for every extension, and the push background mode removed because nothing uses it.
+- **Tooling:** `screenshots.yml` has an `appstore` set that frames captures with captions (`tools/appstore/frame_screenshots.py`). `ios.yml` can export a signed `.ipa` without uploading (`testflight_export_only`), and build numbers are `yymmddHHMM`.
+- **Built on `afa8b6c`:** run [49219142813](https://github.com/bodhidwyer/project-go-ios/actions/runs/49219142813), 125 of 125 kit tests and 46 of 46 app tests on the iPhone Duo simulator (Xcode 27.1), Watch built, no Swift warnings; the `package` job built with 0 warnings and wrote an unsigned App Store `.ipa`. The first run on `7020310` failed on a Swift 6 data-race error in the Live Activity hand-off, fixed in `afa8b6c`.
+- Not done: nothing from this pass has run on a phone yet. Nothing has been uploaded. Waiting on the owner: privacy page live (website PR 5 and Pages), App Store Connect app, agreements and Plus products, App Group on all three App IDs, the four TestFlight secrets, EU trader status.
 
 ## Background refresh (2026-12-12)
 

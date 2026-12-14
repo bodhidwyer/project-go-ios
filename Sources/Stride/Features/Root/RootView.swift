@@ -1,5 +1,6 @@
-import SwiftUI
 import ProjectGoKit
+import StoreKit
+import SwiftUI
 
 struct RootView: View {
     @Environment(Preferences.self) private var preferences
@@ -10,6 +11,9 @@ struct RootView: View {
     @Environment(ScoresStore.self) private var scores
     @Environment(TabRouter.self) private var router
     @Environment(FeatureServices.self) private var services
+    @Environment(WalkRecorder.self) private var walks
+    @Environment(ReviewPrompter.self) private var reviews
+    @Environment(\.requestReview) private var requestReview
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var systemScheme
 
@@ -31,6 +35,9 @@ struct RootView: View {
                     Tab("Coach", systemImage: "sparkles", value: AppTab.coach, role: Self.coachRole) { CoachView() }
                 }
                 .tint(theme.primaryText)
+                // A sidebar on wide screens (the iPhone Duo's inner display,
+                // iPad); the usual tab bar everywhere else.
+                .tabViewStyle(.sidebarAdaptable)
                 .tabBarMinimizeBehavior(.onScrollDown)
             } else {
                 OnboardingView()
@@ -41,6 +48,9 @@ struct RootView: View {
         .sheet(item: $plus.paywall) { request in
             PaywallView(feature: request.feature)
                 .presentationDragIndicator(.visible)
+        }
+        .fullScreenCover(isPresented: $router.showWalkRecorder) {
+            WalkRecorderView()
         }
         .environment(\.theme, theme)
         .preferredColorScheme(preferences.snapshot.themeID.preferredScheme)
@@ -74,12 +84,28 @@ struct RootView: View {
             }
         }
         .onChange(of: goalMetToday) { _, met in
+            if met { reviews.noteGoalMet(on: DayKey(.now)) }
             Task { await ReminderScheduler().updateStreak(preferences.snapshot.reminders, goalMetToday: met) }
         }
         .onChange(of: scenePhase) { _, phase in
             // Book the next background refresh as the app goes away, so
             // widgets and the Watch keep up until it's opened again.
             if phase == .background { BackgroundRefresh.schedule() }
+        }
+        .onChange(of: reviews.readyToAsk) { _, ready in
+            guard ready else { return }
+            Task {
+                // Let the goal animation or the walk summary land first.
+                try? await Task.sleep(for: .seconds(2))
+                guard reviews.readyToAsk, !walks.isRecording else { return }
+                requestReview()
+                reviews.didAsk()
+            }
+        }
+        .task {
+            // A walk that was running when Stride was closed comes back.
+            await walks.recoverIfNeeded(unit: preferences.snapshot.distanceUnit)
+            if walks.isRecording { router.showWalkRecorder = true }
         }
         .onChange(of: widgetSnapshot) { _, snapshot in
             guard preferences.snapshot.hasCompletedOnboarding else { return }

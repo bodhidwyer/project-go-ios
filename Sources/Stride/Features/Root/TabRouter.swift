@@ -14,6 +14,8 @@ final class TabRouter {
     var todayPath: [TodayRoute] = []
     /// Set when a challenge link opens, so Trends shows the challenges.
     var showChallenges = false
+    /// The walk recorder, over everything else.
+    var showWalkRecorder = false
 
     func open(_ link: AppConfiguration.DeepLink) {
         switch link {
@@ -26,6 +28,7 @@ final class TabRouter {
         case .sleep: tab = .today; todayPath = [.score(.sleep)]
         case .recovery: tab = .today; todayPath = [.score(.recovery)]
         case .strain: tab = .today; todayPath = [.score(.strain)]
+        case .walk: showWalkRecorder = true
         // RootView opens the paywall sheet itself; the tab stays put.
         case .plus: break
         }

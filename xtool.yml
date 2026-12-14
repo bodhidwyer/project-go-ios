@@ -30,7 +30,11 @@ extensions:
     bundleID: dev.projectgo.stride.widgets
     infoPath: Extensions/StrideWidgets-Info.plist
     entitlementsPath: Extensions/StrideWidgets.entitlements
+    resources:
+      - Extensions/StrideWidgets/PrivacyInfo.xcprivacy
   - product: StrideShare
     bundleID: dev.projectgo.stride.share
     infoPath: Extensions/StrideShare-Info.plist
     entitlementsPath: Extensions/StrideShare.entitlements
+    resources:
+      - Extensions/StrideShare/PrivacyInfo.xcprivacy

@@ -55,10 +55,10 @@ struct StreakIntent: AppIntent {
 
 struct StartWalkShortcutIntent: AppIntent {
     static var title: LocalizedStringResource { "Start a Walk" }
-    static var description: IntentDescription { "Opens your walking plan so you can start a walk." }
+    static var description: IntentDescription { "Opens Stride ready to record a walk with GPS." }
     static var openAppWhenRun: Bool { true }
     func perform() async throws -> some IntentResult {
-        .result(opensIntent: OpenURLIntent(AppConfiguration.DeepLink.plan.url))
+        .result(opensIntent: OpenURLIntent(AppConfiguration.DeepLink.walk.url))
     }
 }
 
