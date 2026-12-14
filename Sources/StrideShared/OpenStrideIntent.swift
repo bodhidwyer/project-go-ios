@@ -17,6 +17,21 @@ public struct OpenStrideIntent: AppIntent {
     }
 }
 
+/// Opens Stride's walk recorder. Used by the Control Center control and
+/// the Action button.
+public struct RecordWalkIntent: AppIntent {
+    public static var title: LocalizedStringResource { "Record a Walk" }
+    public static var description: IntentDescription { IntentDescription("Opens Stride ready to record a walk with GPS.") }
+    public static var openAppWhenRun: Bool { true }
+
+    public init() {}
+
+    @MainActor
+    public func perform() async throws -> some IntentResult & OpensIntent {
+        .result(opensIntent: OpenURLIntent(StrideShared.url("walk")))
+    }
+}
+
 /// Xcode's App Intents metadata step only looks inside the target it's
 /// building. The app and the widget extension list this package so
 /// OpenStrideIntent, which lives here in the shared framework, is found by

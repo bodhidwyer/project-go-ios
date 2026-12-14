@@ -10,6 +10,10 @@ on:
         description: "After the checks pass, sign the app for the App Store and upload it to TestFlight"
         type: boolean
         default: false
+      testflight_export_only:
+        description: "With testflight: sign and export the .ipa as a run artifact, but don't upload it"
+        type: boolean
+        default: false
       appstore_assets:
         description: "Also compile Assets.car and record Xcode's Info.plist keys for the Linux App Store .ipa (publishes the appstore-assets branch)"
         type: boolean
@@ -338,14 +342,17 @@ jobs:
             || { echo "::error::ASC_KEY_P8 doesn't look like a .p8 key file."; exit 1; }
           echo "path=$dir/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_OUTPUT"
 
-      # Each upload needs a build number App Store Connect hasn't seen, and
+      # Each upload needs a build number App Store Connect hasn't seen (and
+      # higher than the last), and
       # every extension has to carry the same numbers as the app. xtool reads
       # these plists as they are, so they hold literal values, which this
       # step overwrites on the runner only.
       - name: Stamp the version and build number
         id: version
         run: |
-          build="${{ github.run_number }}"
+          # yymmddHHMM in UTC, the same scheme run.sh --ipa uses on the PC,
+          # so a build from either route is always newer than the last one.
+          build="$(date -u +%y%m%d%H%M)"
           for plist in Info.plist Extensions/*-Info.plist; do
             plutil -replace CFBundleVersion -string "$build" "$plist"
           done
@@ -388,6 +395,7 @@ jobs:
 
       - name: Sign for the App Store and upload to TestFlight
         env:
+          DESTINATION: ${{ inputs.testflight_export_only && 'export' || 'upload' }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -399,7 +407,7 @@ jobs:
           <plist version="1.0">
           <dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
+            <key>destination</key><string>$DESTINATION</string>
             <key>teamID</key><string>$APPLE_TEAM_ID</string>
             <key>signingStyle</key><string>automatic</string>
             <key>uploadSymbols</key><true/>
@@ -416,7 +424,20 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             | tee export.log
-          echo "Uploaded ${{ steps.version.outputs.version }} (${{ steps.version.outputs.build }}). It shows in TestFlight once Apple finishes processing, usually within 30 minutes."
+          if [ "$DESTINATION" = "upload" ]; then
+            echo "Uploaded ${{ steps.version.outputs.version }} (${{ steps.version.outputs.build }}). It shows in TestFlight once Apple finishes processing, usually within 30 minutes."
+          else
+            echo "Exported ${{ steps.version.outputs.version }} (${{ steps.version.outputs.build }}) without uploading."
+            ls -la "$RUNNER_TEMP/export"
+          fi
+
+      - name: Keep the exported .ipa
+        if: ${{ inputs.testflight_export_only }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stride-AppStore-${{ steps.version.outputs.build }}
+          path: ${{ runner.temp }}/export/*.ipa
+          retention-days: 7
 
       - name: Remove the API key
         if: always()

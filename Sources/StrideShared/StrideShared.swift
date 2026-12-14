@@ -23,17 +23,18 @@ public enum StrideShared {
         URL(string: "\(urlScheme)://\(host)")!
     }
 
-    /// The app-group defaults contain widget snapshots (including Health
-    /// values), coach history, and pending water logs. Keep the shared
-    /// container out of automatic device backups, including iCloud backups.
-    private static let backupExcluded: Bool = {
+    /// The app-group defaults hold settings, coach history and water not yet
+    /// in Health. They go into the person's own iPhone backups, so moving to
+    /// a new phone keeps them. Builds before December 2026 excluded the
+    /// container; this clears that flag once per launch.
+    private static let backupIncluded: Bool = {
         guard var container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else {
             return false
         }
 #if canImport(Darwin)
         do {
             var values = URLResourceValues()
-            values.isExcludedFromBackup = true
+            values.isExcludedFromBackup = false
             try container.setResourceValues(values)
             return true
         } catch {
@@ -45,7 +46,7 @@ public enum StrideShared {
     }()
 
     public static var defaults: UserDefaults? {
-        _ = backupExcluded
+        _ = backupIncluded
         return UserDefaults(suiteName: appGroup)
     }
     public static let widgetRefreshMinutesKey = "widget.refresh.minutes.v1"

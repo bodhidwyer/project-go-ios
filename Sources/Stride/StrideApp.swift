@@ -32,6 +32,8 @@ struct StrideApp: App {
                 .environment(model.conditions)
                 .environment(model.coach)
                 .environment(model.router)
+                .environment(model.walks)
+                .environment(model.reviews)
         }
         .backgroundTask(.appRefresh(BackgroundRefresh.taskID)) {
             await BackgroundRefresh.handleScheduledRefresh()

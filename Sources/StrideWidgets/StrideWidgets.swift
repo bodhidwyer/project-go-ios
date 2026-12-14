@@ -34,6 +34,37 @@ struct StrideWidgetBundle: WidgetBundle {
         StrideWaterWidget()
         StrideWeekWidget()
         StrideWalkLiveActivity()
+        StrideWaterControl()
+        StrideRecordWalkControl()
+    }
+}
+
+// MARK: - Control Center
+
+/// Logs a glass of water from Control Center, the Lock Screen or the
+/// Action button, without opening Stride.
+struct StrideWaterControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "dev.projectgo.stride.control.water") {
+            ControlWidgetButton(action: WidgetLogWaterIntent()) {
+                Label("Log water", systemImage: "drop.fill")
+            }
+        }
+        .displayName("Log water")
+        .description("Adds a 250 ml glass to today's water log.")
+    }
+}
+
+/// Opens Stride's walk recorder.
+struct StrideRecordWalkControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "dev.projectgo.stride.control.walk") {
+            ControlWidgetButton(action: RecordWalkIntent()) {
+                Label("Record a walk", systemImage: "figure.walk.motion")
+            }
+        }
+        .displayName("Record a walk")
+        .description("Opens Stride ready to record a walk with GPS.")
     }
 }
 
@@ -445,60 +476,131 @@ struct StrideWalkLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: StrideActivityAttributes.self) { context in
             // Lock Screen / banner.
-            HStack(spacing: 14) {
-                ZStack {
-                    Circle().stroke(.white.opacity(0.2), lineWidth: 6)
-                    Circle()
-                        .trim(from: 0, to: context.state.fraction)
-                        .stroke(.green, style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    Image(systemName: "figure.walk").font(.headline)
+            Group {
+                if context.state.isRecordedWalk {
+                    RecordedWalkBanner(state: context.state)
+                } else {
+                    StepProgressBanner(state: context.state)
                 }
-                .frame(width: 48, height: 48)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(context.state.steps.formatted()) steps")
-                        .font(.headline.monospacedDigit())
-                    Text("Goal \(context.state.stepGoal.formatted()) · \(WidgetUnits.volume(context.state.waterMillilitres)) water")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                Text(context.state.startedAt, style: .timer)
-                    .font(.headline.monospacedDigit())
-                    .frame(maxWidth: 70)
-                    .multilineTextAlignment(.trailing)
             }
             .padding()
             .activityBackgroundTint(.black.opacity(0.85))
             .activitySystemActionForegroundColor(.white)
-            .widgetURL(StrideShared.url("today"))
+            .widgetURL(StrideShared.url(context.state.isRecordedWalk ? "walk" : "today"))
         } dynamicIsland: { context in
-            DynamicIsland {
+            let state = context.state
+            return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label("\(context.state.steps.formatted())", systemImage: "figure.walk")
-                        .font(.headline.monospacedDigit())
+                    if state.isRecordedWalk {
+                        Label(state.walkDistance ?? "", systemImage: "figure.walk")
+                            .font(.headline.monospacedDigit())
+                    } else {
+                        Label("\(state.steps.formatted())", systemImage: "figure.walk")
+                            .font(.headline.monospacedDigit())
+                    }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text(context.state.startedAt, style: .timer)
+                    WalkClock(state: state)
                         .font(.headline.monospacedDigit())
                         .frame(maxWidth: 64)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    ProgressView(value: context.state.fraction) {
-                        Text("\(Int(context.state.fraction * 100))% of \(context.state.stepGoal.formatted()) steps")
+                    if state.isRecordedWalk {
+                        Text(state.walkPausedAt == nil ? "Pace \(state.walkPace ?? "--")" : "Paused")
                             .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ProgressView(value: state.fraction) {
+                            Text("\(Int(state.fraction * 100))% of \(state.stepGoal.formatted()) steps")
+                                .font(.caption)
+                        }
+                        .tint(.green)
                     }
-                    .tint(.green)
                 }
             } compactLeading: {
-                Image(systemName: "figure.walk").foregroundStyle(.green)
+                Image(systemName: state.walkPausedAt == nil ? "figure.walk" : "pause.fill").foregroundStyle(.green)
             } compactTrailing: {
-                Text("\(Int(context.state.fraction * 100))%")
-                    .font(.caption.monospacedDigit())
+                if state.isRecordedWalk {
+                    Text(state.walkDistance ?? "")
+                        .font(.caption.monospacedDigit())
+                } else {
+                    Text("\(Int(state.fraction * 100))%")
+                        .font(.caption.monospacedDigit())
+                }
             } minimal: {
                 Image(systemName: "figure.walk").foregroundStyle(.green)
             }
-            .widgetURL(StrideShared.url("today"))
+            .widgetURL(StrideShared.url(state.isRecordedWalk ? "walk" : "today"))
         }
+    }
+}
+
+/// Elapsed time that stops while a recorded walk is paused.
+private struct WalkClock: View {
+    let state: StrideActivityAttributes.ContentState
+
+    var body: some View {
+        if let pausedAt = state.walkPausedAt {
+            Text(timerInterval: state.startedAt...max(pausedAt, state.startedAt), pauseTime: pausedAt, countsDown: false)
+                .multilineTextAlignment(.trailing)
+        } else {
+            Text(state.startedAt, style: .timer)
+                .multilineTextAlignment(.trailing)
+        }
+    }
+}
+
+private struct StepProgressBanner: View {
+    let state: StrideActivityAttributes.ContentState
+
+    var body: some View {
+        HStack(spacing: 14) {
+            ZStack {
+                Circle().stroke(.white.opacity(0.2), lineWidth: 6)
+                Circle()
+                    .trim(from: 0, to: state.fraction)
+                    .stroke(.green, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Image(systemName: "figure.walk").font(.headline)
+            }
+            .frame(width: 48, height: 48)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(state.steps.formatted()) steps")
+                    .font(.headline.monospacedDigit())
+                Text("Goal \(state.stepGoal.formatted()) · \(WidgetUnits.volume(state.waterMillilitres)) water")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            WalkClock(state: state)
+                .font(.headline.monospacedDigit())
+                .frame(maxWidth: 70)
+        }
+    }
+}
+
+private struct RecordedWalkBanner: View {
+    let state: StrideActivityAttributes.ContentState
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: state.walkPausedAt == nil ? "figure.walk" : "pause.fill")
+                .font(.title2)
+                .foregroundStyle(.green)
+                .frame(width: 48, height: 48)
+                .background(.white.opacity(0.12), in: Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text(state.walkDistance ?? "")
+                    .font(.title3.bold().monospacedDigit())
+                Text(state.walkPausedAt == nil ? "Pace \(state.walkPace ?? "--")" : "Paused")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            WalkClock(state: state)
+                .font(.title3.monospacedDigit())
+                .frame(maxWidth: 90)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

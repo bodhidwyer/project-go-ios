@@ -78,6 +78,7 @@ targets:
     platform: iOS
     sources:
       - path: Sources/StrideWidgets
+      - path: Extensions/StrideWidgets/PrivacyInfo.xcprivacy
     dependencies:
       - target: StrideShared
       - sdk: WidgetKit.framework
@@ -97,6 +98,7 @@ targets:
     platform: iOS
     sources:
       - path: Sources/StrideShare
+      - path: Extensions/StrideShare/PrivacyInfo.xcprivacy
     dependencies:
       - target: StrideShared
     settings:
