@@ -74,6 +74,10 @@ Commit `a657e74` on `feature/stride-pro`: background refresh ([PR 13](https://gi
 
 Before that, the last fully reviewed build with screenshots was `a909372`, the motion pass ([PR 1](https://github.com/bodhidwyer/project-go-ios/pull/1)): run [48238448761](https://github.com/bodhidwyer/project-go-ios/actions/runs/48238448761), screenshots [48243856330](https://github.com/bodhidwyer/project-go-ios/actions/runs/48243856330), reviewed in [[Lead - motion review fixes]]. The latest screenshots are from `29cf895` on 2026-12-12 (run [48961111177](https://github.com/bodhidwyer/project-go-ios/actions/runs/48961111177)), reviewed in [[Lead - Stride Plus]] and the Stride Plus section above.
 
+## Website (2026-12-12, branch `claude/project-thread-4yj2v3`)
+
+A marketing page, privacy policy and support page in `web/`, plain HTML and CSS with Geist self-hosted. `.github/workflows/pages.yml` deploys it to GitHub Pages once Pages' source is set to GitHub Actions. Checked in headless Chromium at 1440 px and on an iPhone 15 Pro profile: no console errors, no CSP violations, no sideways scroll. Not yet deployed. Details in [[Lead - Stride website]].
+
 ## Stride (2026-12-09, branch `feature/stride`, [PR 4](https://github.com/bodhidwyer/project-go-ios/pull/4))
 
 The owner has a paid Apple Developer team now and asked for an App Store-ready app with most of the iPhone's system features. They named it Pulse, then renamed it **Stride** a few seconds later. PR 4 contains PR 2 and PR 3 and replaces both. Handoffs: [[Windows - Pulse upgrade]] (app code, written and built with xtool on the owner's PC) and [[Lead - Stride Mac build and release]] (Xcode build, icons, TestFlight).
