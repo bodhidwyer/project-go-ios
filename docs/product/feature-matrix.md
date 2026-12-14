@@ -1,7 +1,7 @@
 ---
 type: product
 status: active
-updated: 2026-12-09
+updated: 2026-12-14
 tags: [product, status]
 ---
 
@@ -13,6 +13,10 @@ Status key: **done** (built, tests passed, and checked on a simulator screenshot
 
 | Feature | Ref | Where | Our approach | APIs | Tests | Status |
 |---|---|---|---|---|---|---|
+| Record a walk on iPhone | Strava, AllTrails, Pedometer++ | Today, Tools, Control Center, Siri | HealthKit workout session on iPhone with GPS route, splits, spoken cues, pause, recovery after a crash; Live Activity with distance, pace and a timer that stops on pause | HealthKit `HKWorkoutSession`, `HKWorkoutRouteBuilder`, Core Location, AVSpeechSynthesizer, ActivityKit | `WalkTrackTests` | built (needs a real walk outside) |
+| Rating prompt | all top 25 | after goals and walks | Three good moments, not in the first three days, at most twice a year | StoreKit `requestReview` | `ReviewPromptPolicyTests` | built |
+| Sidebar on wide screens | Bevel, Gentler Streak | Root | `TabView` `.sidebarAdaptable`: tab bar on iPhone, sidebar on the iPhone Duo inner display and iPad | SwiftUI | manual | built (needs a Duo) |
+| Control Center controls | few | Control Center, Lock Screen, Action button | Log water; record a walk | WidgetKit `ControlWidget` | manual | built (Xcode build only) |
 | Sleep score and stages | Bevel | Today ring, Sleep detail | Duration, efficiency, deep and REM, consistency; stage chart and two-week bedtime chart | HealthKit sleep analysis | `SleepScoreTests` | done (fixtures) |
 | Recovery score | Bevel | Today ring, Recovery detail | HRV and resting HR against own 30-day baseline, each charted against its usual range | HealthKit HRV, resting HR | `RecoveryScoreTests`, `ScoresStoreTests` | done (fixtures) |
 | Strain score and heart zones | Bevel | Today ring, Strain detail | Banister TRIMP on minute heart rate; day chart coloured by zone | HealthKit heart rate | `StrainScoreTests` | done (fixtures) |

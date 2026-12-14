@@ -363,8 +363,13 @@ final class WalkRecorder: NSObject {
     private func startActivity() {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         // One walk activity at a time: end the Tools step-progress one.
-        for running in Activity<StrideActivityAttributes>.activities {
-            Task { await running.end(nil, dismissalPolicy: .immediate) }
+        let older = Set(Activity<StrideActivityAttributes>.activities.map(\.id))
+        if !older.isEmpty {
+            Task {
+                for running in Activity<StrideActivityAttributes>.activities where older.contains(running.id) {
+                    await running.end(nil, dismissalPolicy: .immediate)
+                }
+            }
         }
         activityID = (try? Activity.request(
             attributes: StrideActivityAttributes(title: "Walk"),

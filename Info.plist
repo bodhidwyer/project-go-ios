@@ -73,7 +73,6 @@
 		<string>audio</string>
 		<string>fetch</string>
 		<string>location</string>
-		<string>remote-notification</string>
 		<string>workout-processing</string>
 	</array>
 	<!-- Background refresh for widgets and the Watch (Data/Widgets/BackgroundRefresh.swift) -->
