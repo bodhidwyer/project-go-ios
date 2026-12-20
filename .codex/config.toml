@@ -1,0 +1,15 @@
+# Codex settings for this repo. Codex reads this file only after you mark the
+# project as trusted. Personal settings (sign-in, MCP servers, profiles) belong
+# in ~/.codex/config.toml, never here: this repo is public.
+
+model = "gpt-6.3-astra"
+model_reasoning_effort = "high"
+
+# Codex asks before running anything outside the repo or touching the network.
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+# AGENTS.md at the repo root is the rulebook. CLAUDE.md is the fallback so a
+# folder without its own AGENTS.md still gets the same rules.
+project_doc_fallback_filenames = ["CLAUDE.md"]
+project_doc_max_bytes = 32768
