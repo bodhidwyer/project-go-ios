@@ -32,4 +32,4 @@ No Xcode on the owner's Windows PC. Build with GitHub Actions (`gh workflow run 
 
 ## Agents
 
-Project agents live in `.claude/agents/`. See `docs/engineering/Agent Operating Model.md` for who owns which files.
+Project agents live in `.claude/agents/`. Codex reads `AGENTS.md` and `.codex/config.toml` (model `gpt-6.3-astra`); keep `AGENTS.md` rules in step with this file. See `docs/engineering/Agent Operating Model.md` for who owns which files.
